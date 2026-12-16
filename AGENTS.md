@@ -5,8 +5,12 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 ## Working agreements
 
 - Reply in the user's language. Write documentation, code comments, and commits in English.
-- Check the current branch, staged and unstaged changes, and relevant code first.
-  Verify technical facts against the checkout when documentation is stale.
+- Before editing, check `git status -sb`, `git diff --name-status`, and
+  `git diff --cached --name-status`. Investigate discrepancies without
+  modifying unrelated files or exposing protected content.
+- Verify APIs, models, and services against the checkout before proposing
+  integrations. Never infer capabilities from names alone. Distinguish
+  verified facts from assumptions, especially when documentation is stale.
   Ask only about material ambiguities the task and repository cannot resolve.
 - Keep changes small and independently verifiable. Avoid unrelated refactoring,
   formatting, renames, and dependency updates.
@@ -40,6 +44,9 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   `dev` or `master`. Carry released hotfixes back to `dev` through a PR.
 
 ## Project and build
+
+Provide complete, reproducible commands for setup, builds, and tests.
+Include required parameters and explain how to obtain environment-specific values.
 
 Use `Stepic.xcworkspace` and the `Stepic Develop` scheme by default.
 `Stepic Release` is for release candidates. Store archives use
