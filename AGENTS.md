@@ -135,6 +135,9 @@ Adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
 
 ## Verification
 
+- Before changing shared logic, characterize its existing behavior with tests.
+  Verify backward compatibility, including edge cases and previously accepted
+  or rejected inputs.
 - Match checks to the change. Cover behavior and regressions. Prefer Swift Testing
   for new unit tests where supported. Maintain XCTest suites and use XCTest for UI.
 - For migrated screens check initial state, interaction, cancellation, result
