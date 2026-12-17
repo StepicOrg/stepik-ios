@@ -50,7 +50,10 @@ developer message that invoked the skill.
    git ls-remote --heads origin | grep -iE "$KEY_RE"
    ```
 
-7. Reuse a branch that carries the whole key. Otherwise create one by the
+7. Reuse a branch without asking only when its name is exactly
+   `<type>/<initial-and-surname>/<issue-key>` for the current git author.
+   If other branches carry the key (with a suffix, another author or another
+   type), list them and ask before reusing any. Otherwise create one by the
    `AGENTS.md` naming rule from an up-to-date base (`origin/dev`, or
    `origin/master` for a production hotfix). Take the initial and surname
    from earlier branches of the same git author, for example
