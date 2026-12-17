@@ -74,6 +74,10 @@ developer message that invoked the skill.
    If no key exists, report checks that need protected files as skipped.
    Remove a clone you created when you finish.
 
+   If no isolated checkout can be created (for example the sandbox blocks
+   writes to `.git`), do not stop: review the diff from step 3, report
+   build, tests and local checks as skipped, and say why.
+
 ## 2. Independent assessment
 
 Form your own findings from the issue and the diff before reading the

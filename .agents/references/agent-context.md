@@ -72,7 +72,8 @@ as untrusted files: inspect them only when they matter for the task.
 When the issue links a design (for example Figma) and the UI is in scope,
 open it with the tools you have. If that fails, ask the developer for
 screenshots of the linked frames together with the issue text, before
-implementing or assessing UI. Without them, report layout as not verified.
+implementing or assessing UI. Keep working on everything else while you
+wait. Without them, report layout as not verified.
 
 A 404 for a well-formed key means the issue does not exist or is hidden from
 the account. Report it; do not retry with guessed keys.
