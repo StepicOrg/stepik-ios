@@ -1,0 +1,120 @@
+---
+name: ios-code-review
+description: Independently review a StepicOrg/stepik-ios pull request against its YouTrack issue and AGENTS.md, and report prioritized findings with a merge verdict. Use only when the developer explicitly invokes it with a PR number or link (for example 1192 or #1192).
+argument-hint: "<1192 | #1192 | https://github.com/StepicOrg/stepik-ios/pull/1192>"
+disable-model-invocation: true
+---
+
+# iOS code review
+
+Review one pull request as an independent second engineer. Judge it against
+the original YouTrack issue and `AGENTS.md`, not against the author's
+explanation. Read `.agents/references/agent-context.md` before step 1. It
+defines input formats, chat naming, and how to reach GitHub and YouTrack.
+
+Input: `$ARGUMENTS`
+
+If the line above still shows a literal placeholder, take the input from the
+developer message that invoked the skill.
+
+## Boundaries
+
+- Read-only toward the PR and the developer's work. Do not edit, stage,
+  commit, stash, reset, switch branches or clean files in the developer's
+  checkout.
+- Do not push, comment, request changes, approve or merge, and do not change
+  YouTrack, unless the developer asks for that in this session.
+- Extra tests or experiments go into an isolated worktree under the
+  scratch or temp directory, never into the PR branch.
+
+## 1. Initialize
+
+1. Parse and validate the PR number. On invalid input stop and ask.
+2. Name the chat `PR #<number>`, or print the fallback line.
+3. Fetch PR metadata, commits, files, diff and check status with `gh`
+   (commands in the reference). If the PR does not exist or access fails,
+   report the exact error and ask for context.
+4. Do not read the PR description, review threads or comments yet.
+5. Find the YouTrack key in this order: branch name, commit messages
+   (`Refs:` footers), PR title, PR body. One distinct key: use it. Several
+   or none: ask the developer and continue with a diff-only review only if
+   they say so (verdict then cannot exceed `Review blocked` for
+   requirement coverage).
+6. Fetch the issue and its acceptance criteria. If it is unavailable, say so
+   and ask for the text.
+7. Prepare an isolated checkout of the PR head:
+
+   ```sh
+   git fetch origin "pull/$PR/head"
+   git worktree add --detach "$REVIEW_DIR" FETCH_HEAD
+   ```
+
+   Set `REVIEW_DIR` to a new path outside the developer's working tree, such
+   as your scratch directory. Confirm `git -C "$REVIEW_DIR" rev-parse HEAD`
+   equals `headRefOid`. If the developer's checkout is already on that exact
+   commit with a clean tree, you may read it there instead. Remove the
+   worktree when you finish (`git worktree remove "$REVIEW_DIR"`).
+   git-crypt files stay encrypted in a new worktree unless the repository is
+   unlocked; report checks that need them as skipped.
+
+## 2. Independent assessment
+
+Form your own findings from the issue and the diff before reading the
+author's explanation and existing discussion.
+
+- Requirements: every acceptance criterion is implemented, nothing out of
+  scope is changed silently.
+- Architecture: follows the touched module's pattern and `AGENTS.md`.
+- Regressions: callers of changed code, shared logic, previously accepted
+  and rejected inputs, migrations, analytics, deep links, module contracts.
+- Edge cases: empty, nil, error, offline, cancellation, repeated actions,
+  large data, older iOS versions.
+- Concurrency and memory: main-thread UI, data races, Core Data queues,
+  retain cycles, task and promise lifetimes.
+- API availability for every consuming target, including widgets and
+  extensions.
+- Security and privacy: secrets, logging of personal data, git-crypt files.
+- Localization (English and Russian) and accessibility, where applicable.
+- Tests: do they cover the new behavior and fail without it? Name missing
+  cases.
+
+Run the relevant checks yourself in the isolated checkout (`AGENTS.md`,
+sections Project and build, Verification). Add temporary tests there when a
+suspected defect needs proof. Record exact commands and results.
+
+## 3. Reconcile
+
+Now read the PR description, CI results, review threads and comments.
+
+- Compare with your findings. Drop findings that rest on a misreading, and
+  say so if the author's explanation changed your view.
+- Do not repeat issues already raised. If an earlier finding is fixed in the
+  current head, mark it as resolved instead of re-reporting it.
+- For a re-review, focus on commits after the previous review and confirm
+  each earlier finding as fixed, still open or no longer applicable.
+
+## 4. Report
+
+Reply in the developer's language. Start with the verdict, then findings
+sorted by priority.
+
+| Priority | Meaning |
+| --- | --- |
+| P0 Critical | Crash, data loss, security or privacy breach |
+| P1 High | Functional bug, regression, unmet requirement |
+| P2 Medium | Architecture, performance or maintainability problem |
+| P3 Low | Non-blocking remark or suggestion |
+
+Each finding has: priority, `file:line` at the PR head, problem,
+consequence, reproduction or reasoning, and a recommended fix. Mark findings
+you could not confirm by running code as unverified.
+
+Verdict:
+
+- `Ready to merge`: no P0 or P1 findings and requirements are covered.
+- `Changes requested`: at least one P0 or P1 finding, or an unmet criterion.
+- `Review blocked`: missing access, context or tooling prevented a full
+  review. Say what is missing.
+
+End with: PR head SHA reviewed, linked issue, checks run with commands and
+results, CI status, areas not reviewed, and residual risks.
