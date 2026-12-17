@@ -2,6 +2,19 @@
 
 Edit shared instructions here. `CLAUDE.md` imports this file.
 
+## Repository map
+
+| Area | Entry points |
+| --- | --- |
+| App screens and shared UI | `Stepic/Sources/Modules/`, `Stepic/Sources/Views/`, `Stepic/Theme/` |
+| Services and subsystems | `Stepic/Sources/Services/`, `Stepic/Sources/Frameworks/` |
+| Legacy MVC and startup | `Stepic/Legacy/Controllers/`, `Stepic/Legacy/AppDelegate.swift` |
+| API and analytics | `Stepic/Legacy/Model/Network/`, `Stepic/Legacy/Analytics/` |
+| Shared models and package tests | `StepikModel/` |
+| Extensions | `StepicWidget/`, `StickerPackExtension/` |
+| App tests | `StepicTests/`, `StepicUITests/` |
+| Module templates and release automation | `Templates/stepik-module/`, `fastlane/` |
+
 ## Working agreements
 
 - Reply in the user's language. Write documentation, code comments, and commits in English.
@@ -40,8 +53,12 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Refs: APPS-1234
   ```
 
-- Integrate through a PR to the base branch. Never commit or push directly to
-  `dev` or `master`. Carry released hotfixes back to `dev` through a PR.
+- Use `.github/pull_request_template.txt` for PRs to the base branch. Include
+  the issue key and description. Keep private links out of public PRs.
+- Never commit or push directly to `dev` or `master`. For regular releases,
+  open a PR from `dev` to `master` and tag the approved commit on `master`
+  only when authorized. No `release/*` branch is required. Return released
+  hotfixes to `dev` through a separate PR.
 
 ## Project and build
 
@@ -52,10 +69,13 @@ Use `Stepic.xcworkspace` and the `Stepic Develop` scheme by default.
 `Stepic Release` is for release candidates. Store archives use
 `Stepic Production` with `Production Release`.
 
-Some Swift sources and configuration files are encrypted with git-crypt.
-If required files are locked, report the blocked checks and continue independent
-work. Never substitute stubs, print protected contents, or change encryption rules
-as a workaround.
+Check `.gitattributes` for git-crypt paths. If Git reports a filter error,
+check `command -v git-crypt` and the executable's availability in the agent's
+PATH. Install it with `brew install git-crypt` if needed and authorized.
+Installation alone does not unlock files. If status or diffs fail, defer edits
+until you can verify the working tree. Never bypass filters or use stubs.
+When required sources or configuration are locked, report affected checks
+as skipped and continue independent work without printing protected content.
 
 From the repository root, use the Ruby in `.ruby-version` and locked dependencies.
 Run setup only when needed. Inspect unexpected lockfile changes before committing.
@@ -66,8 +86,10 @@ bundle exec pod install
 xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' -showdestinations
 ```
 
-Set `SIMULATOR_ID` to an available iOS simulator UDID. Prefer focused Xcode
-checks over Fastlane lanes. Run the commands relevant to the change.
+Set `SIMULATOR_ID` to an available iOS simulator UDID. Run only relevant checks.
+UI tests launch in Russian (`ru_RU`) and may need network access. Some app unit
+tests need protected test configuration. Prefer focused Xcode checks. The
+Fastlane test lane clears DerivedData, runs CocoaPods and may notify Slack.
 
 ```sh
 xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' \
@@ -80,25 +102,50 @@ bash lint.sh Stepic
 bash lint.sh StepicUITests
 ```
 
-Use the SwiftLint version pinned in Pods with `.swiftlint.yml`.
-The scripts cover only `Stepic/Sources` and `StepicUITests` respectively.
-Check other changed Swift files separately.
-If the Pods SwiftLint binary is missing, report lint as skipped even if the
-script exits successfully. Label results from other versions as supplemental.
-Resolve new warnings and errors before committing. Leave unrelated violations
-alone and never disable rules just to pass lint.
+For isolated model changes, run `swift test --package-path StepikModel` from
+the root. This uses the package manifest without installing app dependencies.
+
+Use the SwiftLint version pinned in Pods with `.swiftlint.yml`. The scripts cover
+only `Stepic/Sources` and `StepicUITests`. Lint other changed Swift files directly
+(including Legacy, widgets, unit tests and packages). Set `FILE` to each changed
+Swift file's repository-relative path and run from the root.
+
+```sh
+Pods/SwiftLint/swiftlint lint --config .swiftlint.yml "$FILE"
+```
+
+If the Pods binary is missing, report pinned lint as skipped even when the script
+exits successfully. In that case, if system SwiftLint is available, run `swiftlint version` and
+`swiftlint lint --config .swiftlint.yml "$FILE"` for each changed Swift file.
+Report the version and label these diagnostics as supplemental.
+Resolve new warnings and errors. Leave unrelated violations alone. Never disable
+rules to pass lint or run bulk `autocorrect.sh` without explicit approval.
+
+## Migration status
+
+- **Goal: iOS 17.0 and Swift 6.** Current build compatibility takes precedence.
+  Check the affected target's deployment target and Swift language mode in
+  `Stepic.xcodeproj/project.pbxproj`, plus `Podfile` or `StepikModel/Package.swift`
+  as applicable. Check effective settings for the selected configuration.
+- Apply modern API and concurrency guidance within those constraints. Guard
+  newer APIs and preserve functionality on earlier supported versions. Change
+  deployment targets or language modes only in a dedicated migration.
 
 ## Architecture
 
-- **Target platform: iOS 17.0 and Swift 6.** During migration, check the actual
-  target settings and preserve build compatibility. Change deployment targets
-  or Swift language modes only in an explicitly scoped migration.
-- UIKit modules in `Stepic/Sources/Modules` often use Clean Swift
-  (View → Interactor → Presenter → View). `Stepic/Legacy` also contains MVC,
-  services, and persistence. Follow local patterns for maintenance.
-- Prefer SwiftUI for new screens and components where supported. Migrate
-  incrementally within task scope. Preserve behavior, analytics, deep links,
-  and module input/output contracts unless the task changes them.
+Choose the first applicable approach unless the task explicitly changes architecture.
+
+1. For fixes, preserve the module's pattern. Existing UIKit modules commonly use
+   Clean Swift (View → Interactor → Presenter → View) or legacy MVC.
+2. For additions to an existing flow, reuse its navigation, services, layout
+   conventions and async boundaries. Avoid rewriting existing PromiseKit chains.
+3. For independent screens, prefer SwiftUI when the target supports the required
+   APIs. Otherwise use UIKit. For a matching Clean Swift module, optionally use
+   Generamba with `Rambafile` and `Templates/stepik-module/`. Verify generated
+   files and target membership.
+
+- Preserve behavior, analytics, deep links, and module input/output contracts
+  unless the task changes them.
 - Follow Apple's Human Interface Guidelines for UI and check the applicable
   App Review Guidelines when changing purchases, accounts, or privacy flows.
 - Group files by feature and follow local naming conventions. Give substantial
@@ -115,9 +162,7 @@ alone and never disable rules just to pass lint.
 
 Swift and SwiftUI guidance adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
 
-- Check availability against each target, including widgets and packages.
-  Prefer APIs supported on its minimum OS. Guard newer APIs and preserve
-  functionality on older supported versions.
+- Check availability for each consuming target, including widgets and packages.
 - Avoid force unwraps, forced casts, and `try!`. Handle missing or invalid data
   explicitly and propagate recoverable errors.
 - Prefer Swift-native operations and modern Foundation APIs such as
@@ -172,12 +217,16 @@ Swift and SwiftUI guidance adapted from [SwiftAgents](https://github.com/twostra
 
 ## Persistence
 
+- The legacy `CoreDataHelper.shared.context` runs on the main queue. Prefer
+  existing storage abstractions over new dependencies on this deprecated helper.
+  Check `Stepic/Sources/Services/StorageManagers/` for feature storage and
+  `PersistenceQueuesService` for queued view events.
 - Reuse the existing Core Data stack. Run context work on its designated queue
   using `perform`. Pass permanent `NSManagedObjectID` values or immutable
   `Sendable` snapshots across queues. Resolve IDs in the receiving context.
 - Keep managed objects on their context's queue. Agree on schema changes
-  and a migration plan before changing persisted data. Test upgrades using
-  stores created by supported earlier versions.
+  and a migration plan before changing persisted data. Version schema changes
+  in `Stepic/Legacy/Model/Model.xcdatamodeld` and test upgrades from older stores.
 
 ## Localization and accessibility
 
@@ -192,7 +241,9 @@ Swift and SwiftUI guidance adapted from [SwiftAgents](https://github.com/twostra
 
 ## Modularization
 
-- Leave Swift Package Manager setup and CocoaPods migration to separate tasks.
+- The app consumes `StepikModel` as a local CocoaPod. Its Swift package supports
+  standalone development and tests. Defer Swift Package Manager integration
+  in the app and any CocoaPods migration to dedicated tasks.
   Never link the same library through both managers.
 - Once configured, prefer one target per independent feature in a shared local
   package. Keep app and Pods adapters in the app. Tightly coupled screens may
@@ -214,9 +265,10 @@ Swift and SwiftUI guidance adapted from [SwiftAgents](https://github.com/twostra
 - Before changing shared logic, characterize its existing behavior with tests.
   Verify backward compatibility, including edge cases and previously accepted
   or rejected inputs.
-- Match checks to the change. Cover behavior and regressions. Prefer Swift Testing
-  for new unit tests where supported. Maintain existing XCTest suites. Use XCTest
-  UI tests for critical user journeys and interactions that unit tests cannot exercise.
+- Match checks to the change. Extend existing suites in their local style
+  (XCTest or Quick/Nimble, with Mockingjay for network stubs). Prefer Swift
+  Testing for new unit suites when the toolchain and test target support it.
+  Use XCTest UI tests for critical journeys and interactions unit tests cannot cover.
 - For migrated screens check initial state, interaction, cancellation, result
   delivery, navigation, and host integration.
 - Review the final diff. Briefly report changes, checks run, results, and any
