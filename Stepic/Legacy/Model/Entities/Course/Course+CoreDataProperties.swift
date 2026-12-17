@@ -521,7 +521,7 @@ extension Course {
 
     var productKind: CourseProductKind {
         get {
-            CourseProductKind(rawValue: self.managedProductKind!)!
+            self.managedProductKind.flatMap(CourseProductKind.init(rawValue:)) ?? .plain
         }
         set {
             self.managedProductKind = newValue.rawValue

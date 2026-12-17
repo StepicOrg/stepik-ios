@@ -51,6 +51,45 @@ class CourseSpec: QuickSpec {
                     expect(course.productKind) == .showcase
                     expect(course.isShowcase) == true
                 }
+
+                it("parses plain product_kind") {
+                    // Given
+                    var json = TestData.courseWithDefaultPromoCode
+                    json["product_kind"] = "plain"
+
+                    // When
+                    let course = Course(json: json)
+
+                    // Then
+                    expect(course.productKind) == .plain
+                    expect(course.isShowcase) == false
+                }
+
+                it("treats missing product_kind as plain") {
+                    // Given
+                    let json = TestData.courseWithDefaultPromoCode
+
+                    // When
+                    let course = Course(json: json)
+
+                    // Then
+                    expect(course.managedProductKind) == nil
+                    expect(course.productKind) == .plain
+                    expect(course.isShowcase) == false
+                }
+
+                it("treats unknown product_kind as plain") {
+                    // Given
+                    var json = TestData.courseWithDefaultPromoCode
+                    json["product_kind"] = "bundle"
+
+                    // When
+                    let course = Course(json: json)
+
+                    // Then
+                    expect(course.productKind) == .plain
+                    expect(course.isShowcase) == false
+                }
             }
         }
     }
