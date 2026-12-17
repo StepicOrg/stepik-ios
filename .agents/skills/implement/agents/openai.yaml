@@ -1,6 +1,6 @@
 interface:
   display_name: "iOS implementation"
   short_description: "Implement a YouTrack issue by key"
-  default_prompt: "Use $ios-implementation to implement APPS-"
+  default_prompt: "Use $implement to implement APPS-"
 policy:
   allow_implicit_invocation: false

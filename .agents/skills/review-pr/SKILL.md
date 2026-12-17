@@ -1,5 +1,5 @@
 ---
-name: ios-code-review
+name: review-pr
 description: Independently review a StepicOrg/stepik-ios pull request against its YouTrack issue and AGENTS.md, and report prioritized findings with a merge verdict. Use only when the developer explicitly invokes it with a PR number or link (for example 1192 or #1192).
 argument-hint: "<1192 | #1192 | https://github.com/StepicOrg/stepik-ios/pull/1192>"
 disable-model-invocation: true

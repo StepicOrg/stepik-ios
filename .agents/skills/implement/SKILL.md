@@ -1,5 +1,5 @@
 ---
-name: ios-implementation
+name: implement
 description: Implement a Stepik iOS YouTrack issue end to end from its key or URL (for example APPS-3908). Use only when the developer explicitly invokes it with an issue key or link.
 argument-hint: "<APPS-1234 | https://youtrack.stepik.net/issue/APPS-1234>"
 disable-model-invocation: true
@@ -102,4 +102,4 @@ Reply in the developer's language with:
 - Known limitations and residual risks.
 - PR link if one was created, otherwise the next step, for example
   "ask me to push and open a Draft PR", then review with
-  `ios-code-review <PR number>` in a clean session.
+  `review-pr <PR number>` in a clean session.

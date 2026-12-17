@@ -5,8 +5,8 @@ Project skills shared by Codex and Claude Code. General project rules live in
 
 | Skill | Input | Purpose |
 | --- | --- | --- |
-| `ios-implementation` | YouTrack issue key or URL | Implement an issue on a task branch and report results |
-| `ios-code-review` | PR number, `#number` or URL | Independently review a PR against its issue and report findings |
+| `implement` | YouTrack issue key or URL | Implement an issue on a task branch and report results |
+| `review-pr` | PR number, `#number` or URL | Independently review a PR against its issue and report findings |
 
 ## Layout
 
@@ -28,8 +28,8 @@ On Windows, enable `core.symlinks` before cloning.
 
 | Client | Implementation | Review |
 | --- | --- | --- |
-| Codex | `$ios-implementation APPS-3908` | `$ios-code-review 1192` |
-| Claude Code | `/ios-implementation APPS-3908` | `/ios-code-review 1192` |
+| Codex | `$implement APPS-3908` | `$review-pr 1192` |
+| Claude Code | `/implement APPS-3908` | `/review-pr 1192` |
 
 Requirements:
 
@@ -42,17 +42,17 @@ Requirements:
 - Verified on Codex CLI 0.154.0 (`codex exec` from the root and from
   `Stepic/`) and Claude Code CLI 2.1.345, each in a fresh session.
 
-Links work too: `/ios-implementation https://youtrack.stepik.net/issue/APPS-3908`,
-`$ios-code-review https://github.com/StepicOrg/stepik-ios/pull/1192`.
+Links work too: `/implement https://youtrack.stepik.net/issue/APPS-3908`,
+`$review-pr https://github.com/StepicOrg/stepik-ios/pull/1192`.
 
 Recommended flow:
 
-1. Start a clean session and run `ios-implementation` with the issue key.
+1. Start a clean session and run `implement` with the issue key.
 2. Ask the agent to push and open a Draft PR when the report looks right.
-3. Start a clean session with the other agent and run `ios-code-review`
+3. Start a clean session with the other agent and run `review-pr`
    with the PR number.
 4. Pass agreed findings back to the implementation session to fix.
-5. Run `ios-code-review` again for a re-review.
+5. Run `review-pr` again for a re-review.
 6. The developer decides on merging.
 
 ## Access
