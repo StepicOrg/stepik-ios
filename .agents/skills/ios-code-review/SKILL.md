@@ -125,9 +125,10 @@ Verdict:
 - `Ready to merge`: no open P0 or P1 finding, new or existing, and
   requirements are covered.
 - `Changes requested`: at least one open P0 or P1 finding, new or existing,
-  or an unmet criterion.
-- `Review blocked`: missing access, context or tooling prevented a full
-  review. Say what is missing.
+  or an unmet criterion. This wins even when the review is incomplete; then
+  also list what could not be reviewed.
+- `Review blocked`: no open P0 or P1 finding, but missing access, context
+  or tooling prevented a full review. Say what is missing.
 
 End with: PR head SHA reviewed, linked issue, checks run with commands and
 results, CI status, areas not reviewed, and residual risks.
