@@ -31,12 +31,15 @@ developer message that invoked the skill.
 
 1. Parse and validate the PR number. On invalid input stop and ask.
 2. Name the chat `PR #<number>`, or print the fallback line.
-3. Fetch PR metadata, commits, files, diff and check status with `gh`
-   (commands in the reference). If the PR does not exist or access fails,
+3. Fetch the phase 1 facts from the reference: metadata without the
+   description, commits, files, diff and check status. Use the GitHub
+   source order from the reference: if `gh` fails, try a GitHub MCP server
+   and a browser before asking the developer. If the PR does not exist,
    report the exact error and ask for context.
-4. Do not read the PR description, review threads or comments yet.
+4. Do not read the PR description, reviews or comments yet.
 5. Find the YouTrack key in this order: branch name, commit messages
-   (`Refs:` footers), PR title, PR body. One distinct key: use it. Several
+   (`Refs:` footers), PR title, then keys extracted from the PR description
+   with the phase 1 key-only query. One distinct key: use it. Several
    or none: ask the developer and continue with a diff-only review only if
    they say so (verdict then cannot exceed `Review blocked` for
    requirement coverage).
@@ -84,12 +87,17 @@ suspected defect needs proof. Record exact commands and results.
 
 ## 3. Reconcile
 
-Now read the PR description, CI results, review threads and comments.
+Now load the phase 2 data from the reference: PR description, reviews and
+comments. Compare them and the CI results with your findings.
 
-- Compare with your findings. Drop findings that rest on a misreading, and
-  say so if the author's explanation changed your view.
-- Do not repeat issues already raised. If an earlier finding is fixed in the
-  current head, mark it as resolved instead of re-reporting it.
+- Drop findings that rest on a misreading, and say so if the author's
+  explanation changed your view.
+- Check every issue already raised by others against the current head.
+  Still open: count it in the verdict with its own priority, and list it
+  briefly under "Open existing findings" with a link to the discussion
+  instead of repeating the full write-up. Fixed or no longer applicable:
+  list it as closed in one line.
+- Report as new findings only problems nobody raised yet.
 - For a re-review, focus on commits after the previous review and confirm
   each earlier finding as fixed, still open or no longer applicable.
 
@@ -105,14 +113,19 @@ sorted by priority.
 | P2 Medium | Architecture, performance or maintainability problem |
 | P3 Low | Non-blocking remark or suggestion |
 
-Each finding has: priority, `file:line` at the PR head, problem,
+Sections: verdict, new findings, open existing findings, closed findings,
+then the summary below.
+
+Each new finding has: priority, `file:line` at the PR head, problem,
 consequence, reproduction or reasoning, and a recommended fix. Mark findings
 you could not confirm by running code as unverified.
 
 Verdict:
 
-- `Ready to merge`: no P0 or P1 findings and requirements are covered.
-- `Changes requested`: at least one P0 or P1 finding, or an unmet criterion.
+- `Ready to merge`: no open P0 or P1 finding, new or existing, and
+  requirements are covered.
+- `Changes requested`: at least one open P0 or P1 finding, new or existing,
+  or an unmet criterion.
 - `Review blocked`: missing access, context or tooling prevented a full
   review. Say what is missing.
 

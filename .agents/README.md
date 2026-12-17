@@ -31,6 +31,17 @@ On Windows, enable `core.symlinks` before cloning.
 | Codex | `$ios-implementation APPS-3908` | `$ios-code-review 1192` |
 | Claude Code | `/ios-implementation APPS-3908` | `/ios-code-review 1192` |
 
+Requirements:
+
+- Start the session inside this checkout (the root or any subfolder), on a
+  branch that contains `.agents/skills`. Start a new session after switching
+  to such a branch, because clients load skills when a session starts.
+- The skills are hidden from automatic selection on purpose. In Codex they do
+  not appear in the model's list of available skills, and in Claude Code
+  the model cannot start them on its own. Call them explicitly as shown above.
+- Verified on Codex CLI 0.154.0 (`codex exec` from the root and from
+  `Stepic/`) and Claude Code CLI 2.1.345, each in a fresh session.
+
 Links work too: `/ios-implementation https://youtrack.stepik.net/issue/APPS-3908`,
 `$ios-code-review https://github.com/StepicOrg/stepik-ios/pull/1192`.
 

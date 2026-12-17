@@ -70,21 +70,43 @@ the account. Report it; do not retry with guessed keys.
 
 ## GitHub
 
-Repository: `StepicOrg/stepik-ios`. Prefer the GitHub CLI (`gh`), then a
-GitHub MCP server, then a browser session. Check access with
-`gh auth status`. Never print tokens.
+Repository: `StepicOrg/stepik-ios`. Use the first source that works and say
+which one you used:
 
-Useful read-only commands for PR `$PR`:
+1. **GitHub CLI** (`gh`). Check access with `gh auth status`.
+2. **GitHub MCP server** configured in the client.
+3. **Browser** available to the agent, if the developer is already signed in
+   there. Do not enter credentials.
+4. **Developer**: report what failed in each source and ask for the missing
+   data.
+
+Never print tokens. A failure of one source (for example `gh` not signed in)
+is a reason to try the next one, not to stop.
+
+Read-only `gh` commands for PR `$PR`, split by review phase. The first phase
+must not load the author's explanation: no `body`, reviews or comments.
 
 ```sh
+# Phase 1: facts. Metadata without the description, diff, checks.
 gh pr view "$PR" --repo StepicOrg/stepik-ios \
-  --json number,title,body,state,isDraft,author,baseRefName,headRefName,headRefOid,headRepositoryOwner,commits,files,statusCheckRollup,reviewDecision,url
+  --json number,title,state,isDraft,author,baseRefName,headRefName,headRefOid,headRepositoryOwner,commits,files,statusCheckRollup,url
 gh pr diff "$PR" --repo StepicOrg/stepik-ios
 gh pr checks "$PR" --repo StepicOrg/stepik-ios
-gh api "repos/StepicOrg/stepik-ios/pulls/$PR/comments" --paginate
+
+# Phase 1, only if branch, commits and title name no issue:
+# extract issue keys from the description without reading it.
+gh pr view "$PR" --repo StepicOrg/stepik-ios --json body \
+  --jq '[.body | scan("[A-Z][A-Z0-9_]+-[0-9]+")] | unique | .[]'
+
+# Phase 2: the author's explanation and the discussion.
+gh pr view "$PR" --repo StepicOrg/stepik-ios --json body,reviewDecision
 gh api "repos/StepicOrg/stepik-ios/pulls/$PR/reviews" --paginate
+gh api "repos/StepicOrg/stepik-ios/pulls/$PR/comments" --paginate
 gh api "repos/StepicOrg/stepik-ios/issues/$PR/comments" --paginate
 ```
+
+With an MCP server or a browser, keep the same split: read the description,
+reviews and comments only in phase 2.
 
 `gh pr checks` exits non-zero while checks fail or are pending; read its
 output instead of treating the exit code as an access error.
