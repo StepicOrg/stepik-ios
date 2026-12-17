@@ -113,6 +113,17 @@ enum CourseInfo {
         }
     }
 
+    /// Open showcase course on the website
+    enum CourseWebsitePresentation {
+        struct Response {
+            let url: URL
+        }
+
+        struct ViewModel {
+            let urlPath: String
+        }
+    }
+
     /// Share course
     enum CourseShareAction {
         struct Request {}

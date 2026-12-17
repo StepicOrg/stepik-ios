@@ -122,6 +122,12 @@ final class CourseInfoHeaderView: UIView {
         return view
     }()
 
+    private lazy var showcaseView: CourseInfoShowcaseView = {
+        let view = CourseInfoShowcaseView()
+        view.isHidden = true
+        return view
+    }()
+
     private lazy var contentStackView: UIStackView = {
         let stackView = UIStackView()
         stackView.axis = .vertical
@@ -254,6 +260,13 @@ final class CourseInfoHeaderView: UIView {
             self.purchaseFeedbackView.isHidden = true
         }
 
+        if let showcaseDescription = viewModel.showcaseDescription {
+            self.showcaseView.configure(title: showcaseDescription.title, message: showcaseDescription.message)
+            self.showcaseView.isHidden = false
+        } else {
+            self.showcaseView.isHidden = true
+        }
+
         self.invalidateIntrinsicContentSize()
     }
 
@@ -292,6 +305,7 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
         self.contentStackView.addArrangedSubview(self.marksStackView)
         self.contentStackView.addArrangedSubview(self.titleView)
         self.contentStackView.addArrangedSubview(self.purchaseFeedbackView)
+        self.contentStackView.addArrangedSubview(self.showcaseView)
 
         self.addSubview(self.backgroundView)
         self.addSubview(self.contentStackView)
@@ -341,6 +355,11 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
 
         self.purchaseFeedbackView.translatesAutoresizingMaskIntoConstraints = false
         self.purchaseFeedbackView.snp.makeConstraints { make in
+            make.width.equalToSuperview()
+        }
+
+        self.showcaseView.translatesAutoresizingMaskIntoConstraints = false
+        self.showcaseView.snp.makeConstraints { make in
             make.width.equalToSuperview()
         }
     }

@@ -22,7 +22,14 @@ struct CourseInfoHeaderViewModel {
     let isRevenueAvailable: Bool
     let isRestorePurchaseAvailable: Bool
     let purchaseFeedbackText: String?
+    /// Placeholder shown instead of purchase details for showcase courses.
+    let showcaseDescription: ShowcaseDescription?
     let buttonDescription: ButtonDescription
+
+    struct ShowcaseDescription {
+        let title: String
+        let message: String
+    }
 
     struct ButtonDescription {
         let title: String

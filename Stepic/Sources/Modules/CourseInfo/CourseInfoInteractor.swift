@@ -283,6 +283,14 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return
         }
 
+        if course.isShowcase {
+            // Showcase course -> open course website, no authorization needed
+            if let courseURL = self.urlFactory.makeCourse(id: course.id) {
+                self.presenter.presentCourseWebsite(response: .init(url: courseURL))
+            }
+            return
+        }
+
         self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
 
         if !self.userAccountService.isAuthorized {

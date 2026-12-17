@@ -491,6 +491,10 @@ CourseInfoPaymentsNotAvailableEnded = "Курс закончился %@";
 CourseInfoPaymentsNotAvailableEndedOther = "Курс сейчас недоступен";
 CourseInfoPaymentsCantBeBought = "Пока нельзя купить этот курс";
 CourseInfoPaymentsIAPUnsupported = "Курс пока нельзя купить в мобильном приложении. Добавьте курс в Cписок желаний, чтобы вернуться к нему позже или узнать о снижении цены.";
+CourseInfoShowcaseOpenInBrowser = "Открыть в браузере";
+CourseInfoShowcaseTitle = "Познакомьтесь с курсом на сайте";
+CourseInfoShowcaseMessage = "Посмотрите на сайте программу курса, отзывы и подробности и выберите формат обучения.\nА учиться можно здесь, в приложении.";
+CourseInfoShowcaseWishlistMessage = "Или добавьте курс в Список желаний, чтобы вернуться к нему позже.";
 
 CourseInfoRestorePurchaseTitle = "Восстановить покупку";
 CourseInfoRestorePurchaseSuccessMessage = "Покупка успешно восстановлена";

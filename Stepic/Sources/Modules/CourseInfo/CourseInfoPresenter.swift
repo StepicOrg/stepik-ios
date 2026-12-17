@@ -6,6 +6,7 @@ protocol CourseInfoPresenterProtocol {
     func presentPersonalDeadlinesSettings(response: CourseInfo.PersonalDeadlinesSettingsPresentation.Response)
     func presentExamLesson(response: CourseInfo.ExamLessonPresentation.Response)
     func presentCourseSharing(response: CourseInfo.CourseShareAction.Response)
+    func presentCourseWebsite(response: CourseInfo.CourseWebsitePresentation.Response)
     func presentLastStep(response: CourseInfo.LastStepPresentation.Response)
     func presentPurchaseModalStartLearning(response: CourseInfo.PurchaseModalStartLearningPresentation.Response)
     func presentLessonModuleBuyCourseAction(response: CourseInfo.LessonModuleBuyCourseActionPresentation.Response)
@@ -74,6 +75,10 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             urlPath: response.url.absoluteString
         )
         self.viewController?.displayExamLesson(viewModel: viewModel)
+    }
+
+    func presentCourseWebsite(response: CourseInfo.CourseWebsitePresentation.Response) {
+        self.viewController?.displayCourseWebsite(viewModel: .init(urlPath: response.url.absoluteString))
     }
 
     func presentCourseSharing(response: CourseInfo.CourseShareAction.Response) {
@@ -327,6 +332,16 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             return nil
         }()
 
+        if course.isShowcase {
+            return self.makeShowcaseHeaderViewModel(
+                course: course,
+                rating: rating,
+                progress: progress,
+                isWishlistAvailable: isWishlistAvailable,
+                isCourseRevenueAvailable: isCourseRevenueAvailable
+            )
+        }
+
         let isTryForFreeAvailable = course.previewLessonID != nil && !course.enrolled
             && (course.isPaid && !course.isPurchased)
 
@@ -371,6 +386,7 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             isRevenueAvailable: isCourseRevenueAvailable && course.canViewRevenue,
             isRestorePurchaseAvailable: isRestorePurchaseAvailable,
             purchaseFeedbackText: purchaseFeedbackText,
+            showcaseDescription: nil,
             buttonDescription: self.makeButtonDescription(
                 course: course,
                 coursePurchaseFlow: coursePurchaseFlow,
@@ -378,6 +394,50 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
                 mobileTier: mobileTier,
                 shouldCheckIAPPurchaseSupport: shouldCheckIAPPurchaseSupport,
                 isSupportedIAPPurchase: isSupportedIAPPurchase
+            )
+        )
+    }
+
+    /// Showcase courses are not bought or joined in the app: the header leads to the course website.
+    private func makeShowcaseHeaderViewModel(
+        course: Course,
+        rating: Int,
+        progress: CourseInfoProgressViewModel?,
+        isWishlistAvailable: Bool,
+        isCourseRevenueAvailable: Bool
+    ) -> CourseInfoHeaderViewModel {
+        var message = NSLocalizedString("CourseInfoShowcaseMessage", comment: "")
+        if isWishlistAvailable {
+            message += "\n\n" + NSLocalizedString("CourseInfoShowcaseWishlistMessage", comment: "")
+        }
+
+        return CourseInfoHeaderViewModel(
+            title: course.title,
+            coverImageURL: URL(string: course.coverURLString),
+            rating: rating,
+            learnersLabelText: FormatterHelper.longNumber(course.learnersCount ?? 0),
+            progress: progress,
+            isVerified: (course.readiness ?? 0) > 0.9,
+            isEnrolled: course.enrolled,
+            isFavorite: course.isFavorite,
+            isArchived: course.isArchived,
+            isWishlisted: course.isInWishlist,
+            isWishlistAvailable: isWishlistAvailable,
+            isTryForFreeAvailable: false,
+            isRevenueAvailable: isCourseRevenueAvailable && course.canViewRevenue,
+            isRestorePurchaseAvailable: false,
+            purchaseFeedbackText: nil,
+            showcaseDescription: .init(
+                title: NSLocalizedString("CourseInfoShowcaseTitle", comment: ""),
+                message: message
+            ),
+            buttonDescription: .init(
+                title: NSLocalizedString("CourseInfoShowcaseOpenInBrowser", comment: ""),
+                subtitle: nil,
+                isCallToAction: true,
+                isEnabled: true,
+                isPromo: false,
+                isWishlist: false
             )
         )
     }

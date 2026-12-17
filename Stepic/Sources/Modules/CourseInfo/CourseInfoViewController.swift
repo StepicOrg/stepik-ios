@@ -10,6 +10,7 @@ protocol CourseInfoViewControllerProtocol: AnyObject {
     func displayPersonalDeadlinesSettings(viewModel: CourseInfo.PersonalDeadlinesSettingsPresentation.ViewModel)
     func displayExamLesson(viewModel: CourseInfo.ExamLessonPresentation.ViewModel)
     func displayCourseSharing(viewModel: CourseInfo.CourseShareAction.ViewModel)
+    func displayCourseWebsite(viewModel: CourseInfo.CourseWebsitePresentation.ViewModel)
     func displayLastStep(viewModel: CourseInfo.LastStepPresentation.ViewModel)
     func displayPurchaseModalStartLearning(viewModel: CourseInfo.PurchaseModalStartLearningPresentation.ViewModel)
     func displayLessonModuleBuyCourseAction(viewModel: CourseInfo.LessonModuleBuyCourseActionPresentation.ViewModel)
@@ -544,6 +545,18 @@ extension CourseInfoViewController: CourseInfoViewControllerProtocol {
             )
         )
         self.present(module: alert)
+    }
+
+    func displayCourseWebsite(viewModel: CourseInfo.CourseWebsitePresentation.ViewModel) {
+        // In-app browser: stepik.org is a universal link domain of the app,
+        // so opening the URL with UIApplication would return to this screen.
+        WebControllerManager.shared.presentWebControllerWithURLString(
+            viewModel.urlPath,
+            inController: self,
+            withKey: .externalLink,
+            allowsSafari: true,
+            backButtonStyle: .done
+        )
     }
 
     func displayCourseSharing(viewModel: CourseInfo.CourseShareAction.ViewModel) {
