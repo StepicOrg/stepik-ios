@@ -40,10 +40,17 @@ developer message that invoked the skill.
    If the issue is resolved, or blocked by an unresolved issue, say so and
    ask whether to proceed.
 5. Define scope, out-of-scope items, constraints and possible blockers.
-6. Check the repository state with the commands in `AGENTS.md`, plus
-   `git branch --list "*<issue-key>*"` and
-   `git ls-remote --heads origin | grep -i "<issue-key>"`.
-7. Reuse a branch that already carries the key. Otherwise create one by the
+6. Check the repository state with the commands in `AGENTS.md`, and look
+   for branches with the whole key. A substring match is not enough:
+   `APPS-392` must not match `APPS-3925`.
+
+   ```sh
+   KEY_RE="(^|[^[:alnum:]])<issue-key>([^[:digit:]]|\$)"
+   git for-each-ref --format='%(refname:short)' refs/heads | grep -iE "$KEY_RE"
+   git ls-remote --heads origin | grep -iE "$KEY_RE"
+   ```
+
+7. Reuse a branch that carries the whole key. Otherwise create one by the
    `AGENTS.md` naming rule from an up-to-date base (`origin/dev`, or
    `origin/master` for a production hotfix). Take the initial and surname
    from earlier branches of the same git author, for example
