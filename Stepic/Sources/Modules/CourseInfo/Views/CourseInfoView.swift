@@ -31,6 +31,7 @@ final class CourseInfoView: UIView {
     private var calculatedHeaderHeight: CGFloat = 0
 
     private var currentPageIndex = 0
+    private var isShowcase = false
 
     private lazy var headerView: CourseInfoHeaderView = {
         let view = CourseInfoHeaderView()
@@ -103,6 +104,25 @@ final class CourseInfoView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        guard self.isShowcase else {
+            return
+        }
+        self.headerView.layoutIfNeeded()
+        let height = self.headerView.intrinsicContentSize.height
+        guard abs(height - self.calculatedHeaderHeight) > 0.5 else {
+            return
+        }
+        self.calculatedHeaderHeight = height
+        self.headerHeightConstraint?.update(offset: self.headerHeight)
+        self.delegate?.courseInfoView(
+            self,
+            didReportNewHeaderHeight: self.headerHeight + self.appearance.segmentedControlHeight
+        )
+    }
+
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let convertedPoint = self.convert(point, to: self.headerView)
 
@@ -140,6 +160,8 @@ final class CourseInfoView: UIView {
     }
 
     func configure(viewModel: CourseInfoHeaderViewModel) {
+        self.isShowcase = viewModel.isShowcase
+        self.setNeedsLayout()
         // Update data in header
         self.headerView.configure(viewModel: viewModel)
         // Update header height

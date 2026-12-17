@@ -23,6 +23,7 @@ struct CourseInfoHeaderViewModel {
     let isRestorePurchaseAvailable: Bool
     let purchaseFeedbackText: String?
     let buttonDescription: ButtonDescription
+    let isShowcase: Bool
 
     struct ButtonDescription {
         let title: String

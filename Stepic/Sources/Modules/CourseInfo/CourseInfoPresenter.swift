@@ -5,6 +5,7 @@ protocol CourseInfoPresenterProtocol {
     func presentLesson(response: CourseInfo.LessonPresentation.Response)
     func presentPersonalDeadlinesSettings(response: CourseInfo.PersonalDeadlinesSettingsPresentation.Response)
     func presentExamLesson(response: CourseInfo.ExamLessonPresentation.Response)
+    func presentCourseWebsite(response: CourseInfo.CourseWebsitePresentation.Response)
     func presentCourseSharing(response: CourseInfo.CourseShareAction.Response)
     func presentLastStep(response: CourseInfo.LastStepPresentation.Response)
     func presentPurchaseModalStartLearning(response: CourseInfo.PurchaseModalStartLearningPresentation.Response)
@@ -74,6 +75,16 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             urlPath: response.url.absoluteString
         )
         self.viewController?.displayExamLesson(viewModel: viewModel)
+    }
+
+    func presentCourseWebsite(response: CourseInfo.CourseWebsitePresentation.Response) {
+        guard var url = self.urlFactory.makeCourse(id: response.courseID) else {
+            return
+        }
+        if let queryParameters = self.getDeepLinkQueryParameters(courseViewSource: response.courseViewSource) {
+            url.appendQueryParameters(queryParameters)
+        }
+        self.viewController?.displayCourseWebsite(viewModel: .init(url: url))
     }
 
     func presentCourseSharing(response: CourseInfo.CourseShareAction.Response) {
@@ -294,7 +305,7 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             return nil
         }
 
-        return Dictionary(uniqueKeysWithValues: keysWithValues)
+        return Dictionary(keysWithValues, uniquingKeysWith: { _, latest in latest })
     }
 
     private func makeProgressViewModel(progress: Progress) -> CourseInfoProgressViewModel {
@@ -327,11 +338,11 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             return nil
         }()
 
-        let isTryForFreeAvailable = course.previewLessonID != nil && !course.enrolled
+        let isTryForFreeAvailable = !course.isShowcase && course.previewLessonID != nil && !course.enrolled
             && (course.isPaid && !course.isPurchased)
 
         let purchaseFeedbackText: String? = {
-            if course.enrolled {
+            if course.isShowcase || course.enrolled {
                 return nil
             }
 
@@ -369,7 +380,7 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             isWishlistAvailable: isWishlistAvailable,
             isTryForFreeAvailable: isTryForFreeAvailable,
             isRevenueAvailable: isCourseRevenueAvailable && course.canViewRevenue,
-            isRestorePurchaseAvailable: isRestorePurchaseAvailable,
+            isRestorePurchaseAvailable: !course.isShowcase && isRestorePurchaseAvailable,
             purchaseFeedbackText: purchaseFeedbackText,
             buttonDescription: self.makeButtonDescription(
                 course: course,
@@ -378,7 +389,8 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
                 mobileTier: mobileTier,
                 shouldCheckIAPPurchaseSupport: shouldCheckIAPPurchaseSupport,
                 isSupportedIAPPurchase: isSupportedIAPPurchase
-            )
+            ),
+            isShowcase: course.isShowcase
         )
     }
 
@@ -390,6 +402,17 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
         shouldCheckIAPPurchaseSupport: Bool,
         isSupportedIAPPurchase: Bool
     ) -> CourseInfoHeaderViewModel.ButtonDescription {
+        if course.isShowcase {
+            return CourseInfoHeaderViewModel.ButtonDescription(
+                title: NSLocalizedString("CourseInfoShowcaseOpenInBrowser", comment: ""),
+                subtitle: nil,
+                isCallToAction: true,
+                isEnabled: true,
+                isPromo: false,
+                isWishlist: false
+            )
+        }
+
         let isEnrolled = course.enrolled
         var isEnabled = isEnrolled ? course.canContinue : true
         let isNotPurchased = course.isPaid && !course.isPurchased

@@ -1416,3 +1416,8 @@ VideoPlayerPlaybackSpeedButtonAccessibilityLabel = "Playback speed";
 VideoPlayerPlaybackSpeedButtonAccessibilityHint = "Double-tap to select video playback speed";
 VideoPlayerPlaybackQualityButtonAccessibilityLabel = "Playback quality";
 VideoPlayerPlaybackQualityButtonAccessibilityHint = "Double-tap to select video playback quality";
+
+// Showcase courses
+CourseInfoShowcaseTitle = "Explore this course on the website";
+CourseInfoShowcaseDescription = "View the syllabus, reviews, and course details on the website and choose your learning option. You can then study here in the app.\n\nOr add the course to your wishlist for later.";
+CourseInfoShowcaseOpenInBrowser = "Open in browser";

@@ -242,6 +242,17 @@ enum CourseInfo {
         }
     }
 
+    enum CourseWebsitePresentation {
+        struct Response {
+            let courseID: Course.IdType
+            let courseViewSource: AnalyticsEvent.CourseViewSource
+        }
+
+        struct ViewModel {
+            let url: URL
+        }
+    }
+
     /// Pop lesson module and do main course action
     enum LessonModuleBuyCourseActionPresentation {
         struct Response {}

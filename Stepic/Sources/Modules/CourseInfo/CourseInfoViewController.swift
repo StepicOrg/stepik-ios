@@ -9,6 +9,7 @@ protocol CourseInfoViewControllerProtocol: AnyObject {
     func displayLesson(viewModel: CourseInfo.LessonPresentation.ViewModel)
     func displayPersonalDeadlinesSettings(viewModel: CourseInfo.PersonalDeadlinesSettingsPresentation.ViewModel)
     func displayExamLesson(viewModel: CourseInfo.ExamLessonPresentation.ViewModel)
+    func displayCourseWebsite(viewModel: CourseInfo.CourseWebsitePresentation.ViewModel)
     func displayCourseSharing(viewModel: CourseInfo.CourseShareAction.ViewModel)
     func displayLastStep(viewModel: CourseInfo.LastStepPresentation.ViewModel)
     func displayPurchaseModalStartLearning(viewModel: CourseInfo.PurchaseModalStartLearningPresentation.ViewModel)
@@ -712,6 +713,16 @@ extension CourseInfoViewController: CourseInfoViewControllerProtocol {
                 strongSelf.interactor.doMainCourseAction(request: .init())
             },
             cancel: nil
+        )
+    }
+
+    func displayCourseWebsite(viewModel: CourseInfo.CourseWebsitePresentation.ViewModel) {
+        WebControllerManager.shared.presentWebControllerWithURL(
+            viewModel.url,
+            inController: self,
+            withKey: .externalLink,
+            allowsSafari: true,
+            backButtonStyle: .done
         )
     }
 

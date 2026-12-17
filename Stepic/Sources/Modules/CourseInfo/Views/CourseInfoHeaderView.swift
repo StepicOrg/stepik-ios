@@ -55,6 +55,23 @@ final class CourseInfoHeaderView: UIView {
         return button
     }()
 
+    private lazy var showcaseButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle(NSLocalizedString("CourseInfoShowcaseOpenInBrowser", comment: ""), for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.backgroundColor = .stepikGreenFixed
+        button.titleLabel?.font = UIFont.preferredFont(forTextStyle: .body)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.titleLabel?.numberOfLines = 0
+        button.titleLabel?.textAlignment = .center
+        button.contentEdgeInsets = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+        button.layer.cornerRadius = 22
+        button.isHidden = true
+        button.accessibilityIdentifier = "showcaseBrowserButton"
+        button.addTarget(self, action: #selector(self.actionButtonClicked), for: .touchUpInside)
+        return button
+    }()
+
     private lazy var promoPriceButton: PromoPriceButtonProtocol = {
         let splitTest = self.splitTestingService.fetchSplitTest(DiscountAppearanceSplitTest.self)
 
@@ -116,6 +133,12 @@ final class CourseInfoHeaderView: UIView {
 
     private lazy var titleView = CourseInfoHeaderTitleView()
 
+    private lazy var showcaseView: CourseInfoShowcaseView = {
+        let view = CourseInfoShowcaseView(frame: .zero)
+        view.isHidden = true
+        return view
+    }()
+
     private lazy var purchaseFeedbackView: CourseInfoPurchaseFeedbackView = {
         let view = CourseInfoPurchaseFeedbackView()
         view.isHidden = true
@@ -141,8 +164,17 @@ final class CourseInfoHeaderView: UIView {
     override var intrinsicContentSize: CGSize {
         self.titleView.invalidateIntrinsicContentSize()
 
-        let contentStackViewIntrinsicContentSize = self.contentStackView
-            .systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        let contentStackViewIntrinsicContentSize: CGSize
+        if !self.showcaseView.isHidden, self.contentStackView.bounds.width > 0 {
+            contentStackViewIntrinsicContentSize = self.contentStackView.systemLayoutSizeFitting(
+                CGSize(width: self.contentStackView.bounds.width, height: 0),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+        } else {
+            contentStackViewIntrinsicContentSize = self.contentStackView
+                .systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        }
 
         let height = self.appearance.contentStackViewInsets.top
             + contentStackViewIntrinsicContentSize.height
@@ -194,6 +226,7 @@ final class CourseInfoHeaderView: UIView {
         ].forEach { $0.isHidden = isLoading }
 
         if isLoading {
+            self.showcaseView.isHidden = true
             self.skeleton.firstColor = self.appearance.skeletonFirstColor
             self.skeleton.secondColor = self.appearance.skeletonSecondColor
             self.skeleton.viewBuilder = { CourseInfoHeaderSkeletonView() }
@@ -204,6 +237,8 @@ final class CourseInfoHeaderView: UIView {
     }
 
     func configure(viewModel: CourseInfoHeaderViewModel) {
+        self.showcaseView.isHidden = !viewModel.isShowcase
+        self.showcaseButton.isHidden = !viewModel.isShowcase
         self.loadImage(url: viewModel.coverImageURL)
         self.titleView.title = viewModel.title
 
@@ -224,7 +259,7 @@ final class CourseInfoHeaderView: UIView {
         }()
         self.actionButton.setTitle(viewModel.buttonDescription.title, for: .normal)
         self.actionButton.isEnabled = viewModel.buttonDescription.isEnabled
-        self.actionButton.isHidden = shouldShowPromoPriceButton
+        self.actionButton.isHidden = viewModel.isShowcase || shouldShowPromoPriceButton
 
         if viewModel.buttonDescription.isWishlist {
             self.actionButtonWidthConstraint?.deactivate()
@@ -280,6 +315,7 @@ final class CourseInfoHeaderView: UIView {
 extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
     func addSubviews() {
         self.actionButtonsStackView.addArrangedSubview(self.actionButton)
+        self.actionButtonsStackView.addArrangedSubview(self.showcaseButton)
         if self.shouldParticipateInPromoPriceSplitTest {
             self.actionButtonsStackView.addArrangedSubview(self.promoPriceButton)
         }
@@ -291,6 +327,7 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
         self.contentStackView.addArrangedSubview(self.actionButtonsStackView)
         self.contentStackView.addArrangedSubview(self.marksStackView)
         self.contentStackView.addArrangedSubview(self.titleView)
+        self.contentStackView.addArrangedSubview(self.showcaseView)
         self.contentStackView.addArrangedSubview(self.purchaseFeedbackView)
 
         self.addSubview(self.backgroundView)
@@ -341,6 +378,16 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
 
         self.purchaseFeedbackView.translatesAutoresizingMaskIntoConstraints = false
         self.purchaseFeedbackView.snp.makeConstraints { make in
+            make.width.equalToSuperview()
+        }
+
+        self.showcaseButton.snp.makeConstraints { make in
+            make.width.equalTo(self.snp.width).multipliedBy(0.64).priority(.high)
+            make.width.lessThanOrEqualTo(self.contentStackView.snp.width)
+            make.height.greaterThanOrEqualTo(44).priority(999)
+        }
+
+        self.showcaseView.snp.makeConstraints { make in
             make.width.equalToSuperview()
         }
     }

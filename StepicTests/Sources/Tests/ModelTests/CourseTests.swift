@@ -39,6 +39,42 @@ class CourseSpec: QuickSpec {
                     expect(course.defaultPromoCodeExpireDate).to(beNil())
                 }
 
+                for (name, value) in [
+                    ("plain", JSON("plain")),
+                    ("unknown", JSON("future_kind")),
+                    ("null", JSON.null),
+                    ("number", JSON(42))
+                ] {
+                    it("keeps \(name) product_kind on the ordinary course path") {
+                        var json = TestData.courseWithDefaultPromoCode
+                        json["product_kind"] = value
+                        let course = Course(json: json)
+                        expect(course.productKind) == .plain
+                        expect(course.isShowcase) == false
+                    }
+                }
+
+                it("keeps missing product_kind on the ordinary course path") {
+                    let course = Course(json: TestData.courseWithDefaultPromoCode)
+                    expect(course.productKind) == .plain
+                    expect(course.isShowcase) == false
+                }
+
+                it("clears showcase when a later response omits product_kind") {
+                    var json = TestData.courseWithDefaultPromoCode
+                    json["product_kind"] = "showcase"
+                    let course = Course(json: json)
+                    course.update(json: TestData.courseWithDefaultPromoCode)
+                    expect(course.isShowcase) == false
+                }
+
+                it("handles cached courses without a product kind") {
+                    let course = Course(json: TestData.courseWithDefaultPromoCode)
+                    course.managedProductKind = nil
+                    expect(course.productKind) == .plain
+                    expect(course.isShowcase) == false
+                }
+
                 it("parses showcase product_kind") {
                     // Given
                     var json = TestData.courseWithDefaultPromoCode

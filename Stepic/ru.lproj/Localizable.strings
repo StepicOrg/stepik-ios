@@ -1417,3 +1417,8 @@ VideoPlayerPlaybackSpeedButtonAccessibilityLabel = "Скорость воспр�
 VideoPlayerPlaybackSpeedButtonAccessibilityHint = "Коснитесь дважды, чтобы выбрать скорость воспроизведения";
 VideoPlayerPlaybackQualityButtonAccessibilityLabel = "Качество воспроизведения";
 VideoPlayerPlaybackQualityButtonAccessibilityHint = "Коснитесь дважды, чтобы выбрать качество воспроизведения";
+
+// Showcase courses
+CourseInfoShowcaseTitle = "Познакомьтесь с курсом на сайте";
+CourseInfoShowcaseDescription = "Посмотрите на сайте программу курса, отзывы и подробности и выберите формат обучения. А учиться можно здесь, в приложении.\n\nИли добавьте курс в Список желаний, чтобы вернуться к нему позже.";
+CourseInfoShowcaseOpenInBrowser = "Открыть в браузере";

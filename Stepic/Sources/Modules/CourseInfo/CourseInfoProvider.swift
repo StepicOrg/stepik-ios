@@ -165,7 +165,7 @@ final class CourseInfoProvider: CourseInfoProviderProtocol {
                         return .value([])
                     }
 
-                    if course.isPaid && !course.enrolled {
+                    if course.isPaid && !course.enrolled && !course.isShowcase {
                         return purchasesFetchMethod(course.id)
                     }
 
@@ -201,7 +201,7 @@ final class CourseInfoProvider: CourseInfoProviderProtocol {
 
     private func fetchMobileTiers(course: Course) -> Guarantee<Course> {
         firstly { () -> Guarantee<[MobileTier]> in
-            course.isPaid ? self.mobileTiersRepository.fetch(courseID: course.id) : .value([])
+            course.isPaid && !course.isShowcase ? self.mobileTiersRepository.fetch(courseID: course.id) : .value([])
         }.then { mobileTiers -> Guarantee<Course> in
             course.mobileTiers = mobileTiers
             return .value(course)

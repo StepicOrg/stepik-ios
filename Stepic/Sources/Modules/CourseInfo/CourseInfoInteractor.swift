@@ -283,6 +283,13 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return
         }
 
+        if course.isShowcase {
+            self.presenter.presentCourseWebsite(
+                response: .init(courseID: course.id, courseViewSource: self.courseViewSource)
+            )
+            return
+        }
+
         self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
 
         if !self.userAccountService.isAuthorized {
@@ -523,6 +530,9 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                 self.currentMobileTier = mobileTier
 
                 let isMobileTierFetchSuccessful: Bool = {
+                    if course?.isShowcase == true {
+                        return true
+                    }
                     switch self.remoteConfig.coursePurchaseFlow {
                     case .web:
                         return true
@@ -577,7 +587,7 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return .value(nil)
         }
 
-        guard let course = course, course.isPaid else {
+        guard let course = course, course.isPaid, !course.isShowcase else {
             return .value(nil)
         }
 
