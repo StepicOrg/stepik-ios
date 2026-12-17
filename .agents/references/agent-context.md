@@ -55,7 +55,10 @@ Use the first source that works and say which one you used:
    ```
 
 3. **Browser** available to the agent, if the developer is already signed in
-   to YouTrack there. Do not enter credentials.
+   to YouTrack there. Do not enter credentials. A browser built into the
+   client keeps its own sign-ins, separate from the developer's usual
+   browser. On a login page, ask the developer to sign in in that browser,
+   then reload the issue.
 4. **Developer**: if none of the above works, report what failed (for example
    `401 Unauthorized`, `404 Not Found`, network error, no tools) and ask the
    developer to paste the issue text, including acceptance criteria and

@@ -50,6 +50,8 @@ developer message that invoked the skill.
    `git for-each-ref --format='%(refname:short) %(authorname)' refs/heads refs/remotes | grep -F "$(git config user.name)"`.
    If that is unclear, ask once. Pick the branch type from the issue
    (feature, fix, chore, docs and so on).
+   If the reused branch already has commits ahead of its base, compare them
+   with the acceptance criteria first and plan only the remaining work.
 8. Ask the developer only about material ambiguities. State any reasonable
    assumption you make and keep going.
 
