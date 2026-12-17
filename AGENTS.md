@@ -18,7 +18,11 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 
 ## Working agreements
 
-- Reply in the user's language. Write documentation, code comments, and commits in English.
+- Reply in the user's language. Write documentation, code comments, commits,
+  and everything posted to GitHub (PR titles and descriptions, review
+  comments, replies) in English. On GitHub, keep it short and factual:
+  the fact, the location, the consequence, the fix. No diff retelling
+  or pleasantries.
 - Before editing, check `git status -sb`, `git diff --name-status`, and
   `git diff --cached --name-status`. Investigate discrepancies without
   modifying unrelated files or exposing protected content.
@@ -54,8 +58,16 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Refs: APPS-1234
   ```
 
+- Title PRs `<type>(<scope>): <summary> (<issue-key>)`, for example
+  `fix(filters): preserve selection on reopen (APPS-1234)`. Match the type
+  to the branch and the main commit, use the imperative mood and keep the
+  title within 72 characters. Without a ticket, omit the key.
 - Use `.github/pull_request_template.txt` for PRs to the base branch. Include
   the issue key and description. Keep private links out of public PRs.
+- The reviewer resolves review threads. The author replies `Fixed in <sha>`
+  or explains a disagreement, and leaves the thread open. On re-review the
+  reviewer resolves threads whose fix is confirmed and replies to the rest.
+  Agents resolve threads or reply only when the developer asks in the session.
 - Never commit or push directly to `dev` or `master`. For regular releases,
   open a PR from `dev` to `master` and tag the approved commit on `master`
   only when authorized. No `release/*` branch is required. Return released

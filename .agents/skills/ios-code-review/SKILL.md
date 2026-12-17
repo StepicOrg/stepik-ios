@@ -114,10 +114,13 @@ comments. Compare them and the CI results with your findings.
 - Report as new findings only problems nobody raised yet.
 - For a re-review, focus on commits after the previous review and confirm
   each earlier finding as fixed, still open or no longer applicable.
+  Resolving confirmed threads is the reviewer's job (`AGENTS.md`), but do it
+  only when the developer asks in this session; otherwise list them.
 
 ## 4. Report
 
-Reply in the developer's language. Start with the verdict, then findings
+Reply in the developer's language; anything you post to GitHub on request
+is in English (`AGENTS.md`). Start with the verdict, then findings
 sorted by priority.
 
 | Priority | Meaning |
