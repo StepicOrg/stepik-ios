@@ -57,8 +57,22 @@ developer message that invoked the skill.
    equals `headRefOid`. If the developer's checkout is already on that exact
    commit with a clean tree, you may read it there instead. Remove the
    worktree when you finish (`git worktree remove "$REVIEW_DIR"`).
-   git-crypt files stay encrypted in a new worktree unless the repository is
-   unlocked; report checks that need them as skipped.
+   git-crypt files stay encrypted in a new worktree, and checkout can fail
+   with a smudge error even when the main checkout is unlocked. Then use a
+   local clone instead and unlock it with the existing key, without
+   printing protected content:
+
+   ```sh
+   KEY="$(git rev-parse --path-format=absolute --git-common-dir)/git-crypt/keys/default"
+   git clone --no-checkout . "$REVIEW_DIR"
+   git -C "$REVIEW_DIR" remote set-url origin "$(git remote get-url origin)"
+   git -C "$REVIEW_DIR" fetch origin "pull/$PR/head"
+   git -C "$REVIEW_DIR" checkout --detach FETCH_HEAD
+   (cd "$REVIEW_DIR" && git-crypt unlock "$KEY")
+   ```
+
+   If no key exists, report checks that need protected files as skipped.
+   Remove a clone you created when you finish.
 
 ## 2. Independent assessment
 
