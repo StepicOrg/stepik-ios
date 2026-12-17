@@ -145,6 +145,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         self.acquiredSkillsArray = json[JSONKey.acquiredSkills.rawValue].arrayObject as? [String] ?? []
         self.timeToComplete = json[JSONKey.timeToComplete.rawValue].int
         self.languageCode = json[JSONKey.language.rawValue].stringValue
+        self.managedProductKind = json[JSONKey.productKind.rawValue].string ?? CourseProductKind.showcase.rawValue
         self.isPaid = json[JSONKey.isPaid.rawValue].boolValue
         self.displayPrice = json[JSONKey.displayPrice.rawValue].string
         self.priceTier = json[JSONKey.priceTier.rawValue].int
@@ -254,6 +255,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case authors
         case timeToComplete = "time_to_complete"
         case language
+        case productKind = "product_kind"
         case isPaid = "is_paid"
         case displayPrice = "display_price"
         case currencyCode = "currency_code"
@@ -276,4 +278,15 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case announcements
         case acquiredSkills = "acquired_skills"
     }
+}
+
+/// Product kind of a course as returned by the API in `product_kind`.
+enum CourseProductKind: String {
+    case plain
+    case showcase
+}
+
+extension Course {
+    /// Showcase courses get the placeholder design from APPS-3926.
+    var isShowcase: Bool { self.productKind == .showcase }
 }

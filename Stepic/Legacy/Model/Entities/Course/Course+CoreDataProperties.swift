@@ -35,6 +35,7 @@ extension Course {
     @NSManaged var managedLastStepId: String?
     @NSManaged var managedTimeToComplete: NSNumber?
     @NSManaged var managedLanguageCode: String?
+    @NSManaged var managedProductKind: String?
     @NSManaged var managedTotalUnits: NSNumber?
 
     @NSManaged var managedCertificate: String?
@@ -515,6 +516,15 @@ extension Course {
         }
         set {
             self.managedTimeToComplete = newValue as NSNumber?
+        }
+    }
+
+    var productKind: CourseProductKind {
+        get {
+            CourseProductKind(rawValue: self.managedProductKind!)!
+        }
+        set {
+            self.managedProductKind = newValue.rawValue
         }
     }
 

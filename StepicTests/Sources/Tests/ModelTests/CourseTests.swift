@@ -38,6 +38,19 @@ class CourseSpec: QuickSpec {
                     expect(course.defaultPromoCodeDiscount).to(beNil())
                     expect(course.defaultPromoCodeExpireDate).to(beNil())
                 }
+
+                it("parses showcase product_kind") {
+                    // Given
+                    var json = TestData.courseWithDefaultPromoCode
+                    json["product_kind"] = "showcase"
+
+                    // When
+                    let course = Course(json: json)
+
+                    // Then
+                    expect(course.productKind) == .showcase
+                    expect(course.isShowcase) == true
+                }
             }
         }
     }
