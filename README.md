@@ -2,3 +2,7 @@
 
 # stepik-ios
 Stepik.org is a free online education platform.
+
+## Documentation
+
+- [Fastlane: signing, builds and releases](docs/fastlane.md)

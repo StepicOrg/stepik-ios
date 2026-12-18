@@ -14,6 +14,7 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 | Extensions | `StepicWidget/`, `StickerPackExtension/` |
 | App tests | `StepicTests/`, `StepicUITests/` |
 | Module templates and release automation | `Templates/stepik-module/`, `fastlane/` |
+| Project documentation | `docs/` |
 | Agent skills (Codex and Claude Code) | `.agents/skills/`, `.agents/README.md` |
 
 ## Working agreements
