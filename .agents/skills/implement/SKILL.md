@@ -85,14 +85,14 @@ developer message that invoked the skill.
 8. Push and open a Draft PR only if the developer asked. Use
    `.github/pull_request_template.txt` and the PR title format from
    `AGENTS.md`, for example
-   `feat(course-info): add showcase placeholder (APPS-3926)`.
+   `[APPS-3926] feat(course-info): add showcase placeholder`.
 9. After review, fix agreed findings in new commits. If the developer asks
    you to answer review threads, reply `Fixed in <sha>` or explain a
    disagreement, and leave resolving threads to the reviewer.
 
 ## 3. Report
 
-Reply in the developer's language with:
+Report:
 
 - Issue key, title and branch.
 - Commits (`git log --oneline <base>..HEAD`).

@@ -32,6 +32,18 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Ask only about material ambiguities the task and repository cannot resolve.
 - Keep changes small and independently verifiable. Avoid unrelated refactoring,
   formatting, renames, and dependency updates.
+- Keep to the issue's scope. When a request in the session goes beyond it
+  (a UI change, a feature or a fix the issue does not ask for), say so
+  before doing it and offer to draft a separate issue linked to the current
+  one. Add it to the current branch only if the developer confirms after
+  the warning, and mention it in the PR.
+- When the requirements look wrong (contradictory, incomplete, or at odds
+  with the design, the code, Apple guidelines or earlier decisions), do not
+  pick an interpretation or change them silently. Describe the problem and
+  the options, recommend one, and ask the developer to settle it with the
+  issue author. Continue with unaffected work meanwhile. Record the decision
+  in the issue (the developer, or the agent on request) and cite it in the
+  report and the PR.
 - You may create local branches, edit files, build, run local checks, and make
   local commits independently. Preserve user work, including staged changes.
   Never stash others' work, run `git reset --hard` or `git clean`, or force-push
@@ -58,10 +70,11 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Refs: APPS-1234
   ```
 
-- Title PRs `<type>(<scope>): <summary> (<issue-key>)`, for example
-  `fix(filters): preserve selection on reopen (APPS-1234)`. Match the type
+- Title PRs `[<issue-key>] <type>(<scope>): <summary>`, for example
+  `[APPS-1234] fix(filters): preserve selection on reopen`. Match the type
   to the branch and the main commit, use the imperative mood and keep the
-  title within 72 characters. Without a ticket, omit the key.
+  title within 72 characters. Without a ticket, omit the `[<issue-key>]`
+  prefix.
 - Use `.github/pull_request_template.txt` for PRs to the base branch. Include
   the issue key and description. Keep private links out of public PRs.
 - The reviewer resolves review threads. The author replies `Fixed in <sha>`

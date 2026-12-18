@@ -84,7 +84,9 @@ Form your own findings from the issue and the diff before reading the
 author's explanation and existing discussion.
 
 - Requirements: every acceptance criterion is implemented, nothing out of
-  scope is changed silently.
+  scope is changed silently. Report unagreed out-of-scope changes as P2 and
+  suggest a separate linked issue. Report defects in the requirements
+  themselves under "Requirement questions", apart from code findings.
 - Architecture: follows the touched module's pattern and `AGENTS.md`.
 - Regressions: callers of changed code, shared logic, previously accepted
   and rejected inputs, migrations, analytics, deep links, module contracts.
@@ -123,9 +125,7 @@ comments. Compare them and the CI results with your findings.
 
 ## 4. Report
 
-Reply in the developer's language; anything you post to GitHub on request
-is in English (`AGENTS.md`). Start with the verdict, then findings
-sorted by priority.
+Start with the verdict, then findings sorted by priority.
 
 | Priority | Meaning |
 | --- | --- |
@@ -135,7 +135,7 @@ sorted by priority.
 | P3 Low | Non-blocking remark or suggestion |
 
 Sections: verdict, new findings, open existing findings, closed findings,
-then the summary below.
+requirement questions (if any), then the summary below.
 
 Each new finding has: priority, `file:line` at the PR head, problem,
 consequence, reproduction or reasoning, and a recommended fix. Mark findings

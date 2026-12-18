@@ -18,7 +18,7 @@ Project skills shared by Codex and Claude Code. General project rules live in
   Claude-only frontmatter (`argument-hint`, `disable-model-invocation`) is
   ignored by Codex.
 - `.agents/references/agent-context.md` holds procedures both skills share:
-  input formats, chat naming, YouTrack and GitHub access, local setup.
+  input formats, chat naming, YouTrack and GitHub access.
 
 Add a new skill by creating its folder under `.agents/skills` and a matching
 symlink: `ln -s ../../.agents/skills/<name> .claude/skills/<name>`.
@@ -63,8 +63,31 @@ Recommended flow:
 
 The skills read YouTrack and GitHub through whatever the client already has:
 an MCP server, `gh`, a `YOUTRACK_TOKEN` environment variable or a signed-in
-browser. Setup commands are in `.agents/references/agent-context.md`.
-Never commit tokens or connection secrets.
+browser. Never commit tokens or connection secrets.
+
+### Setup
+
+No credentials are stored in this repository. Configure access locally:
+
+- GitHub: `gh auth login`.
+- YouTrack prerequisites. MCP and REST access need a permanent token with
+  YouTrack scope, created in YouTrack under Profile, Account Security,
+  Tokens. If the New token button is disabled, ask a YouTrack administrator
+  to grant your account the Read Service permission or add you to a group
+  the YouTrack service is visible to. OAuth sign-in from the agents does not
+  work on this server: Hub supports neither dynamic client registration nor
+  client ID metadata documents, so clients fail with
+  `Dynamic client registration not supported`. Until a token is available,
+  the skills fall back to a signed-in browser or to the issue text pasted
+  by the developer.
+- YouTrack MCP (Claude Code), with a permanent token that has YouTrack scope:
+  `claude mcp add --transport http --header "Authorization: Bearer <token>" youtrack https://youtrack.stepik.net/mcp`
+  Use user or local scope so the token stays out of the repository.
+- YouTrack MCP (Codex), with the token in `YOUTRACK_TOKEN`:
+  `codex mcp add youtrack --url https://youtrack.stepik.net/mcp --bearer-token-env-var YOUTRACK_TOKEN`
+  This writes the variable name, not the token, to `~/.codex/config.toml`.
+- REST fallback for any client: export `YOUTRACK_TOKEN` in your shell
+  profile or a local secrets manager.
 
 ## Chat titles
 

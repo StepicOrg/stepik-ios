@@ -44,8 +44,8 @@ Use the first source that works and say which one you used:
 
 1. **YouTrack MCP server** configured in the client (any server whose tools
    read YouTrack issues). YouTrack Server exposes one at
-   `https://youtrack.stepik.net/mcp`; it needs a bearer token (see Setup
-   for developers).
+   `https://youtrack.stepik.net/mcp`; it needs a bearer token (setup in
+   `.agents/README.md`).
 2. **REST API with a personal token** from the environment variable
    `YOUTRACK_TOKEN`. Never print, log or write the token. Example:
 
@@ -132,27 +132,3 @@ accessibility, use them for the matching parts of the change. They are
 optional: if none is installed, rely on `AGENTS.md` and Apple documentation.
 Project rules in `AGENTS.md` win where a generic skill disagrees, for example
 on deployment target, language mode or architecture.
-
-## Setup for developers
-
-No credentials are stored in this repository. Configure access locally:
-
-- GitHub: `gh auth login`.
-- YouTrack prerequisites. MCP and REST access need a permanent token with
-  YouTrack scope, created in YouTrack under Profile, Account Security,
-  Tokens. If the New token button is disabled, ask a YouTrack administrator
-  to grant your account the Read Service permission or add you to a group
-  the YouTrack service is visible to. OAuth sign-in from the agents does not
-  work on this server: Hub supports neither dynamic client registration nor
-  client ID metadata documents, so clients fail with
-  `Dynamic client registration not supported`. Until a token is available,
-  the skills fall back to a signed-in browser or to the issue text pasted
-  by the developer.
-- YouTrack MCP (Claude Code), with a permanent token that has YouTrack scope:
-  `claude mcp add --transport http --header "Authorization: Bearer <token>" youtrack https://youtrack.stepik.net/mcp`
-  Use user or local scope so the token stays out of the repository.
-- YouTrack MCP (Codex), with the token in `YOUTRACK_TOKEN`:
-  `codex mcp add youtrack --url https://youtrack.stepik.net/mcp --bearer-token-env-var YOUTRACK_TOKEN`
-  This writes the variable name, not the token, to `~/.codex/config.toml`.
-- REST fallback for any client: export `YOUTRACK_TOKEN` in your shell
-  profile or a local secrets manager.
