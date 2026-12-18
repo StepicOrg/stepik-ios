@@ -44,7 +44,7 @@ otherwise covers the result of a run.
 | --- | --- | --- |
 | `test` | `scheme` | Slack message on failure |
 | `match_dev`, `match_adhoc`, `match_release`, `match_all` | `scheme`, `read_only` | None by default. **`read_only:false` can create certificates and profiles** in the Apple Developer account and the match repository |
-| `build` | `scheme` | None. Builds and signs for the App Store, keeps the result in `artifacts/` |
+| `build` | `scheme` | No IPA upload. Crashlytics may receive dSYMs. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
 | `beta` | `scheme`, `unfinished` | **Registers devices, sends the build to all Firebase testers**, Slack |
 | `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review |
@@ -55,6 +55,9 @@ otherwise covers the result of a run.
 | `refresh_dsyms_for_latest_version` | `target` | Same for the latest version |
 
 Any failed lane also sends a Slack message when `SLACK_URL` is set.
+
+The `Stepic` target has a Crashlytics build phase that uploads dSYMs in the
+background, so every lane that builds the app may send them.
 
 ```sh
 bundle exec fastlane ios test scheme:"Stepic Develop"

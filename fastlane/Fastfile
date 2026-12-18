@@ -279,7 +279,8 @@ platform :ios do
     )
   end
 
-  desc "Build and sign for the App Store without uploading. The result is kept in artifacts/."
+  desc "Build and sign for the App Store without uploading the IPA. The result is kept in artifacts/."
+  desc "The Crashlytics build phase may upload dSYMs."
   desc "Options: scheme"
   lane :build do |options|
     plan = checked do
@@ -294,7 +295,7 @@ platform :ios do
     end
 
     manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
-    UI.success("Nothing was uploaded. The build is in #{manifest.directory}")
+    UI.success("No IPA was uploaded. The build is in #{manifest.directory}")
   end
 
   desc "Submit a new Beta Build to Firebase."
