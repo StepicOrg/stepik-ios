@@ -97,22 +97,19 @@ the symbols and the upload history.
 ## After a failure
 
 Run the same command again. `project.pbxproj` is restored automatically, even if
-the process was killed. An intact build of the same sources is reused, and
-finished uploads are skipped.
+the process was killed. An intact build of the same sources and build
+settings (`GYM_*`, `XCODE_XCCONFIG_FILE`) is reused, and finished uploads are
+skipped.
 
 | Message | What to do |
 | --- | --- |
 | `The result of step '…' is unknown` | Check App Store Connect or Firebase. Add `unfinished:done` if the upload went through, `unfinished:retry` if it did not |
 | `App Store Connect could not process build …` | Fix the cause from Apple's email and increment the build number |
-| `Build … was already sent … from different sources` | Increment the build number |
+| `Build … was already sent … from different sources or build settings …` | Increment the build number |
 | `Missing environment variables: …` | Add them to `fastlane/.env` or the CI secrets |
 | `match returned no provisioning profile for …` | Check the profile in the match repository. Use `read_only:false` only if you are allowed to change signing assets |
 | `… was edited after an interrupted build` | Compare `project.pbxproj` with the backup named in the message, then delete the journal file |
 | `IPHONEOS_DEPLOYMENT_TARGET is set to 12.0 …` | Xcode 27.3 supports iOS 15.0 and later, the project targets iOS 12.0. Use an Xcode version that supports the target |
-
-To check signing and the build without keeping iOS 12 support, prefix the
-command with `GYM_XCARGS="IPHONEOS_DEPLOYMENT_TARGET=15.0"`. Do not release such
-a build: users on iOS 12–14 will not get it.
 
 ## Changing the lanes
 

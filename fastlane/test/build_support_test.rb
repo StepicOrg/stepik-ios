@@ -217,12 +217,35 @@ class BuildSupportTest < Minitest::Test
     assert_match(/B, C/, error.message)
   end
 
+  def test_build_with_overrides_is_not_reused_without_them
+    commit_sources
+    override = { "GYM_XCARGS" => "IPHONEOS_DEPLOYMENT_TARGET=15.0" }
+    # Build results are ignored by Git in the repository.
+    File.write(File.join(@root, ".git/info/exclude"), "out\n")
+    manifest = record(build_files, source: BuildSupport.source_digest(@root, override))
+
+    assert manifest.reusable?(BuildSupport.source_digest(@root, override))
+    refute manifest.reusable?(BuildSupport.source_digest(@root, {}))
+    manifest.ensure_replaceable!
+
+    assert_raises(RuntimeError) { manifest.step("upload") { raise "timeout" } }
+    assert_match(/build settings/, assert_raises(BuildSupport::Error) { manifest.ensure_replaceable! }.message)
+  end
+
+  def test_source_digest_covers_xcconfig_contents
+    commit_sources
+    config = File.join(@root, ".git/override.xcconfig")
+    env = { "XCODE_XCCONFIG_FILE" => config }
+    File.write(config, "A = 1")
+    before = BuildSupport.source_digest(@root, env)
+    File.write(config, "A = 2")
+    refute_equal before, BuildSupport.source_digest(@root, env)
+    assert_equal BuildSupport.source_digest(@root, {}), BuildSupport.source_digest(@root, "GYM_XCARGS" => "", "HOME" => "/")
+  end
+
   def test_source_digest_ignores_store_texts
-    system("git", "-C", @root, "init", "-q")
     FileUtils.mkdir_p(File.join(@root, "fastlane/metadata"))
-    system("git", "-C", @root, "add", "-A")
-    system("git", "-C", @root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
-           "-c", "core.hooksPath=/dev/null", "commit", "-qm", "init")
+    commit_sources
     before = BuildSupport.source_digest(@root)
     File.write(File.join(@root, "fastlane/metadata/notes.txt"), "text")
     assert_equal before, BuildSupport.source_digest(@root)
@@ -236,6 +259,13 @@ class BuildSupportTest < Minitest::Test
     project = Xcodeproj::Project.open(@project)
     BuildSupport.build_configuration(project, target, "Production Release").build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = identifier
     project.save
+  end
+
+  def commit_sources
+    system("git", "-C", @root, "init", "-q")
+    system("git", "-C", @root, "add", "-A")
+    system("git", "-C", @root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+           "-c", "core.hooksPath=/dev/null", "commit", "-qm", "init")
   end
 
   # Smallest set of build results that passes validation.
@@ -261,9 +291,9 @@ class BuildSupportTest < Minitest::Test
     files
   end
 
-  def record(files)
+  def record(files, source: "source")
     BuildSupport::Manifest.new(File.join(@root, "out")).tap do |manifest|
-      manifest.record_build(plan: plan, export_method: "app-store", source: "source", commit: "abc", files: files,
+      manifest.record_build(plan: plan, export_method: "app-store", source: source, commit: "abc", files: files,
                             toolchain: "1")
     end
   end

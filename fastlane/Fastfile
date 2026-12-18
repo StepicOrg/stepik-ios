@@ -189,7 +189,7 @@ platform :ios do
   end
 
   # Builds and exports the scheme into artifacts/. Returns the build manifest.
-  # An intact build of the same sources is reused.
+  # An intact build of the same sources and build settings is reused.
   private_lane :build_signed do |options|
     plan = options[:plan]
     match_type = options[:match_type]

@@ -225,7 +225,7 @@ module BuildSupport
       raise Error, "#{path} is damaged. Check what was already uploaded, then remove #{directory}"
     end
 
-    # True when the stored build was made from the same source and is intact.
+    # True when the stored build was made from the same sources and settings and is intact.
     def reusable?(source)
       return false unless data["source_digest"] == source
 
@@ -241,7 +241,7 @@ module BuildSupport
       return if used.empty?
 
       raise Error, "Build #{data["version"]} (#{data["build_number"]}) was already sent (#{used.join(", ")}) " \
-                   "from different sources or its files are damaged. Increment the build number"
+                   "from different sources or build settings, or its files are damaged. Increment the build number"
     end
 
     def record_build(plan:, export_method:, source:, commit:, files:, toolchain:)
@@ -397,9 +397,17 @@ module BuildSupport
   # Store texts can change after the binary is uploaded without a new build.
   NON_BUILD_PATHS = [":(exclude)fastlane/metadata", ":(exclude)fastlane/release-notes.txt"].freeze
 
-  # Digest of everything that can affect the binary, including local changes.
-  def source_digest(root)
+  # Environment variables that change build settings without touching the sources.
+  BUILD_OVERRIDES = /\A(GYM_\w+|XCODE_XCCONFIG_FILE)\z/
+
+  # Digest of everything that can affect the binary, including local changes
+  # and build settings passed through the environment.
+  def source_digest(root, env = ENV)
     digest = Digest::SHA256.new
+    env.to_h.select { |name, value| name.match?(BUILD_OVERRIDES) && !value.to_s.empty? }.sort.each do |name, value|
+      path = File.expand_path(value, root)
+      digest << "#{name}\0#{value}\0" << (File.file?(path) ? Digest::SHA256.file(path).hexdigest : "")
+    end
     digest << git(root, "ls-tree", "-r", "--full-tree", "HEAD").lines.reject { |line| non_build_path?(line) }.join
     digest << git(root, "diff", "HEAD", "--binary", "--", ".", *NON_BUILD_PATHS)
     git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", ".", *NON_BUILD_PATHS).split("\0").sort.each do |path|
