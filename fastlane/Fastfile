@@ -8,6 +8,8 @@
 #
 # Builds are kept in artifacts/<scheme>-<method>/<version>-<build>/ with the IPA,
 # xcarchive, dSYM and manifest.json. Run a failed lane again to continue it.
+# If an upload was interrupted and its result can not be confirmed, the lane stops.
+# Check the service and add unfinished:done or unfinished:retry.
 
 require File.expand_path("lib/build_support", FastlaneCore::FastlaneFolder.path)
 
@@ -31,6 +33,11 @@ platform :ios do
   # Constants
 
   app_store_connect_env = ["APPSTORE_KEY_ID", "APPSTORE_ISSUER_ID", "APPSTORE_KEY_FILEPATH"]
+  # A lost notification is better than a repeated channel mention
+  skip_slack = lambda do
+    UI.important("The previous Slack notification may have been sent, skipping it")
+    true
+  end
   slack_mentions_beta = ["<!channel>"]
   slack_mentions_release = ["<!channel>"]
   project_metapath = "./fastlane/metadata"
@@ -96,6 +103,44 @@ platform :ios do
     end
 
     slack(message: message, channel: "#ios-ci", link_names: true)
+  end
+
+  # Runs an external operation once, see BuildSupport::Manifest#step.
+  def run_step(manifest, name, unfinished: nil, confirm: nil, &block)
+    checked { manifest.step(name, unfinished: unfinished, confirm: confirm, &block) }
+  end
+
+  def app_store_app(plan)
+    Spaceship::ConnectAPI::App.find(plan.app_bundle_id) ||
+      UI.user_error!("#{plan.app_bundle_id} not found in App Store Connect")
+  end
+
+  # True when App Store Connect lists exactly this version and build.
+  def app_store_build?(plan)
+    Spaceship::ConnectAPI::Build.all(
+      app_id: app_store_app(plan).id,
+      version: plan.version,
+      build_number: plan.build_number,
+      platform: Spaceship::ConnectAPI::Platform::IOS,
+    ).any?
+  end
+
+  # True when this version with exactly this build is in review or past it.
+  def app_store_submission?(plan)
+    states = Spaceship::ConnectAPI::AppStoreVersion::AppStoreState
+    submitted = [
+      states::WAITING_FOR_REVIEW,
+      states::IN_REVIEW,
+      states::ACCEPTED,
+      states::PENDING_APPLE_RELEASE,
+      states::PENDING_DEVELOPER_RELEASE,
+      states::PROCESSING_FOR_APP_STORE,
+      states::READY_FOR_SALE,
+    ]
+    app_store_app(plan).get_app_store_versions(
+      filter: { versionString: plan.version, platform: Spaceship::ConnectAPI::Platform::IOS },
+      includes: "build",
+    ).any? { |version| submitted.include?(version.app_store_state) && version.build&.version == plan.build_number }
   end
 
   # Private lanes
@@ -230,7 +275,7 @@ platform :ios do
 
   desc "Submit a new Beta Build to Firebase."
   desc "This will also make sure the profile is up to date."
-  desc "Options: scheme"
+  desc "Options: scheme, unfinished (done or retry)"
   lane :beta do |options|
     plan = checked do
       BuildSupport::ProjectPatch.new(project_path).recover
@@ -249,8 +294,8 @@ platform :ios do
     sync_device_info
     manifest = build_signed(plan: plan, match_type: "adhoc", export_method: "ad-hoc", beta: true)
 
-    # Firebase recognizes a repeated upload of the same IPA.
-    manifest.step("firebase") do
+    # Distribution to testers can not be confirmed, so an unknown result stops here.
+    run_step(manifest, "firebase", unfinished: options[:unfinished]) do
       firebase_app_distribution(
         app: firebase_app_id,
         ipa_path: manifest.file("ipa"),
@@ -259,7 +304,7 @@ platform :ios do
       )
     end
 
-    manifest.step("slack") do
+    run_step(manifest, "slack", confirm: skip_slack) do
       notify_slack("Successfully released iOS BETA #{plan.scheme} v. #{plan.version} (#{plan.build_number})\n#{slack_mentions_beta.join(" ")}")
     end
   end
@@ -376,7 +421,7 @@ platform :ios do
   end
 
   desc "Deploy a new version to the App Store."
-  desc "Options: scheme, target, should_submit"
+  desc "Options: scheme, target, should_submit, unfinished (done or retry)"
   lane :release do |options|
     target = options[:target]
     should_submit = options.key?(:should_submit) ? options[:should_submit] : false
@@ -396,27 +441,17 @@ platform :ios do
     connect_app_store
     manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
 
-    manifest.step("app_store_binary") do |interrupted|
-      # The upload may have succeeded even if the previous run did not see it.
-      uploaded = interrupted && latest_testflight_build_number(
+    build_uploaded = -> { app_store_build?(plan) }
+    run_step(manifest, "app_store_binary", unfinished: options[:unfinished], confirm: build_uploaded) do
+      deliver(
+        force: true,
+        ipa: manifest.file("ipa"),
         app_identifier: plan.app_bundle_id,
-        version: plan.version,
-        initial_build_number: 0,
-      ).to_s == plan.build_number
-
-      if uploaded
-        UI.success("Build #{plan.version} (#{plan.build_number}) is already in App Store Connect")
-      else
-        deliver(
-          force: true,
-          ipa: manifest.file("ipa"),
-          app_identifier: plan.app_bundle_id,
-          skip_metadata: true,
-          skip_screenshots: true,
-          skip_app_version_update: true,
-          run_precheck_before_submit: false,
-        )
-      end
+        skip_metadata: true,
+        skip_screenshots: true,
+        skip_app_version_update: true,
+        run_precheck_before_submit: false,
+      )
     end
 
     # Metadata is overwritten in place, so only the submission is recorded.
@@ -445,12 +480,13 @@ platform :ios do
       )
     end
     if should_submit
-      manifest.step("app_store_submission") { upload_metadata.call }
+      submitted = -> { app_store_submission?(plan) }
+      run_step(manifest, "app_store_submission", unfinished: options[:unfinished], confirm: submitted) { upload_metadata.call }
     else
       upload_metadata.call
     end
 
-    manifest.step("slack") do
+    run_step(manifest, "slack", confirm: skip_slack) do
       notify_slack("Successfully released iOS RELEASE #{plan.scheme} v. #{plan.version} (#{plan.build_number})\n#{slack_mentions_release.join(" ")}")
     end
   end

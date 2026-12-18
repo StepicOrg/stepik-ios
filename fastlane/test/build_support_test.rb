@@ -108,22 +108,79 @@ class BuildSupportTest < Minitest::Test
     assert_equal edited, File.binread(@pbxproj)
   end
 
-  def test_manifest_reuse_and_steps
-    directory = BuildSupport::Manifest.directory(@root, plan, "app-store")
-    manifest = recorded_manifest(directory)
+  def test_plan_rejects_identifier_collisions
+    set_bundle_id("StepicWidgetExtension", plan.app_bundle_id)
+    assert_match(/must start with/, assert_raises(BuildSupport::Error) { plan }.message)
+
+    set_bundle_id("StepicWidgetExtension", plan_id = "com.AlexKarpov.Stepic.StickerPackExtension")
+    assert_match(/share a bundle identifier.*#{plan_id}/, assert_raises(BuildSupport::Error) { plan }.message)
+  end
+
+  def test_manifest_is_reused_for_same_sources
+    manifest = recorded_manifest
     assert manifest.reusable?("source")
     refute manifest.reusable?("other")
     manifest.ensure_replaceable!
-
-    assert_raises(RuntimeError) { manifest.step("upload") { raise "network" } }
-    manifest = BuildSupport::Manifest.new(directory)
-    states = []
-    2.times { manifest.step("upload") { |interrupted| states << interrupted } }
-    assert_equal [true], states
+    manifest.step("upload") { nil }
     assert_raises(BuildSupport::Error) { manifest.ensure_replaceable! }
+  end
 
-    File.write(manifest.file("ipa"), "damaged")
-    refute BuildSupport::Manifest.new(directory).reusable?("source")
+  def test_manifest_rejects_damaged_files
+    damage = {
+      "ipa" => ->(path) { File.write(path, "damaged") },
+      "dsym" => ->(path) { File.write(path, "") },
+      "archive" => ->(path) { FileUtils.rm_rf(Dir[File.join(path, "Products/Applications/*.app/PlugIns/*")].first) },
+    }
+    damage.each do |name, action|
+      manifest = recorded_manifest
+      assert manifest.reusable?("source")
+      action.call(manifest.file(name))
+      refute manifest.reusable?("source"), name
+    end
+  end
+
+  def test_build_without_symbols_or_extensions_is_not_recorded
+    files = build_files
+    FileUtils.rm_f(files["dsym"])
+    Dir.chdir(@root) { system("zip", "-q", files["dsym"], "Stepic/Info-Production.plist") }
+    assert_match(/no symbols/, assert_raises(BuildSupport::Error) { record(files) }.message)
+
+    files = build_files
+    FileUtils.rm_rf(Dir[File.join(files["archive"], "dSYMs/*")])
+    assert_match(/no symbols/, assert_raises(BuildSupport::Error) { record(files) }.message)
+
+    files = build_files
+    FileUtils.rm_rf(File.join(files["archive"], "Products/Applications/Stepic.app/PlugIns/2.appex"))
+    assert_match(/incomplete.*StepicWidget/, assert_raises(BuildSupport::Error) { record(files) }.message)
+  end
+
+  def test_step_with_lost_response_is_not_repeated
+    calls = 0
+    send_and_lose_response = lambda do
+      calls += 1
+      raise "timeout"
+    end
+    manifest = recorded_manifest
+    assert_raises(RuntimeError) { manifest.step("upload", &send_and_lose_response) }
+
+    manifest = BuildSupport::Manifest.new(manifest.directory)
+    error = assert_raises(BuildSupport::Error) { manifest.step("upload", confirm: -> { false }, &send_and_lose_response) }
+    assert_match(/unknown/, error.message)
+    refute manifest.step("upload", confirm: -> { true }, &send_and_lose_response)
+    refute manifest.step("upload", &send_and_lose_response)
+    assert_equal 1, calls
+  end
+
+  def test_unfinished_step_follows_explicit_answer
+    calls = 0
+    %w[retry done].each do |answer|
+      manifest = recorded_manifest
+      assert_raises(RuntimeError) { manifest.step("upload") { raise "timeout" } }
+      manifest.step("upload", unfinished: answer) { calls += 1 }
+      refute manifest.step("upload") { calls += 1 }
+    end
+    assert_equal 1, calls
+    assert_raises(BuildSupport::Error) { recorded_manifest.step("upload", unfinished: "yes") { nil } }
   end
 
   def test_manifest_requires_all_files
@@ -155,15 +212,44 @@ class BuildSupportTest < Minitest::Test
 
   private
 
-  def recorded_manifest(directory)
-    FileUtils.mkdir_p(directory)
-    files = { "ipa" => "a.ipa", "dsym" => "a.dSYM.zip", "archive" => "a.xcarchive" }
-            .transform_values { |name| File.join(directory, name) }
-    files.each_value { |path| File.write(path, "data") }
-    BuildSupport::Manifest.new(directory).tap do |manifest|
+  def set_bundle_id(target, identifier)
+    project = Xcodeproj::Project.open(@project)
+    BuildSupport.build_configuration(project, target, "Production Release").build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = identifier
+    project.save
+  end
+
+  # Smallest set of build results that passes validation.
+  def build_files
+    directory = File.join(@root, "out")
+    FileUtils.rm_rf(directory)
+    archive = File.join(directory, "a.xcarchive")
+    app = File.join(archive, "Products/Applications/Stepic.app")
+    bundles = [app, File.join(app, "PlugIns/1.appex"), File.join(app, "PlugIns/2.appex")]
+    bundles.zip(plan.bundle_ids.values) do |bundle, identifier|
+      FileUtils.mkdir_p(bundle)
+      File.write(File.join(bundle, "run"), "code")
+      info = { "CFBundleIdentifier" => identifier, "CFBundleExecutable" => "run" }
+      Xcodeproj::Plist.write_to_path(info, File.join(bundle, "Info.plist"))
+    end
+    symbols = File.join(archive, "dSYMs/Stepic.app.dSYM/Contents/Resources/DWARF")
+    FileUtils.mkdir_p(symbols)
+    File.write(File.join(symbols, "Stepic"), "symbols")
+
+    files = { "ipa" => File.join(directory, "a.ipa"), "dsym" => File.join(directory, "a.dSYM.zip"), "archive" => archive }
+    File.write(files["ipa"], "data")
+    Dir.chdir(File.join(archive, "dSYMs")) { system("zip", "-qr", files["dsym"], "Stepic.app.dSYM") }
+    files
+  end
+
+  def record(files)
+    BuildSupport::Manifest.new(File.join(@root, "out")).tap do |manifest|
       manifest.record_build(plan: plan, export_method: "app-store", source: "source", commit: "abc", files: files,
                             toolchain: "1")
     end
+  end
+
+  def recorded_manifest
+    record(build_files)
   end
 
   def assert_restored

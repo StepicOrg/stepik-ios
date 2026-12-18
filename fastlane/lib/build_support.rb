@@ -36,7 +36,7 @@ module BuildSupport
       @bundle_ids = settings.to_h { |name, config| [name, bundle_id(name, config)] }
       @version = common_value(settings, "CFBundleShortVersionString")
       @build_number = common_value(settings, "CFBundleVersion")
-      validate_extensions
+      validate_bundle_ids
       raise Error, "Build number must contain only integers, got '#{@build_number}'" unless @build_number.match?(BUILD_NUMBER)
     end
 
@@ -69,12 +69,15 @@ module BuildSupport
       raise Error, "Invalid bundle identifier '#{value}' for #{target} (#{configuration})"
     end
 
-    def validate_extensions
-      bundle_ids.each_value do |identifier|
-        next if identifier == app_bundle_id || identifier.start_with?("#{app_bundle_id}.")
+    def validate_bundle_ids
+      targets.drop(1).each do |target|
+        next if bundle_ids[target].start_with?("#{app_bundle_id}.")
 
-        raise Error, "Extension identifier #{identifier} must start with #{app_bundle_id}."
+        raise Error, "Identifier #{bundle_ids[target]} of #{target} must start with '#{app_bundle_id}.'"
       end
+      return if bundle_ids.values.map(&:downcase).uniq.size == bundle_ids.size
+
+      raise Error, "Targets share a bundle identifier: #{bundle_ids.map { |name, id| "#{name}=#{id}" }.join(", ")}"
     end
 
     def common_value(settings, key)
@@ -226,8 +229,10 @@ module BuildSupport
     def reusable?(source)
       return false unless data["source_digest"] == source
 
-      FILES.all? { |name| data.dig("files", name) && File.exist?(file(name)) } &&
-        data["ipa_sha256"] == Digest::SHA256.file(file("ipa")).hexdigest
+      FILES.all? do |name|
+        data.dig("files", name) && File.exist?(file(name)) &&
+          data.dig("sha256", name) == BuildSupport.content_digest(file(name))
+      end
     end
 
     # A build number that has left this machine must not get another binary.
@@ -243,6 +248,9 @@ module BuildSupport
       missing = files.select { |_, path| path.to_s.empty? || !File.exist?(path) }.keys
       raise Error, "The build did not produce: #{missing.join(", ")}" unless missing.empty?
 
+      BuildSupport.validate_symbols!(files.fetch("dsym"))
+      BuildSupport.validate_archive!(files.fetch("archive"), plan.bundle_ids.values)
+
       @data = {
         "scheme" => plan.scheme,
         "configuration" => plan.configuration,
@@ -255,7 +263,7 @@ module BuildSupport
         "toolchain" => toolchain,
         "created_at" => Time.now.utc.iso8601,
         "files" => files.transform_values { |path| File.basename(path) },
-        "ipa_sha256" => Digest::SHA256.file(files.fetch("ipa")).hexdigest,
+        "sha256" => files.transform_values { |path| BuildSupport.content_digest(path) },
         "steps" => {},
       }
       save
@@ -265,14 +273,29 @@ module BuildSupport
       File.join(directory, data.fetch("files").fetch(name))
     end
 
-    # Runs the block unless the step is finished. The block receives true when
-    # an earlier attempt started the step and its outcome is unknown.
-    def step(name)
+    # Runs the block unless the step is finished.
+    #
+    # A step left in "started" may have reached the service. It is repeated
+    # only when `unfinished` is "retry", and skipped when `unfinished` is
+    # "done" or `confirm` finds the result. Otherwise the run stops.
+    def step(name, unfinished: nil, confirm: nil)
+      unless [nil, "retry", "done"].include?(unfinished)
+        raise Error, "Wrong unfinished parameter '#{unfinished}', expected retry or done"
+      end
       return false if steps.dig(name, "status") == "done"
 
-      interrupted = steps.dig(name, "status") == "started"
+      if steps.dig(name, "status") == "started" && unfinished != "retry"
+        unless unfinished == "done" || confirm&.call
+          raise Error, "The result of step '#{name}' for build #{data["version"]} (#{data["build_number"]}) is unknown. " \
+                       "Check the service, then run the lane again with unfinished:done if it went through " \
+                       "or unfinished:retry if it did not"
+        end
+        mark(name, "done")
+        return false
+      end
+
       mark(name, "started")
-      yield interrupted
+      yield
       mark(name, "done")
       true
     end
@@ -311,6 +334,52 @@ module BuildSupport
     return if missing.empty?
 
     raise Error, "Missing environment variables: #{missing.join(", ")}. Set them in fastlane/.env or in the CI secrets"
+  end
+
+  # Requires an intact ZIP with at least one non-empty DWARF file.
+  def validate_symbols!(path)
+    listing, status = Open3.capture2e("unzip", "-l", path)
+    _, integrity = Open3.capture2e("unzip", "-tqq", path) if status.success?
+    symbols = listing.lines.any? { |line| line.match?(%r{\A\s*[1-9]\d*\s.*\.dSYM/Contents/Resources/DWARF/[^/]+\s*\z}) }
+    raise Error, "#{File.basename(path)} is damaged or has no symbols" unless status.success? && integrity.success? && symbols
+  end
+
+  # Requires the app and all extensions, each with its executable, and dSYMs.
+  def validate_archive!(path, bundle_ids)
+    bundles = Dir[File.join(path, "Products/Applications/*.app"), File.join(path, "Products/Applications/*.app/PlugIns/*.appex")]
+    found = bundles.filter_map do |bundle|
+      executable = plist_string(bundle, "CFBundleExecutable")
+      next if executable.empty? || !File.size?(File.join(bundle, executable))
+
+      plist_string(bundle, "CFBundleIdentifier")
+    end
+    missing = bundle_ids - found
+    raise Error, "#{File.basename(path)} is incomplete, missing: #{missing.join(", ")}" unless missing.empty?
+    return if Dir[File.join(path, "dSYMs/*.dSYM/Contents/Resources/DWARF/*")].any? { |file| File.size?(file) }
+
+    raise Error, "#{File.basename(path)} has no symbols"
+  end
+
+  def plist_string(bundle, key)
+    output, status = Open3.capture2("plutil", "-extract", key, "raw", "-o", "-", File.join(bundle, "Info.plist"), err: File::NULL)
+    status.success? ? output.strip : ""
+  end
+
+  # Digest of a file, or of all names and contents in a directory.
+  def content_digest(path)
+    return Digest::SHA256.file(path).hexdigest unless File.directory?(path)
+
+    digest = Digest::SHA256.new
+    Dir.glob("**/*", File::FNM_DOTMATCH, base: path).sort.each do |name|
+      full_path = File.join(path, name)
+      content = if File.symlink?(full_path)
+                  File.readlink(full_path)
+                elsif File.file?(full_path)
+                  Digest::SHA256.file(full_path).hexdigest
+                end
+      digest << "#{name}\0#{content}\0" if content
+    end
+    digest.hexdigest
   end
 
   # Store texts can change after the binary is uploaded without a new build.
