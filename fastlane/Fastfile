@@ -115,14 +115,16 @@ platform :ios do
       UI.user_error!("#{plan.app_bundle_id} not found in App Store Connect")
   end
 
-  # True when App Store Connect lists exactly this version and build.
+  # True when App Store Connect lists exactly this version and build and has
+  # not rejected it. Stops when processing of the build failed.
   def app_store_build?(plan)
-    Spaceship::ConnectAPI::Build.all(
+    builds = Spaceship::ConnectAPI::Build.all(
       app_id: app_store_app(plan).id,
       version: plan.version,
       build_number: plan.build_number,
       platform: Spaceship::ConnectAPI::Platform::IOS,
-    ).any?
+    )
+    BuildSupport.accepted_build?(plan, builds.map(&:processing_state))
   end
 
   # True when this version with exactly this build is in review or past it.

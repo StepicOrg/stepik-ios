@@ -336,6 +336,18 @@ module BuildSupport
     raise Error, "Missing environment variables: #{missing.join(", ")}. Set them in fastlane/.env or in the CI secrets"
   end
 
+  # Interprets App Store Connect processing states of one version and build.
+  # A build that failed processing is unusable and keeps its number occupied.
+  def accepted_build?(plan, states)
+    return true if states.any? { |state| %w[VALID PROCESSING].include?(state) }
+
+    failed = states & %w[FAILED INVALID]
+    return false if failed.empty?
+
+    raise Error, "App Store Connect could not process build #{plan.version} (#{plan.build_number}): #{failed.join(", ")}. " \
+                 "Check the email from Apple, fix the cause, increment the build number and run the lane again"
+  end
+
   # Requires an intact ZIP with at least one non-empty DWARF file.
   def validate_symbols!(path)
     listing, status = Open3.capture2e("unzip", "-l", path)

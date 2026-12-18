@@ -171,6 +171,26 @@ class BuildSupportTest < Minitest::Test
     assert_equal 1, calls
   end
 
+  def test_interrupted_upload_with_failed_processing_stops
+    %w[FAILED INVALID].each do |state|
+      manifest = recorded_manifest
+      assert_raises(RuntimeError) { manifest.step("upload") { raise "timeout" } }
+      2.times do
+        error = assert_raises(BuildSupport::Error) do
+          manifest.step("upload", confirm: -> { BuildSupport.accepted_build?(plan, [state]) }) { flunk "uploaded again" }
+        end
+        assert_match(/#{state}.*increment the build number/, error.message)
+      end
+    end
+  end
+
+  def test_accepted_build_states
+    assert BuildSupport.accepted_build?(plan, ["VALID"])
+    assert BuildSupport.accepted_build?(plan, ["PROCESSING"])
+    refute BuildSupport.accepted_build?(plan, [])
+    refute BuildSupport.accepted_build?(plan, [nil])
+  end
+
   def test_unfinished_step_follows_explicit_answer
     calls = 0
     %w[retry done].each do |answer|
