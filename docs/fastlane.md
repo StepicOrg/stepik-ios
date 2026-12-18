@@ -26,10 +26,10 @@ APPSTORE_KEY_FILEPATH='fastlane/keys/AuthKey_<KEY_ID>.p8'
 
 | Variable | Needed for |
 | --- | --- |
-| `MATCH_PASSWORD` | Match. Required for `beta`, `release` and match lanes on CI, otherwise match asks for it |
+| `MATCH_PASSWORD` | Match. Required for `build`, `beta`, `release` and match lanes on CI, otherwise match asks for it |
 | `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `release`, `sync_device_info`, match lanes with `read_only:false` |
 | `FIREBASE_APP_ID` | `beta` |
-| `KEYCHAIN_PASSWORD` | `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
+| `KEYCHAIN_PASSWORD` | `build`, `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
 | `SLACK_URL` | Optional. Messages go to `#ios-ci`, without it they are skipped |
 
 Set `FASTLANE_SKIP_UPDATE_CHECK=1` to hide the fastlane changelog that
@@ -44,6 +44,7 @@ otherwise covers the result of a run.
 | --- | --- | --- |
 | `test` | `scheme` | Slack message on failure |
 | `match_dev`, `match_adhoc`, `match_release`, `match_all` | `scheme`, `read_only` | None by default. **`read_only:false` can create certificates and profiles** in the Apple Developer account and the match repository |
+| `build` | `scheme` | None. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
 | `beta` | `scheme`, `unfinished` | **Registers devices, sends the build to all Firebase testers**, Slack |
 | `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review |
@@ -58,11 +59,13 @@ Any failed lane also sends a Slack message when `SLACK_URL` is set.
 ```sh
 bundle exec fastlane ios test scheme:"Stepic Develop"
 bundle exec fastlane ios match_release scheme:"Stepic Production"
+bundle exec fastlane ios build scheme:"Stepic Production"
 bundle exec fastlane ios beta scheme:"Stepic Develop"
 bundle exec fastlane ios release scheme:"Stepic Production" target:Stepic
 ```
 
-There is no build-only lane: `beta` and `release` always upload the result.
+`beta` and `release` always upload the result. To check signing and the archive,
+use `build`.
 
 ## Versions
 
@@ -83,11 +86,13 @@ bundle exec fastlane ios increment_build
 
 1. Set a version and a build number that App Store Connect does not have yet.
 2. Update the texts in `fastlane/metadata/Stepic/`.
-3. Commit the changes and run `release`. It checks the parameters, gets signing
-   assets, builds, uploads the binary and then the metadata.
-4. Wait until App Store Connect finishes processing the build. The lane does not
+3. Commit the changes. Optionally run `build` first and check the archive.
+   `release` reuses this build if the sources and build settings are the same.
+4. Run `release`. It checks the parameters, gets signing assets, builds, uploads
+   the binary and then the metadata.
+5. Wait until App Store Connect finishes processing the build. The lane does not
    wait for it without `should_submit:true`.
-5. Submit for review in App Store Connect, or run the lane again with
+6. Submit for review in App Store Connect, or run the lane again with
    `should_submit:true`. The uploaded build is reused.
 
 Builds are kept in `artifacts/<scheme>-<method>/<version>-<build>/` with the IPA,
@@ -110,6 +115,16 @@ skipped.
 | `match returned no provisioning profile for …` | Check the profile in the match repository. Use `read_only:false` only if you are allowed to change signing assets |
 | `… was edited after an interrupted build` | Compare `project.pbxproj` with the backup named in the message, then delete the journal file |
 | `IPHONEOS_DEPLOYMENT_TARGET is set to 12.0 …` | Xcode 27.3 supports iOS 15.0 and later, the project targets iOS 12.0. Use an Xcode version that supports the target |
+
+To check signing on such an Xcode version, override the target for `build` only:
+
+```sh
+GYM_XCARGS="IPHONEOS_DEPLOYMENT_TARGET=15.0" bundle exec fastlane ios build scheme:"Stepic Production"
+```
+
+Do not export the variable or put it in `fastlane/.env`. With the same override
+`release` would upload this build, and users on iOS 12–14 would not get it.
+Without the override `release` builds again.
 
 ## Changing the lanes
 

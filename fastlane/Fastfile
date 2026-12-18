@@ -1,8 +1,9 @@
-# Environment for beta and release, for example in the ignored fastlane/.env:
+# Environment for build, beta and release, for example in the ignored fastlane/.env:
 #   KEYCHAIN_PASSWORD        login keychain password, required on CI. Not needed on
 #                            a Mac where the keychain is already unlocked
 #   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_FILEPATH
-#                            App Store Connect API key, path from the repository root
+#                            App Store Connect API key, path from the repository root.
+#                            Not needed for build
 #   FIREBASE_APP_ID          beta only
 #   MATCH_PASSWORD           required on CI, otherwise match asks for it
 #   SLACK_URL                optional, notifications are skipped without it
@@ -276,6 +277,24 @@ platform :ios do
       scheme: scheme,
       slack_only_on_failure: true,
     )
+  end
+
+  desc "Build and sign for the App Store without uploading. The result is kept in artifacts/."
+  desc "Options: scheme"
+  lane :build do |options|
+    plan = checked do
+      BuildSupport::ProjectPatch.new(project_path).recover
+      BuildSupport.require_env!(signing_env)
+      BuildSupport::Plan.new(
+        project_path: project_path,
+        scheme: options[:scheme],
+        schemes: schemes,
+        configurations: configurations,
+      )
+    end
+
+    manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
+    UI.success("Nothing was uploaded. The build is in #{manifest.directory}")
   end
 
   desc "Submit a new Beta Build to Firebase."
