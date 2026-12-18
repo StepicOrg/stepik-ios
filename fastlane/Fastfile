@@ -1,5 +1,6 @@
 # Environment for beta and release, for example in the ignored fastlane/.env:
-#   KEYCHAIN_PASSWORD        login keychain password
+#   KEYCHAIN_PASSWORD        login keychain password, required on CI. Not needed on
+#                            a Mac where the keychain is already unlocked
 #   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_FILEPATH
 #                            App Store Connect API key, path from the repository root
 #   FIREBASE_APP_ID          beta only
@@ -32,6 +33,8 @@ platform :ios do
 
   # Constants
 
+  # Nobody can answer password prompts on CI
+  signing_env = FastlaneCore::Helper.ci? ? ["KEYCHAIN_PASSWORD", "MATCH_PASSWORD"] : []
   app_store_connect_env = ["APPSTORE_KEY_ID", "APPSTORE_ISSUER_ID", "APPSTORE_KEY_FILEPATH"]
   # A lost notification is better than a repeated channel mention
   skip_slack = lambda do
@@ -208,7 +211,7 @@ platform :ios do
       cocoapods(try_repo_update_on_error: true)
       # pod install may update Podfile.lock, a retry has to match this state
       source = BuildSupport.source_digest(root_path)
-      unlock_keychain(password: keychain_password)
+      unlock_keychain(password: keychain_password) unless keychain_password.to_s.empty?
       match_scheme(scheme: plan.scheme, type: match_type)
 
       profile_mapping = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
@@ -281,7 +284,7 @@ platform :ios do
   lane :beta do |options|
     plan = checked do
       BuildSupport::ProjectPatch.new(project_path).recover
-      BuildSupport.require_env!(["FIREBASE_APP_ID", "KEYCHAIN_PASSWORD"] + app_store_connect_env)
+      BuildSupport.require_env!(["FIREBASE_APP_ID"] + signing_env + app_store_connect_env)
       BuildSupport::Plan.new(
         project_path: project_path,
         scheme: options[:scheme],
@@ -430,7 +433,7 @@ platform :ios do
 
     plan = checked do
       BuildSupport::ProjectPatch.new(project_path).recover
-      BuildSupport.require_env!(["KEYCHAIN_PASSWORD"] + app_store_connect_env)
+      BuildSupport.require_env!(signing_env + app_store_connect_env)
       BuildSupport::Plan.new(
         project_path: project_path,
         scheme: options[:scheme],
