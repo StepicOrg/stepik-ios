@@ -1,0 +1,6 @@
+interface:
+  display_name: "iOS code review"
+  short_description: "Review a pull request by number"
+  default_prompt: "Use $review-pr to review PR #"
+policy:
+  allow_implicit_invocation: false

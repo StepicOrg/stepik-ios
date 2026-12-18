@@ -14,10 +14,15 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 | Extensions | `StepicWidget/`, `StickerPackExtension/` |
 | App tests | `StepicTests/`, `StepicUITests/` |
 | Module templates and release automation | `Templates/stepik-module/`, `fastlane/` |
+| Agent skills (Codex and Claude Code) | `.agents/skills/`, `.agents/README.md` |
 
 ## Working agreements
 
-- Reply in the user's language. Write documentation, code comments, and commits in English.
+- Reply in the user's language. Write documentation, code comments, commits,
+  and everything posted to GitHub (PR titles and descriptions, review
+  comments, replies) in English. On GitHub, keep it short and factual:
+  the fact, the location, the consequence, the fix. No diff retelling
+  or pleasantries.
 - Before editing, check `git status -sb`, `git diff --name-status`, and
   `git diff --cached --name-status`. Investigate discrepancies without
   modifying unrelated files or exposing protected content.
@@ -27,6 +32,18 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Ask only about material ambiguities the task and repository cannot resolve.
 - Keep changes small and independently verifiable. Avoid unrelated refactoring,
   formatting, renames, and dependency updates.
+- Keep to the issue's scope. When a request in the session goes beyond it
+  (a UI change, a feature or a fix the issue does not ask for), say so
+  before doing it and offer to draft a separate issue linked to the current
+  one. Add it to the current branch only if the developer confirms after
+  the warning, and mention it in the PR.
+- When the requirements look wrong (contradictory, incomplete, or at odds
+  with the design, the code, Apple guidelines or earlier decisions), do not
+  pick an interpretation or change them silently. Describe the problem and
+  the options, recommend one, and ask the developer to settle it with the
+  issue author. Continue with unaffected work meanwhile. Record the decision
+  in the issue (the developer, or the agent on request) and cite it in the
+  report and the PR.
 - You may create local branches, edit files, build, run local checks, and make
   local commits independently. Preserve user work, including staged changes.
   Never stash others' work, run `git reset --hard` or `git clean`, or force-push
@@ -53,8 +70,17 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Refs: APPS-1234
   ```
 
+- Title PRs `[<issue-key>] <type>(<scope>): <summary>`, for example
+  `[APPS-1234] fix(filters): preserve selection on reopen`. Match the type
+  to the branch and the main commit, use the imperative mood and keep the
+  title within 72 characters. Without a ticket, omit the `[<issue-key>]`
+  prefix.
 - Use `.github/pull_request_template.txt` for PRs to the base branch. Include
   the issue key and description. Keep private links out of public PRs.
+- The reviewer resolves review threads. The author replies `Fixed in <sha>`
+  or explains a disagreement, and leaves the thread open. On re-review the
+  reviewer resolves threads whose fix is confirmed and replies to the rest.
+  Agents resolve threads or reply only when the developer asks in the session.
 - Never commit or push directly to `dev` or `master`. For regular releases,
   open a PR from `dev` to `master` and tag the approved commit on `master`
   only when authorized. No `release/*` branch is required. Return released
