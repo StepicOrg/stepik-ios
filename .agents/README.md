@@ -59,42 +59,6 @@ Recommended flow:
 6. Check layout against the design in numbers (margins, widths, fonts),
    then decide on merging. For risky changes, run a second review.
 
-## Experiment results (APPS-3925)
-
-Both skills were tried on APPS-3926 (a new `product_kind` field and a
-placeholder for showcase courses) in December 2026, with Codex
-(`gpt-6-astra`) and Claude Code. Each run used a fresh session and a
-separate clone.
-
-| Check | Result |
-| --- | --- |
-| Invalid key or URL, missing PR | Both agents stopped and listed accepted formats |
-| No YouTrack access | Both agents tried the sources in order and asked for the issue text |
-| Uncommitted user work | Kept intact by both agents |
-| Seeded PR with 4 known defects | Claude Code found 3, Codex found 2; neither checked the UI requirement without the issue text; 0 false positives |
-| Exp 1: Codex implements, Claude Code reviews | Codex fixed the seeded defects, added model v96 and the placeholder, 3 developer interventions. Claude Code (desktop, own YouTrack and Figma access) ran the app on a simulator and found 2 runtime P2 issues |
-| Exp 2: Claude Code implements, Codex reviews | Codex found a P1 (paid showcase fails to load in the IAP flow) in one run and the card width P1 only in another run, after a design screenshot |
-
-Findings:
-
-- Access matters more than the choice of agent. Without the issue and the
-  design, neither agent can verify UI requirements.
-- Results vary between runs of the same agent. One review pass is not
-  enough for risky changes.
-- Visual comparison misses small layout errors: a card 30 pt wider than the
-  design passed one review that compared screens by eye.
-- Both implementers reused a branch that only contained the issue key, so
-  branch reuse now asks first.
-- `git worktree` checkouts fail with git-crypt here; the review skill uses a
-  local clone unlocked with the existing key.
-- Codex in `workspace-write` cannot write to `.git` and cannot open the
-  browser; reviews that build or fetch need broader access.
-- Local builds with Xcode 27 need `IPHONEOS_DEPLOYMENT_TARGET=15.0` on the
-  command line (project files stay unchanged). Quick specs are not
-  discovered there, so agents must report them as not run.
-
-Not covered: a full re-review cycle after fixes, iOS 12 to 14, and iPad.
-
 ## Access
 
 The skills read YouTrack and GitHub through whatever the client already has:
