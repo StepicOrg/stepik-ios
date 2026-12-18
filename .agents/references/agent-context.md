@@ -44,8 +44,8 @@ Use the first source that works and say which one you used:
 
 1. **YouTrack MCP server** configured in the client (any server whose tools
    read YouTrack issues). YouTrack Server exposes one at
-   `https://youtrack.stepik.net/mcp`; it needs a bearer token (setup in
-   `.agents/README.md`).
+   `https://youtrack.stepik.net/mcp`; it needs a bearer token. If it is not
+   configured, point the developer to Access in `.agents/README.md`.
 2. **REST API with a personal token** from the environment variable
    `YOUTRACK_TOKEN`. Never print, log or write the token. Example:
 

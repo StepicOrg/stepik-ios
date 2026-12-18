@@ -61,13 +61,8 @@ Recommended flow:
 
 ## Access
 
-The skills read YouTrack and GitHub through whatever the client already has:
-an MCP server, `gh`, a `YOUTRACK_TOKEN` environment variable or a signed-in
-browser. Never commit tokens or connection secrets.
-
-### Setup
-
-No credentials are stored in this repository. Configure access locally:
+The skills use whatever access the client already has. Configure it locally
+and never commit tokens or connection secrets:
 
 - GitHub: `gh auth login`.
 - YouTrack prerequisites. MCP and REST access need a permanent token with
@@ -77,10 +72,9 @@ No credentials are stored in this repository. Configure access locally:
   the YouTrack service is visible to. OAuth sign-in from the agents does not
   work on this server: Hub supports neither dynamic client registration nor
   client ID metadata documents, so clients fail with
-  `Dynamic client registration not supported`. Until a token is available,
-  the skills fall back to a signed-in browser or to the issue text pasted
-  by the developer.
-- YouTrack MCP (Claude Code), with a permanent token that has YouTrack scope:
+  `Dynamic client registration not supported`. Without a token, use a
+  signed-in browser or paste the issue text.
+- YouTrack MCP (Claude Code), with the token:
   `claude mcp add --transport http --header "Authorization: Bearer <token>" youtrack https://youtrack.stepik.net/mcp`
   Use user or local scope so the token stays out of the repository.
 - YouTrack MCP (Codex), with the token in `YOUTRACK_TOKEN`:
