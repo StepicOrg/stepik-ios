@@ -197,7 +197,7 @@ extension IAPPaymentsService: SKPaymentTransactionObserver {
                 return print("IAPPaymentsService :: payment failed invalid user")
             }
 
-            #if BETA_PROFILE || DEBUG
+            #if RELEASE || DEBUG
             if let createCoursePaymentDelay = self.iapSettingsStorageManager.createCoursePaymentDelay {
                 DispatchQueue.main.asyncAfter(deadline: .now() + createCoursePaymentDelay) {
                     self.validateReceipt(transaction: transaction, payload: payload)

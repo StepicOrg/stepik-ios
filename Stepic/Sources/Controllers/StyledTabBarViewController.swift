@@ -16,7 +16,7 @@ final class StyledTabBarViewController: UITabBarController {
             TabController(rawValue: uniqueIdentifier)?.itemInfo
         } ?? []
 
-        #if BETA_PROFILE || DEBUG
+        #if RELEASE || DEBUG
         modulesTabs.append(TabController.debug.itemInfo)
         #endif
 

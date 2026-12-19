@@ -24,16 +24,10 @@ def shared_pods
   pod "PromiseKit", "8.0.0"
   pod "SwiftLint", "0.57.0"
 
-  if ENV["FASTLANE_BETA_PROFILE"] == "true"
-    pod "FLEX",
-        :git => "https://github.com/ivan-magda/FLEX.git",
-        :branch => "master"
-  else
-    pod "FLEX",
-        :git => "https://github.com/ivan-magda/FLEX.git",
-        :branch => "master",
-        :configurations => ["Production Debug", "Release Debug", "Develop Debug"]
-  end
+  pod "FLEX",
+      :git => "https://github.com/ivan-magda/FLEX.git",
+      :branch => "master",
+      :configurations => ["Production Debug", "Release Debug", "Develop Debug"]
 end
 
 def all_pods
