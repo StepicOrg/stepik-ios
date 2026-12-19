@@ -21,14 +21,16 @@ APPSTORE_KEY_ID='<KEY_ID>'
 APPSTORE_ISSUER_ID='<ISSUER_ID>'
 APPSTORE_KEY_FILEPATH='fastlane/keys/AuthKey_<KEY_ID>.p8'
 # TESTFLIGHT_GROUP='<INTERNAL_GROUP_NAME>'
+# TESTFLIGHT_EXTERNAL_GROUP='<EXTERNAL_GROUP_NAME>'
 # SLACK_URL='<SLACK_WEBHOOK_URL>'
 ```
 
 | Variable | Needed for |
 | --- | --- |
 | `MATCH_PASSWORD` | Match. Required for `build`, `beta`, `release` and match lanes on CI, otherwise match asks for it |
-| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `distribute_beta`, `release`, `sync_device_info`, match lanes with `read_only:false` |
+| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `distribute_beta`, `distribute_external`, `release`, `sync_device_info`, match lanes with `read_only:false` |
 | `TESTFLIGHT_GROUP` | `beta`, `distribute_beta`. Exact name of an internal group from TestFlight in App Store Connect |
+| `TESTFLIGHT_EXTERNAL_GROUP` | `distribute_external`. Exact name of an external group |
 | `KEYCHAIN_PASSWORD` | `build`, `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
 | `SLACK_URL` | Optional. Messages go to `#ios-ci`, without it they are skipped |
 
@@ -37,8 +39,13 @@ otherwise covers the result of a run.
 
 ## Lanes
 
-`bundle exec fastlane ios <lane> <option>:<value>`. Schemes are
-`Stepic Production`, `Stepic Release` and `Stepic Develop`.
+`bundle exec fastlane ios <lane> <option>:<value>`.
+
+| Scheme | Server | Where builds may go |
+| --- | --- | --- |
+| `Stepic Develop` | dev | Nowhere, local use only |
+| `Stepic Release` | `release.stepik.org` | Internal TestFlight only. Exported with `testFlightInternalTestingOnly`, so App Store Connect refuses external testers and the App Store |
+| `Stepic Production` | `stepik.org` | Internal and external TestFlight, App Store |
 
 | Lane | Options | Changes outside this Mac |
 | --- | --- | --- |
@@ -46,8 +53,9 @@ otherwise covers the result of a run.
 | `match_dev`, `match_adhoc`, `match_release`, `match_all` | `scheme`, `read_only` | None by default. **`read_only:false` can create certificates and profiles** in the Apple Developer account and the match repository |
 | `build` | `scheme` | No IPA upload. Crashlytics may receive dSYMs. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
-| `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**, Slack. Only `Stepic Production` |
+| `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**, Slack. `Stepic Release` and `Stepic Production` only |
 | `distribute_beta` | `version`, `build` | **Gives an uploaded build to the internal TestFlight group** and updates What to Test. Never builds or uploads |
+| `distribute_external` | `version`, `build` | **Submits an uploaded `Stepic Production` build for Beta App Review** and gives it to the external TestFlight group. Never builds or uploads |
 | `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review |
 | `set_version` | `version` | None |
 | `increment_build` | | None |
@@ -64,8 +72,9 @@ background, so every lane that builds the app may send them.
 bundle exec fastlane ios test scheme:"Stepic Develop"
 bundle exec fastlane ios match_release scheme:"Stepic Production"
 bundle exec fastlane ios build scheme:"Stepic Production"
-bundle exec fastlane ios beta
+bundle exec fastlane ios beta scheme:"Stepic Release"
 bundle exec fastlane ios distribute_beta version:1.221 build:442
+bundle exec fastlane ios distribute_external version:1.221 build:443
 bundle exec fastlane ios release scheme:"Stepic Production" target:Stepic
 ```
 
@@ -83,20 +92,24 @@ bundle exec fastlane ios increment_build
 ```
 
 - `set_version` writes the same value to all `Info-*.plist` files. This removes
-  the `-develop` and `-release` suffixes, restore them by hand if needed.
+  the `-develop` suffix, restore it by hand if needed.
+- All schemes are one app in App Store Connect. A `Stepic Release` build and a
+  `Stepic Production` build need different build numbers.
 - `increment_minor_version` stops with an error while any configuration it reads
   has a suffix. Use `set_version`.
 
 ## Beta
 
-`beta` sends a production build to internal testers through TestFlight. It does
-not change App Store metadata and does not submit anything for review.
+`beta` sends a `Stepic Release` or `Stepic Production` build to internal testers
+through TestFlight. It does not change App Store metadata and does not submit
+anything for review. `Stepic Release` builds have the Debug tab with tools for
+testing purchases. FLEX is only in Debug configurations.
 
 1. Set a build number that App Store Connect does not have yet.
 2. Describe what to test in `fastlane/release-notes.txt`. The lane stops before
    the build if the file is empty or longer than 4000 bytes (about 2000 Russian
    letters). fastlane removes emoji and `<`.
-3. Run `beta`. Before the upload it checks that the IPA has the planned version,
+3. Run `beta` with the scheme. Before the upload it checks that the IPA has the planned version,
    `ITSAppUsesNonExemptEncryption` set to `false` and no FLEX.
 4. The lane waits up to an hour for processing, fills What to Test, adds the
    build to the group and checks that it can be tested.
@@ -106,8 +119,13 @@ Neither uploads the binary again. `distribute_beta` without options takes the
 version and build number from the project, and also updates the texts of a build
 that testers already have.
 
-`release` reuses a build uploaded by `beta` if the sources and build settings
-are the same.
+`release` reuses a `Stepic Production` build uploaded by `beta` if the sources
+and build settings are the same.
+
+For external testing, upload a `Stepic Production` build with `beta`, then run
+`distribute_external` with its version and build number. It submits the build for
+Beta App Review and does not wait for the answer. Fill the Beta App Review
+information in App Store Connect beforehand.
 
 If the app starts to use non-exempt encryption, review the declaration in
 `Stepic/Info-Production.plist` and the check in `validate_ipa!` first.
@@ -141,8 +159,9 @@ skipped.
 | `The result of step '…' is unknown` | Check App Store Connect. Add `unfinished:done` if the upload went through, `unfinished:retry` if it did not |
 | `App Store Connect could not process build …` | Fix the cause from Apple's email and increment the build number |
 | `Build … was already sent … from different sources or build settings …` | Increment the build number |
-| `Build … is already in App Store Connect …` | Run `distribute_beta`, or increment the build number |
-| `TestFlight group … not found` or `… is external …` | Set `TESTFLIGHT_GROUP` to the name of an internal group |
+| `Build … is already in App Store Connect …` | Increment the build number, or run `distribute_beta` for the existing build |
+| `TestFlight group … not found`, `… is not internal` or `… is not external` | Fix `TESTFLIGHT_GROUP` or `TESTFLIGHT_EXTERNAL_GROUP` |
+| `… has audience …, expected …` | The build comes from another scheme. Only `Stepic Production` builds can go to external testers |
 | `… can not be tested, TestFlight state: …` | Check the build in TestFlight, for example its export compliance |
 | `Missing environment variables: …` | Add them to `fastlane/.env` or the CI secrets |
 | `match returned no provisioning profile for …` | Check the profile in the match repository. Use `read_only:false` only if you are allowed to change signing assets |

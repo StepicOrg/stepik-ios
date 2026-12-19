@@ -5,8 +5,12 @@ require_relative "../lib/build_support"
 class BuildSupportTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   TARGETS = %w[Stepic StickerPackExtension StepicWidgetExtension].freeze
-  SCHEMES = { "Stepic Production" => TARGETS, "Stepic Release" => TARGETS }.freeze
-  CONFIGURATIONS = { "Stepic Production" => "Production Release", "Stepic Release" => "Release Release" }.freeze
+  SCHEMES = ["Stepic Production", "Stepic Release", "Stepic Develop"].to_h { |scheme| [scheme, TARGETS] }.freeze
+  CONFIGURATIONS = {
+    "Stepic Production" => "Production Release",
+    "Stepic Release" => "Release Release",
+    "Stepic Develop" => "Develop Release",
+  }.freeze
 
   def setup
     @root = Dir.mktmpdir
@@ -49,12 +53,13 @@ class BuildSupportTest < Minitest::Test
     assert_equal TARGETS, plan.bundle_ids.keys
     assert plan.bundle_ids.values.drop(1).all? { |id| id.start_with?("#{plan.app_bundle_id}.") }
     plan.validate_app_store_version!
+    plan("Stepic Release").validate_app_store_version!
   end
 
   def test_plan_rejects_bad_input
     assert_match(/Missing scheme/, assert_raises(BuildSupport::Error) { plan(nil) }.message)
     assert_match(/Unknown scheme/, assert_raises(BuildSupport::Error) { plan("Stepic") }.message)
-    assert_raises(BuildSupport::Error) { plan("Stepic Release").validate_app_store_version! }
+    assert_raises(BuildSupport::Error) { plan("Stepic Develop").validate_app_store_version! }
   end
 
   def test_plan_rejects_version_mismatch
@@ -266,12 +271,34 @@ class BuildSupportTest < Minitest::Test
     assert_equal "Проверить оплату", BuildSupport.read_release_notes(path)
   end
 
-  def test_only_internal_group_is_accepted
+  def test_group_must_be_of_the_expected_kind
     group = Struct.new(:name, :is_internal_group)
     groups = [group.new("QA", false), group.new("Team", true)]
-    assert_equal "Team", BuildSupport.internal_group!(groups, "Team").name
-    assert_match(/is external/, assert_raises(BuildSupport::Error) { BuildSupport.internal_group!(groups, "QA") }.message)
-    assert_match(/not found/, assert_raises(BuildSupport::Error) { BuildSupport.internal_group!(groups, "team") }.message)
+    find = ->(name, internal) { BuildSupport.testflight_group!(groups, name, internal: internal).name }
+    assert_equal "Team", find.call("Team", true)
+    assert_equal "QA", find.call("QA", false)
+    assert_match(/not internal/, assert_raises(BuildSupport::Error) { find.call("QA", true) }.message)
+    assert_match(/not external/, assert_raises(BuildSupport::Error) { find.call("Team", false) }.message)
+    assert_match(/not found/, assert_raises(BuildSupport::Error) { find.call("team", true) }.message)
+  end
+
+  def test_audience_separates_internal_builds
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    BuildSupport.validate_audience!(build, "INTERNAL_ONLY", internal_only: true)
+    BuildSupport.validate_audience!(build, "APP_STORE_ELIGIBLE", internal_only: false)
+    [["INTERNAL_ONLY", false], ["APP_STORE_ELIGIBLE", true], [nil, false], [nil, true]].each do |audience, internal_only|
+      assert_raises(BuildSupport::Error) { BuildSupport.validate_audience!(build, audience, internal_only: internal_only) }
+    end
+  end
+
+  def test_beta_review_is_requested_once
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    assert BuildSupport.needs_beta_review?(build, "READY_FOR_BETA_SUBMISSION")
+    refute BuildSupport.needs_beta_review?(build, "WAITING_FOR_BETA_REVIEW")
+    refute BuildSupport.needs_beta_review?(build, "IN_BETA_TESTING")
+    ["BETA_REJECTED", "MISSING_EXPORT_COMPLIANCE", nil].each do |state|
+      assert_raises(BuildSupport::Error) { BuildSupport.needs_beta_review?(build, state) }
+    end
   end
 
   def test_testable_build_states

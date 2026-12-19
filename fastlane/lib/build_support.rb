@@ -364,12 +364,30 @@ module BuildSupport
     raise Error, "#{path} has #{notes.bytesize} bytes, the limit is #{MAX_RELEASE_NOTES_BYTES}"
   end
 
-  # Finds the group by its exact name and rejects external groups.
-  def internal_group!(groups, name)
+  # Finds the group by its exact name and rejects groups of the other kind.
+  def testflight_group!(groups, name, internal:)
     matches = groups.select { |group| group.name == name }
     raise Error, "TestFlight group '#{name}' not found" if matches.empty?
 
-    matches.find(&:is_internal_group) || raise(Error, "TestFlight group '#{name}' is external, expected an internal one")
+    matches.find { |group| !!group.is_internal_group == internal } ||
+      raise(Error, "TestFlight group '#{name}' is not #{internal ? "internal" : "external"}")
+  end
+
+  # Builds exported with testFlightInternalTestingOnly are INTERNAL_ONLY.
+  def validate_audience!(build, audience, internal_only:)
+    expected = internal_only ? "INTERNAL_ONLY" : "APP_STORE_ELIGIBLE"
+    return if audience == expected
+
+    raise Error, "Build #{build.version} (#{build.build_number}) has audience #{audience.inspect}, expected #{expected}"
+  end
+
+  # True before Beta App Review, false when the build is in review or past it.
+  def needs_beta_review?(build, state)
+    return true if state == "READY_FOR_BETA_SUBMISSION"
+    return false if %w[WAITING_FOR_BETA_REVIEW IN_BETA_REVIEW BETA_APPROVED READY_FOR_BETA_TESTING IN_BETA_TESTING].include?(state)
+
+    raise Error, "Build #{build.version} (#{build.build_number}) can not be given to external testers, " \
+                 "TestFlight state: #{state.inspect}"
   end
 
   # Interprets the internal TestFlight state. False while it may still change.

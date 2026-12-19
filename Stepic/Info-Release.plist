@@ -19,7 +19,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.220-release</string>
+	<string>1.220</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>

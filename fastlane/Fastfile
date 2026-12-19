@@ -6,6 +6,9 @@
 #                            Not needed for build
 #   TESTFLIGHT_GROUP         name of the internal TestFlight group, beta and
 #                            distribute_beta only
+#   TESTFLIGHT_EXTERNAL_GROUP
+#                            name of the external TestFlight group,
+#                            distribute_external only
 #   MATCH_PASSWORD           required on CI, otherwise match asks for it
 #   SLACK_URL                optional, notifications are skipped without it
 #
@@ -43,7 +46,9 @@ platform :ios do
   end
   slack_mentions_beta = ["<!channel>"]
   slack_mentions_release = ["<!channel>"]
-  beta_scheme = "Stepic Production"
+  app_store_scheme = "Stepic Production"
+  # Uses the release server. Its builds can not leave internal TestFlight.
+  internal_scheme = "Stepic Release"
   project_metapath = "./fastlane/metadata"
   root_path = File.expand_path("..", FastlaneCore::FastlaneFolder.path)
   project_path = File.join(root_path, "Stepic.xcodeproj")
@@ -150,9 +155,25 @@ platform :ios do
     ).any? { |version| submitted.include?(version.app_store_state) && version.build&.version == plan.build_number }
   end
 
-  # The internal group from TESTFLIGHT_GROUP. Stops when it is missing or external.
-  def testflight_group(build)
-    checked { BuildSupport.internal_group!(app_store_app(build).get_beta_groups, ENV["TESTFLIGHT_GROUP"]) }
+  def testflight_group(build, internal: true)
+    name = ENV[internal ? "TESTFLIGHT_GROUP" : "TESTFLIGHT_EXTERNAL_GROUP"]
+    checked { BuildSupport.testflight_group!(app_store_app(build).get_beta_groups, name, internal: internal) }
+  end
+
+  # All schemes share one app in App Store Connect, so they share build numbers.
+  def ensure_new_build(plan, artifacts_path)
+    previous = checked { BuildSupport::Manifest.new(BuildSupport::Manifest.directory(artifacts_path, plan, "app-store")) }
+    return if previous.attempted?("app_store_binary") || !checked { app_store_build?(plan) }
+
+    UI.user_error!("Build #{plan.version} (#{plan.build_number}) is already in App Store Connect. " \
+                   "Increment the build number, or run distribute_beta to give that build to testers")
+  end
+
+  # Stops unless App Store Connect has the expected audience for the build.
+  # Spaceship has no accessor for this attribute.
+  def ensure_audience(build, build_id, internal_only:)
+    data = Spaceship::ConnectAPI.get_build(build_id: build_id).body["data"]
+    checked { BuildSupport.validate_audience!(build, data.dig("attributes", "buildAudienceType"), internal_only: internal_only) }
   end
 
   # Private lanes
@@ -243,6 +264,7 @@ platform :ios do
           export_options: {
             # use only provisioning profiles from match
             provisioningProfiles: profile_mapping,
+            testFlightInternalTestingOnly: plan.scheme == internal_scheme,
           },
         )
       end
@@ -263,12 +285,11 @@ platform :ios do
     end
   end
 
-  # Waits for processing, sets What to Test, adds the build to the internal group
-  # and checks the result. Safe to repeat: it never uploads a binary.
-  private_lane :distribute_build do |options|
+  # Waits for processing and sets What to Test. Returns the build from App Store
+  # Connect. Safe to repeat: it never uploads a binary.
+  private_lane :prepare_build do |options|
     build = options[:build]
     notes = checked { BuildSupport.read_release_notes(release_notes_path) }
-    group = testflight_group(build)
 
     processed = FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
       app_id: app_store_app(build).id,
@@ -281,6 +302,8 @@ platform :ios do
       wait_for_build_beta_detail_processing: true,
     )
     checked { BuildSupport.accepted_build?(build, [processed.processing_state]) }
+    # Before any change, so that a build of another scheme stays as it is.
+    ensure_audience(build, processed.id, internal_only: options[:internal_only]) unless options[:internal_only].nil?
 
     upload_to_testflight(
       distribute_only: true,
@@ -290,8 +313,8 @@ platform :ios do
       build_number: processed.version,
       changelog: notes,
       skip_waiting_for_build_processing: true,
-      # pilot would also accept external groups and submit for beta review,
-      # so the group is assigned below
+      # pilot ignores unknown groups and submits any group for beta review,
+      # so the lanes assign groups themselves
       skip_submission: true,
       distribute_external: false,
       submit_beta_review: false,
@@ -299,6 +322,14 @@ platform :ios do
     if processed.get_beta_build_localizations.all? { |localization| localization.whats_new.to_s.strip.empty? }
       UI.user_error!("What to Test is empty in App Store Connect after the update")
     end
+    processed
+  end
+
+  # Gives the build to the internal group and checks the result.
+  private_lane :distribute_build do |options|
+    build = options[:build]
+    group = testflight_group(build)
+    processed = prepare_build(build: build, internal_only: options[:internal_only])
 
     # A group with access to all builds gets them without an assignment.
     in_group = -> { group.has_access_to_all_builds || group.fetch_builds.any? { |item| item.id == processed.id } }
@@ -314,6 +345,31 @@ platform :ios do
       sleep(15)
     end
     UI.success("Build #{build.version} (#{build.build_number}) is available to #{group.name}")
+  end
+
+  # Finds an uploaded build by version and build, by default from the project.
+  private_lane :find_uploaded_build do |options|
+    UI.user_error!("Set both version and build, or none of them") if options[:version].nil? != options[:build].nil?
+
+    build = checked do
+      plan = BuildSupport::Plan.new(
+        project_path: project_path,
+        scheme: app_store_scheme,
+        schemes: schemes,
+        configurations: configurations,
+      )
+      BuildSupport::UploadedBuild.new(
+        plan.app_bundle_id,
+        (options[:version] || plan.version).to_s,
+        (options[:build] || plan.build_number).to_s,
+      )
+    end
+
+    connect_app_store
+    unless checked { app_store_build?(build) }
+      UI.user_error!("Build #{build.version} (#{build.build_number}) not found in App Store Connect")
+    end
+    build
   end
 
   # Lanes
@@ -355,12 +411,12 @@ platform :ios do
     UI.success("No IPA was uploaded. The build is in #{manifest.directory}")
   end
 
-  desc "Build for the App Store and give the build to the internal TestFlight group."
+  desc "Build and give the build to the internal TestFlight group."
   desc "Does not change App Store metadata and does not submit anything for review."
   desc "Options: scheme, unfinished (done or retry)"
   lane :beta do |options|
-    if options[:scheme] && options[:scheme] != beta_scheme
-      UI.user_error!("Only #{beta_scheme} is distributed through TestFlight")
+    if options[:scheme] && ![internal_scheme, app_store_scheme].include?(options[:scheme])
+      UI.user_error!("Only #{internal_scheme} and #{app_store_scheme} are distributed through TestFlight")
     end
 
     plan = checked do
@@ -368,7 +424,7 @@ platform :ios do
       BuildSupport.require_env!(["TESTFLIGHT_GROUP"] + signing_env + app_store_connect_env)
       BuildSupport::Plan.new(
         project_path: project_path,
-        scheme: beta_scheme,
+        scheme: options[:scheme],
         schemes: schemes,
         configurations: configurations,
       ).tap(&:validate_app_store_version!)
@@ -378,11 +434,7 @@ platform :ios do
     checked { BuildSupport.read_release_notes(release_notes_path) }
     connect_app_store
     testflight_group(plan)
-    previous = checked { BuildSupport::Manifest.new(BuildSupport::Manifest.directory(artifacts_path, plan, "app-store")) }
-    if !previous.attempted?("app_store_binary") && checked { app_store_build?(plan) }
-      UI.user_error!("Build #{plan.version} (#{plan.build_number}) is already in App Store Connect. " \
-                     "Run distribute_beta to give it to testers, or increment the build number")
-    end
+    ensure_new_build(plan, artifacts_path)
 
     manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
     checked { BuildSupport.validate_ipa!(manifest.file("ipa"), plan) }
@@ -402,7 +454,7 @@ platform :ios do
       )
     end
 
-    distribute_build(build: plan)
+    distribute_build(build: plan, internal_only: plan.scheme == internal_scheme)
 
     run_step(manifest, "beta_slack", confirm: skip_slack) do
       notify_slack("Successfully released iOS BETA #{plan.scheme} v. #{plan.version} (#{plan.build_number}) to TestFlight\n#{slack_mentions_beta.join(" ")}")
@@ -413,28 +465,29 @@ platform :ios do
   desc "Never builds or uploads. Updates What to Test from fastlane/release-notes.txt."
   desc "Options: version and build, by default taken from the project"
   lane :distribute_beta do |options|
-    UI.user_error!("Set both version and build, or none of them") if options[:version].nil? != options[:build].nil?
+    checked { BuildSupport.require_env!(["TESTFLIGHT_GROUP"] + app_store_connect_env) }
+    distribute_build(build: find_uploaded_build(version: options[:version], build: options[:build]))
+  end
 
-    build = checked do
-      BuildSupport.require_env!(["TESTFLIGHT_GROUP"] + app_store_connect_env)
-      plan = BuildSupport::Plan.new(
-        project_path: project_path,
-        scheme: beta_scheme,
-        schemes: schemes,
-        configurations: configurations,
-      )
-      BuildSupport::UploadedBuild.new(
-        plan.app_bundle_id,
-        (options[:version] || plan.version).to_s,
-        (options[:build] || plan.build_number).to_s,
-      )
-    end
+  desc "Submit an uploaded Stepic Production build for Beta App Review and give it to the external TestFlight group."
+  desc "Never builds or uploads. Testers get the build after Apple approves it."
+  desc "Options: version and build"
+  lane :distribute_external do |options|
+    # External testers are outside the team, so the build is never guessed.
+    UI.user_error!("Set version and build") if options[:version].nil? || options[:build].nil?
+    checked { BuildSupport.require_env!(["TESTFLIGHT_EXTERNAL_GROUP"] + app_store_connect_env) }
 
-    connect_app_store
-    unless checked { app_store_build?(build) }
-      UI.user_error!("Build #{build.version} (#{build.build_number}) not found in App Store Connect")
+    build = find_uploaded_build(version: options[:version], build: options[:build])
+    group = testflight_group(build, internal: false)
+    processed = prepare_build(build: build, internal_only: false)
+
+    external_state = lambda do
+      Spaceship::ConnectAPI::Build.get(build_id: processed.id).build_beta_detail&.external_build_state
     end
-    distribute_build(build: build)
+    processed.post_beta_app_review_submission if checked { BuildSupport.needs_beta_review?(build, external_state.call) }
+    processed.add_beta_groups(beta_groups: [group]) unless group.fetch_builds.any? { |item| item.id == processed.id }
+
+    UI.success("Build #{build.version} (#{build.build_number}) is assigned to #{group.name}, TestFlight state: #{external_state.call}")
   end
 
   desc "Match all certificates for scheme."
@@ -553,6 +606,9 @@ platform :ios do
   lane :release do |options|
     target = options[:target]
     should_submit = options.key?(:should_submit) ? options[:should_submit] : false
+    if options[:scheme] && options[:scheme] != app_store_scheme
+      UI.user_error!("Only #{app_store_scheme} is released to the App Store")
+    end
 
     plan = checked do
       BuildSupport::ProjectPatch.new(project_path).recover
@@ -567,6 +623,7 @@ platform :ios do
     UI.user_error!("Wrong target parameter, expected #{plan.targets.first}") if target != plan.targets.first
 
     connect_app_store
+    ensure_new_build(plan, artifacts_path)
     manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
 
     build_uploaded = -> { app_store_build?(plan) }
@@ -617,10 +674,6 @@ platform :ios do
     run_step(manifest, "slack", confirm: skip_slack) do
       notify_slack("Successfully released iOS RELEASE #{plan.scheme} v. #{plan.version} (#{plan.build_number})\n#{slack_mentions_release.join(" ")}")
     end
-  end
-
-  before_all do
-    ENV["FASTLANE_BETA_PROFILE"] = "false"
   end
 
   after_all do |lane, options|
