@@ -36,7 +36,7 @@ class BuildSupportTest < Minitest::Test
 
   def apply(&block)
     profiles = TARGETS.to_h { |target| [target, "profile #{target}"] }
-    @patch.apply(configuration: "Production Release", profiles: profiles, team_id: "TEAM", beta_target: "Stepic", &block)
+    @patch.apply(configuration: "Production Release", profiles: profiles, team_id: "TEAM", &block)
   end
 
   def set_plist(folder, key, value)
@@ -78,7 +78,7 @@ class BuildSupportTest < Minitest::Test
         assert_equal "profile #{target}", current["PROVISIONING_PROFILE_SPECIFIER"]
         assert_empty current.keys.grep(/CODE_SIGN_IDENTITY\[/)
       end
-      assert_equal "PRODUCTION BETA_PROFILE", settings("Stepic", "Production Release")["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
+      assert_equal "PRODUCTION", settings("Stepic", "Production Release")["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
       assert_equal other, settings("Stepic", "Release Release")
     end
     assert_restored
@@ -253,7 +253,89 @@ class BuildSupportTest < Minitest::Test
     refute_equal before, BuildSupport.source_digest(@root)
   end
 
+  def test_release_notes_must_not_be_empty_or_cut
+    path = File.join(@root, "notes.txt")
+    assert_match(/not found/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    ["", " \n\t\n", "\uFEFF\n"].each do |content|
+      File.write(path, content)
+      assert_match(/is empty/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    end
+    File.write(path, "я" * 2001)
+    assert_match(/4002 bytes/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    File.write(path, "\nПроверить оплату\n")
+    assert_equal "Проверить оплату", BuildSupport.read_release_notes(path)
+  end
+
+  def test_only_internal_group_is_accepted
+    group = Struct.new(:name, :is_internal_group)
+    groups = [group.new("QA", false), group.new("Team", true)]
+    assert_equal "Team", BuildSupport.internal_group!(groups, "Team").name
+    assert_match(/is external/, assert_raises(BuildSupport::Error) { BuildSupport.internal_group!(groups, "QA") }.message)
+    assert_match(/not found/, assert_raises(BuildSupport::Error) { BuildSupport.internal_group!(groups, "team") }.message)
+  end
+
+  def test_testable_build_states
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    assert BuildSupport.testable_build?(build, "READY_FOR_BETA_TESTING")
+    assert BuildSupport.testable_build?(build, "IN_BETA_TESTING")
+    refute BuildSupport.testable_build?(build, "PROCESSING")
+    refute BuildSupport.testable_build?(build, nil)
+    error = assert_raises(BuildSupport::Error) { BuildSupport.testable_build?(build, "MISSING_EXPORT_COMPLIANCE") }
+    assert_match(/1\.2 \(3\).*MISSING_EXPORT_COMPLIANCE/, error.message)
+  end
+
+  def test_attempted_step_is_remembered
+    manifest = recorded_manifest
+    refute manifest.attempted?("upload")
+    assert_raises(RuntimeError) { manifest.step("upload") { raise "timeout" } }
+    assert BuildSupport::Manifest.new(manifest.directory).attempted?("upload")
+  end
+
+  def test_ipa_with_expected_contents_is_valid
+    BuildSupport.validate_ipa!(ipa, plan)
+  end
+
+  def test_ipa_requires_encryption_declaration
+    [{ "ITSAppUsesNonExemptEncryption" => nil }, { "ITSAppUsesNonExemptEncryption" => true },
+     { "ITSAppUsesNonExemptEncryption" => "false" }].each do |info|
+      error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa(info), plan) }
+      assert_match(/ITSAppUsesNonExemptEncryption/, error.message)
+    end
+  end
+
+  def test_ipa_rejects_other_builds_and_flex
+    error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa("CFBundleVersion" => "1"), plan) }
+    assert_match(/CFBundleVersion/, error.message)
+    error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa({}, "Frameworks/FLEX.framework/FLEX"), plan) }
+    assert_match(/FLEX/, error.message)
+    File.write(File.join(@root, "bad.ipa"), "data")
+    assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(File.join(@root, "bad.ipa"), plan) }
+  end
+
   private
+
+  # IPA with the app and an extension. A nil value removes the key.
+  def ipa(info = {}, *files)
+    directory = File.join(@root, "ipa")
+    FileUtils.rm_rf(directory)
+    app = File.join(directory, "Payload/Stepic.app")
+    info = {
+      "CFBundleIdentifier" => plan.app_bundle_id,
+      "CFBundleShortVersionString" => plan.version,
+      "CFBundleVersion" => plan.build_number,
+      "ITSAppUsesNonExemptEncryption" => false,
+    }.merge(info).compact
+    { app => info, File.join(app, "PlugIns/1.appex") => { "CFBundleIdentifier" => "other" } }.each do |bundle, plist|
+      FileUtils.mkdir_p(bundle)
+      Xcodeproj::Plist.write_to_path(plist, File.join(bundle, "Info.plist"))
+    end
+    files.each do |file|
+      FileUtils.mkdir_p(File.dirname(File.join(app, file)))
+      File.write(File.join(app, file), "code")
+    end
+    Dir.chdir(directory) { system("zip", "-qr", "Stepic.ipa", "Payload") }
+    File.join(directory, "Stepic.ipa")
+  end
 
   def set_bundle_id(target, identifier)
     project = Xcodeproj::Project.open(@project)

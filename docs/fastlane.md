@@ -20,15 +20,15 @@ MATCH_PASSWORD='<match-password>'
 APPSTORE_KEY_ID='<KEY_ID>'
 APPSTORE_ISSUER_ID='<ISSUER_ID>'
 APPSTORE_KEY_FILEPATH='fastlane/keys/AuthKey_<KEY_ID>.p8'
-# FIREBASE_APP_ID='<FIREBASE_APP_ID>'
+# TESTFLIGHT_GROUP='<INTERNAL_GROUP_NAME>'
 # SLACK_URL='<SLACK_WEBHOOK_URL>'
 ```
 
 | Variable | Needed for |
 | --- | --- |
 | `MATCH_PASSWORD` | Match. Required for `build`, `beta`, `release` and match lanes on CI, otherwise match asks for it |
-| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `release`, `sync_device_info`, match lanes with `read_only:false` |
-| `FIREBASE_APP_ID` | `beta` |
+| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `distribute_beta`, `release`, `sync_device_info`, match lanes with `read_only:false` |
+| `TESTFLIGHT_GROUP` | `beta`, `distribute_beta`. Exact name of an internal group from TestFlight in App Store Connect |
 | `KEYCHAIN_PASSWORD` | `build`, `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
 | `SLACK_URL` | Optional. Messages go to `#ios-ci`, without it they are skipped |
 
@@ -46,7 +46,8 @@ otherwise covers the result of a run.
 | `match_dev`, `match_adhoc`, `match_release`, `match_all` | `scheme`, `read_only` | None by default. **`read_only:false` can create certificates and profiles** in the Apple Developer account and the match repository |
 | `build` | `scheme` | No IPA upload. Crashlytics may receive dSYMs. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
-| `beta` | `scheme`, `unfinished` | **Registers devices, sends the build to all Firebase testers**, Slack |
+| `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**, Slack. Only `Stepic Production` |
+| `distribute_beta` | `version`, `build` | **Gives an uploaded build to the internal TestFlight group** and updates What to Test. Never builds or uploads |
 | `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review |
 | `set_version` | `version` | None |
 | `increment_build` | | None |
@@ -63,7 +64,8 @@ background, so every lane that builds the app may send them.
 bundle exec fastlane ios test scheme:"Stepic Develop"
 bundle exec fastlane ios match_release scheme:"Stepic Production"
 bundle exec fastlane ios build scheme:"Stepic Production"
-bundle exec fastlane ios beta scheme:"Stepic Develop"
+bundle exec fastlane ios beta
+bundle exec fastlane ios distribute_beta version:1.221 build:442
 bundle exec fastlane ios release scheme:"Stepic Production" target:Stepic
 ```
 
@@ -73,7 +75,7 @@ use `build`.
 ## Versions
 
 The app, widget and stickers must have the same version and build number.
-For `release` the version must be one to three integers, such as `1.221`.
+For `beta` and `release` the version must be one to three integers, such as `1.221`.
 
 ```sh
 bundle exec fastlane ios set_version version:1.221
@@ -84,6 +86,31 @@ bundle exec fastlane ios increment_build
   the `-develop` and `-release` suffixes, restore them by hand if needed.
 - `increment_minor_version` stops with an error while any configuration it reads
   has a suffix. Use `set_version`.
+
+## Beta
+
+`beta` sends a production build to internal testers through TestFlight. It does
+not change App Store metadata and does not submit anything for review.
+
+1. Set a build number that App Store Connect does not have yet.
+2. Describe what to test in `fastlane/release-notes.txt`. The lane stops before
+   the build if the file is empty or longer than 4000 bytes (about 2000 Russian
+   letters). fastlane removes emoji and `<`.
+3. Run `beta`. Before the upload it checks that the IPA has the planned version,
+   `ITSAppUsesNonExemptEncryption` set to `false` and no FLEX.
+4. The lane waits up to an hour for processing, fills What to Test, adds the
+   build to the group and checks that it can be tested.
+
+If something fails after the upload, run `beta` again or use `distribute_beta`.
+Neither uploads the binary again. `distribute_beta` without options takes the
+version and build number from the project, and also updates the texts of a build
+that testers already have.
+
+`release` reuses a build uploaded by `beta` if the sources and build settings
+are the same.
+
+If the app starts to use non-exempt encryption, review the declaration in
+`Stepic/Info-Production.plist` and the check in `validate_ipa!` first.
 
 ## Release
 
@@ -111,9 +138,12 @@ skipped.
 
 | Message | What to do |
 | --- | --- |
-| `The result of step '…' is unknown` | Check App Store Connect or Firebase. Add `unfinished:done` if the upload went through, `unfinished:retry` if it did not |
+| `The result of step '…' is unknown` | Check App Store Connect. Add `unfinished:done` if the upload went through, `unfinished:retry` if it did not |
 | `App Store Connect could not process build …` | Fix the cause from Apple's email and increment the build number |
 | `Build … was already sent … from different sources or build settings …` | Increment the build number |
+| `Build … is already in App Store Connect …` | Run `distribute_beta`, or increment the build number |
+| `TestFlight group … not found` or `… is external …` | Set `TESTFLIGHT_GROUP` to the name of an internal group |
+| `… can not be tested, TestFlight state: …` | Check the build in TestFlight, for example its export compliance |
 | `Missing environment variables: …` | Add them to `fastlane/.env` or the CI secrets |
 | `match returned no provisioning profile for …` | Check the profile in the match repository. Use `read_only:false` only if you are allowed to change signing assets |
 | `… was edited after an interrupted build` | Compare `project.pbxproj` with the backup named in the message, then delete the journal file |

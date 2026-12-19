@@ -12,6 +12,9 @@ require "xcodeproj"
 module BuildSupport
   class Error < StandardError; end
 
+  # A build in App Store Connect. Has the same readers as Plan.
+  UploadedBuild = Struct.new(:app_bundle_id, :version, :build_number)
+
   # Targets, bundle identifiers and versions for one scheme.
   class Plan
     APP_STORE_VERSION = /\A\d+(\.\d+){0,2}\z/
@@ -135,10 +138,10 @@ module BuildSupport
       current == state["patched"]
     end
 
-    def apply(configuration:, profiles:, team_id:, beta_target: nil)
+    def apply(configuration:, profiles:, team_id:)
       recover
       original = File.binread(@pbxproj)
-      patched = patched_content(configuration, profiles, team_id, beta_target)
+      patched = patched_content(configuration, profiles, team_id)
 
       File.binwrite(@backup, original)
       write_atomically(@journal, JSON.generate("original" => Digest::SHA256.hexdigest(original),
@@ -154,7 +157,7 @@ module BuildSupport
 
     private
 
-    def patched_content(configuration, profiles, team_id, beta_target)
+    def patched_content(configuration, profiles, team_id)
       Dir.mktmpdir do |dir|
         copy = File.join(dir, File.basename(@project_path))
         FileUtils.mkdir_p(copy)
@@ -170,17 +173,10 @@ module BuildSupport
           settings["DEVELOPMENT_TEAM"] = team_id
           settings["PROVISIONING_PROFILE_SPECIFIER"] = profile
         end
-        add_beta_flag(project, beta_target, configuration) if beta_target
 
         project.save
         File.binread(File.join(copy, "project.pbxproj"))
       end
-    end
-
-    def add_beta_flag(project, target, configuration)
-      settings = BuildSupport.build_configuration(project, target, configuration).build_settings
-      conditions = Array(settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] || "$(inherited)").join(" ").split
-      settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = (conditions | ["BETA_PROFILE"]).join(" ")
     end
 
     def replace(content)
@@ -233,6 +229,11 @@ module BuildSupport
         data.dig("files", name) && File.exist?(file(name)) &&
           data.dig("sha256", name) == BuildSupport.content_digest(file(name))
       end
+    end
+
+    # True when the step was started, with any result.
+    def attempted?(name)
+      steps.key?(name)
     end
 
     # A build number that has left this machine must not get another binary.
@@ -348,6 +349,66 @@ module BuildSupport
                  "Check the email from Apple, fix the cause, increment the build number and run the lane again"
   end
 
+  # Apple limits What to Test to 4000 characters, but pilot cuts it at 4000 bytes.
+  MAX_RELEASE_NOTES_BYTES = 4000
+
+  # What to Test for TestFlight.
+  def read_release_notes(path)
+    raise Error, "Release notes not found: #{path}" unless File.file?(path)
+
+    notes = File.read(path, encoding: "UTF-8").delete_prefix("\uFEFF").strip
+    raise Error, "#{path} is not valid UTF-8" unless notes.valid_encoding?
+    raise Error, "#{path} is empty. Describe what to test" if notes.empty?
+    return notes if notes.bytesize <= MAX_RELEASE_NOTES_BYTES
+
+    raise Error, "#{path} has #{notes.bytesize} bytes, the limit is #{MAX_RELEASE_NOTES_BYTES}"
+  end
+
+  # Finds the group by its exact name and rejects external groups.
+  def internal_group!(groups, name)
+    matches = groups.select { |group| group.name == name }
+    raise Error, "TestFlight group '#{name}' not found" if matches.empty?
+
+    matches.find(&:is_internal_group) || raise(Error, "TestFlight group '#{name}' is external, expected an internal one")
+  end
+
+  # Interprets the internal TestFlight state. False while it may still change.
+  def testable_build?(build, state)
+    return true if %w[READY_FOR_BETA_TESTING IN_BETA_TESTING].include?(state)
+    return false if [nil, "PROCESSING"].include?(state)
+
+    raise Error, "Build #{build.version} (#{build.build_number}) can not be tested, TestFlight state: #{state}"
+  end
+
+  # Requires the planned app and version, the encryption declaration and no FLEX.
+  def validate_ipa!(path, plan)
+    name = File.basename(path)
+    listing, status = Open3.capture2("unzip", "-Z1", path, err: File::NULL)
+    entries = listing.lines.map(&:chomp)
+    info = entries.grep(%r{\APayload/[^/]+\.app/Info\.plist\z})
+    raise Error, "#{name} is damaged or has no app" unless status.success? && info.one?
+    raise Error, "#{name} contains FLEX" if entries.any? { |entry| entry.match?(%r{/FLEX\.(framework|bundle)/}i) }
+
+    Dir.mktmpdir do |dir|
+      content, status = Open3.capture2("unzip", "-p", path, info.first, binmode: true)
+      raise Error, "Info.plist of #{name} can not be read" unless status.success?
+
+      File.binwrite(File.join(dir, "Info.plist"), content)
+      expected = {
+        "CFBundleIdentifier" => plan.app_bundle_id,
+        "CFBundleShortVersionString" => plan.version,
+        "CFBundleVersion" => plan.build_number,
+      }
+      expected.each do |key, value|
+        actual = plist_string(dir, key)
+        raise Error, "#{key} in #{name} is '#{actual}', expected '#{value}'" if actual != value
+      end
+      next if plist_string(dir, "ITSAppUsesNonExemptEncryption", type: "bool") == "false"
+
+      raise Error, "ITSAppUsesNonExemptEncryption in #{name} must be the boolean false"
+    end
+  end
+
   # Requires an intact ZIP with at least one non-empty DWARF file.
   def validate_symbols!(path)
     listing, status = Open3.capture2e("unzip", "-l", path)
@@ -372,8 +433,9 @@ module BuildSupport
     raise Error, "#{File.basename(path)} has no symbols"
   end
 
-  def plist_string(bundle, key)
-    output, status = Open3.capture2("plutil", "-extract", key, "raw", "-o", "-", File.join(bundle, "Info.plist"), err: File::NULL)
+  def plist_string(bundle, key, type: nil)
+    expect = type ? ["-expect", type] : []
+    output, status = Open3.capture2("plutil", "-extract", key, "raw", *expect, "-o", "-", File.join(bundle, "Info.plist"), err: File::NULL)
     status.success? ? output.strip : ""
   end
 
