@@ -352,16 +352,24 @@ module BuildSupport
   # Apple limits What to Test to 4000 characters, but pilot cuts it at 4000 bytes.
   MAX_RELEASE_NOTES_BYTES = 4000
 
-  # What to Test for TestFlight.
+  # What to Test for TestFlight, without the characters that pilot removes.
   def read_release_notes(path)
+    require "pilot"
     raise Error, "Release notes not found: #{path}" unless File.file?(path)
 
     notes = File.read(path, encoding: "UTF-8").delete_prefix("\uFEFF").strip
     raise Error, "#{path} is not valid UTF-8" unless notes.valid_encoding?
-    raise Error, "#{path} is empty. Describe what to test" if notes.empty?
+
+    notes = Pilot::BuildManager.strip_less_than_sign(Pilot::BuildManager.strip_emoji(notes.gsub("\r\n", "\n"))).strip
+    raise Error, "#{path} has no text. Emoji and < do not count. Describe what to test" if notes.empty?
     return notes if notes.bytesize <= MAX_RELEASE_NOTES_BYTES
 
     raise Error, "#{path} has #{notes.bytesize} bytes, the limit is #{MAX_RELEASE_NOTES_BYTES}"
+  end
+
+  # True when every localization has the notes. pilot updates all of them.
+  def what_to_test_updated?(texts, notes)
+    texts.any? && texts.all? { |text| text.to_s.gsub("\r\n", "\n").strip == notes }
   end
 
   # Finds the group by its exact name and rejects groups of the other kind.

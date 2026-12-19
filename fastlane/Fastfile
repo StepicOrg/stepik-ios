@@ -319,8 +319,12 @@ platform :ios do
       distribute_external: false,
       submit_beta_review: false,
     )
-    if processed.get_beta_build_localizations.all? { |localization| localization.whats_new.to_s.strip.empty? }
-      UI.user_error!("What to Test is empty in App Store Connect after the update")
+    # App Store Connect may return the old text for a short time.
+    attempts = 5
+    until BuildSupport.what_to_test_updated?(processed.get_beta_build_localizations.map(&:whats_new), notes)
+      attempts -= 1
+      UI.user_error!("What to Test in App Store Connect differs from fastlane/release-notes.txt after the update") if attempts.zero?
+      sleep(5)
     end
     processed
   end
@@ -340,16 +344,16 @@ platform :ios do
       attempts -= 1
       if attempts.zero?
         UI.user_error!("Build #{build.version} (#{build.build_number}) is not available to #{group.name} yet. " \
-                       "Check TestFlight, then run distribute_beta")
+                       "Check TestFlight, then run distribute_beta version:#{build.version} build:#{build.build_number}")
       end
       sleep(15)
     end
     UI.success("Build #{build.version} (#{build.build_number}) is available to #{group.name}")
   end
 
-  # Finds an uploaded build by version and build, by default from the project.
+  # Finds an uploaded build. Never guesses it, because all schemes share one app.
   private_lane :find_uploaded_build do |options|
-    UI.user_error!("Set both version and build, or none of them") if options[:version].nil? != options[:build].nil?
+    UI.user_error!("Set version and build") if options[:version].nil? || options[:build].nil?
 
     build = checked do
       plan = BuildSupport::Plan.new(
@@ -360,8 +364,8 @@ platform :ios do
       )
       BuildSupport::UploadedBuild.new(
         plan.app_bundle_id,
-        (options[:version] || plan.version).to_s,
-        (options[:build] || plan.build_number).to_s,
+        options[:version].to_s,
+        options[:build].to_s,
       )
     end
 
@@ -475,7 +479,7 @@ platform :ios do
 
   desc "Give a build that is already in App Store Connect to the internal TestFlight group."
   desc "Never builds or uploads. Updates What to Test from fastlane/release-notes.txt."
-  desc "Options: version and build, by default taken from the project"
+  desc "Options: version and build"
   lane :distribute_beta do |options|
     checked { BuildSupport.require_env!(["TESTFLIGHT_GROUP"] + app_store_connect_env) }
     distribute_build(build: find_uploaded_build(version: options[:version], build: options[:build]))
@@ -485,8 +489,6 @@ platform :ios do
   desc "Never builds or uploads. Testers get the build after Apple approves it."
   desc "Options: version and build"
   lane :external do |options|
-    # External testers are outside the team, so the build is never guessed.
-    UI.user_error!("Set version and build") if options[:version].nil? || options[:build].nil?
     checked { BuildSupport.require_env!(["TESTFLIGHT_EXTERNAL_GROUP"] + app_store_connect_env) }
 
     build = find_uploaded_build(version: options[:version], build: options[:build])
@@ -637,6 +639,7 @@ platform :ios do
     connect_app_store
     ensure_new_build(plan, artifacts_path)
     manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
+    checked { BuildSupport.validate_ipa!(manifest.file("ipa"), plan) }
 
     build_uploaded = -> { app_store_build?(plan) }
     run_step(manifest, "app_store_binary", unfinished: options[:unfinished], confirm: build_uploaded) do

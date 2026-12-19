@@ -110,18 +110,18 @@ testing purchases. FLEX is only in Debug configurations.
 
 1. Set a build number that App Store Connect does not have yet.
 2. Describe what to test in `fastlane/release-notes.txt`. The lane stops before
-   the build if the file is empty or longer than 4000 bytes (about 2000 Russian
-   letters). fastlane removes emoji and `<`.
+   the build if the file has no text or is longer than 4000 bytes (about 2000
+   Russian letters). Emoji and `<` are removed and do not count as text.
 3. Run `staging` for `Stepic Release` or `candidate` for `Stepic Production`.
    Before the upload the lane checks that the IPA has the planned version,
    `ITSAppUsesNonExemptEncryption` set to `false` and no FLEX.
-4. The lane waits up to an hour for processing, fills What to Test, adds the
-   build to the group and checks that it can be tested.
+4. The lane waits up to an hour for processing, fills What to Test in every
+   language and checks the result, adds the build to the group and checks that
+   it can be tested.
 
 If something fails after the upload, run the same lane again or use `distribute_beta`.
-Neither uploads the binary again. `distribute_beta` without options takes the
-version and build number from the project, and also updates the texts of a build
-that testers already have.
+Neither uploads the binary again. `distribute_beta` requires `version` and `build`,
+and also updates the texts of a build that testers already have.
 
 `release` reuses a `Stepic Production` build uploaded by `beta` if the sources
 and build settings are the same.
@@ -165,6 +165,7 @@ skipped.
 | `Build … was already sent … from different sources or build settings …` | Increment the build number |
 | `Build … is already in App Store Connect …` | Increment the build number, or run `distribute_beta` for the existing build |
 | `TestFlight group … not found`, `… is not internal` or `… is not external` | Fix `TESTFLIGHT_GROUP` or `TESTFLIGHT_EXTERNAL_GROUP` |
+| `What to Test in App Store Connect differs …` | Check the build in TestFlight, then run the lane again |
 | `… has audience …, expected …` | The build comes from another scheme. Only `Stepic Production` builds can go to external testers |
 | `… can not be tested, TestFlight state: …` | Check the build in TestFlight, for example its export compliance |
 | `Missing environment variables: …` | Add them to `fastlane/.env` or the CI secrets |
@@ -190,6 +191,7 @@ tests after a change:
 
 ```sh
 bundle exec ruby fastlane/test/build_support_test.rb
+bundle exec ruby fastlane/test/release_lane_test.rb
 ```
 
 Update this file when a lane, an option or a variable changes.

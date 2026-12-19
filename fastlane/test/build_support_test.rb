@@ -263,12 +263,31 @@ class BuildSupportTest < Minitest::Test
     assert_match(/not found/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
     ["", " \n\t\n", "\uFEFF\n"].each do |content|
       File.write(path, content)
-      assert_match(/is empty/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+      assert_match(/has no text/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
     end
     File.write(path, "я" * 2001)
     assert_match(/4002 bytes/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
     File.write(path, "\nПроверить оплату\n")
     assert_equal "Проверить оплату", BuildSupport.read_release_notes(path)
+  end
+
+  def test_release_notes_are_checked_after_pilot_cleanup
+    path = File.join(@root, "notes.txt")
+    ["<<<", "🚀", " < 🚀 \n"].each do |content|
+      File.write(path, content)
+      assert_match(/has no text/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    end
+    File.write(path, "🚀 Проверить\r\n<оплату>\n")
+    notes = BuildSupport.read_release_notes(path)
+    assert_equal "Проверить\nоплату>", notes
+    assert_equal notes, Pilot::BuildManager.sanitize_changelog(notes.dup)
+  end
+
+  def test_what_to_test_must_match_in_every_localization
+    assert BuildSupport.what_to_test_updated?(["New\r\ntext\n", "New\ntext"], "New\ntext")
+    [[], [nil], [""], ["Old"], ["New\ntext", "Old"]].each do |texts|
+      refute BuildSupport.what_to_test_updated?(texts, "New\ntext")
+    end
   end
 
   def test_group_must_be_of_the_expected_kind
