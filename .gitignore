@@ -26,8 +26,15 @@ DerivedData
 #
 Pods/
 artefacts/
+artifacts/
+*.fastlane-backup
+*.fastlane-journal
+*.fastlane-tmp
 #fastlane/screenshots/
 fastlane/test_output/
+fastlane/.env*
+fastlane/keys/
+*.p8
 fastlane/report.xml
 fastlane/Readme.md
 # Google Cloud Storage code signing certificates

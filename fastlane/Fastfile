@@ -1,3 +1,20 @@
+# Environment for build, beta and release, for example in the ignored fastlane/.env:
+#   KEYCHAIN_PASSWORD        login keychain password, required on CI. Not needed on
+#                            a Mac where the keychain is already unlocked
+#   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_FILEPATH
+#                            App Store Connect API key, path from the repository root.
+#                            Not needed for build
+#   FIREBASE_APP_ID          beta only
+#   MATCH_PASSWORD           required on CI, otherwise match asks for it
+#   SLACK_URL                optional, notifications are skipped without it
+#
+# Builds are kept in artifacts/<scheme>-<method>/<version>-<build>/ with the IPA,
+# xcarchive, dSYM and manifest.json. Run a failed lane again to continue it.
+# If an upload was interrupted and its result can not be confirmed, the lane stops.
+# Check the service and add unfinished:done or unfinished:retry.
+
+require File.expand_path("lib/build_support", FastlaneCore::FastlaneFolder.path)
+
 fastlane_version "2.225.0"
 
 default_platform :ios
@@ -17,9 +34,20 @@ platform :ios do
 
   # Constants
 
+  # Nobody can answer password prompts on CI
+  signing_env = FastlaneCore::Helper.ci? ? ["KEYCHAIN_PASSWORD", "MATCH_PASSWORD"] : []
+  app_store_connect_env = ["APPSTORE_KEY_ID", "APPSTORE_ISSUER_ID", "APPSTORE_KEY_FILEPATH"]
+  # A lost notification is better than a repeated channel mention
+  skip_slack = lambda do
+    UI.important("The previous Slack notification may have been sent, skipping it")
+    true
+  end
   slack_mentions_beta = ["<!channel>"]
   slack_mentions_release = ["<!channel>"]
   project_metapath = "./fastlane/metadata"
+  root_path = File.expand_path("..", FastlaneCore::FastlaneFolder.path)
+  project_path = File.join(root_path, "Stepic.xcodeproj")
+  artifacts_path = File.join(root_path, "artifacts")
 
   schemes = {
     "Stepic Production" => [
@@ -47,27 +75,6 @@ platform :ios do
 
   # Helpers
 
-  def version_string(options)
-    version = options[:version_number]
-    build = options[:build_number]
-
-    UI.user_error!("Wrong version parameter") if version.nil?
-    UI.user_error!("Wrong build parameter") if build.nil?
-
-    "v. #{version} (#{build})"
-  end
-
-  def get_version_number_string(options)
-    target = options[:target] || "Stepic"
-    scheme = options[:scheme]
-    configurations = options[:configurations]
-
-    UI.user_error!("Wrong scheme parameter") if scheme.nil?
-    UI.user_error!("Wrong configurations parameter") if configurations.nil?
-
-    get_version_number(target: target, configuration: configurations[scheme])
-  end
-
   def get_bundle_id(options)
     project_path = options[:xcodeproj] ? File.join(options[:xcodeproj], "..") : Dir.glob("../*.xcodeproj").first
     target = options[:target]
@@ -86,56 +93,60 @@ platform :ios do
     build_configuration.build_settings["PRODUCT_BUNDLE_IDENTIFIER"]
   end
 
-  def build_bundle_id_to_scheme_mapping(options)
-    schemes = options[:schemes]
-    scheme = options[:scheme]
-    provisioning_profile_mapping = options[:provisioning_profile_mapping]
-
-    if schemes.nil? || scheme.nil? || provisioning_profile_mapping.nil?
-      UI.user_error!("Wrong parameters")
-    end
-
-    bundle_id_to_scheme = {}
-    dependent_targets = schemes[scheme]
-    for target in dependent_targets
-      bundle_id_to_scheme[get_bundle_id(target: target)] = target
-    end
-
-    bundle_id_to_scheme
+  # Shows configuration problems as plain messages instead of stack traces.
+  def checked
+    yield
+  rescue BuildSupport::Error => e
+    UI.user_error!(e.message)
   end
 
-  def update_beta_profile_compilation_condition(options)
-    require "xcodeproj"
+  def notify_slack(message)
+    if ENV["SLACK_URL"].to_s.empty?
+      UI.important("SLACK_URL is not set, skipping the Slack notification")
+      return
+    end
 
-    target_name = options[:target] || "Stepic"
-    scheme = options[:scheme]
-    configurations = options[:configurations]
-    should_remove = options[:should_remove] || false
+    slack(message: message, channel: "#ios-ci", link_names: true)
+  end
 
-    UI.user_error!("Wrong scheme parameter") if scheme.nil?
-    UI.user_error!("Wrong configurations parameter") if configurations.nil?
+  # Runs an external operation once, see BuildSupport::Manifest#step.
+  def run_step(manifest, name, unfinished: nil, confirm: nil, &block)
+    checked { manifest.step(name, unfinished: unfinished, confirm: confirm, &block) }
+  end
 
-    configuration_name = configurations[scheme]
-    UI.user_error!("No configuration found for scheme #{scheme}") if configuration_name.nil?
+  def app_store_app(plan)
+    Spaceship::ConnectAPI::App.find(plan.app_bundle_id) ||
+      UI.user_error!("#{plan.app_bundle_id} not found in App Store Connect")
+  end
 
-    puts "Updating BETA_PROFILE build setting for scheme=#{scheme}, configuration=#{configuration_name}"
+  # True when App Store Connect lists exactly this version and build and has
+  # not rejected it. Stops when processing of the build failed.
+  def app_store_build?(plan)
+    builds = Spaceship::ConnectAPI::Build.all(
+      app_id: app_store_app(plan).id,
+      version: plan.version,
+      build_number: plan.build_number,
+      platform: Spaceship::ConnectAPI::Platform::IOS,
+    )
+    BuildSupport.accepted_build?(plan, builds.map(&:processing_state))
+  end
 
-    project = Xcodeproj::Project.open("../Stepic.xcodeproj")
-
-    target = project.targets.find { |it| it.name == target_name }
-    UI.user_error!("Can't find target for name #{target_name}") if target.nil?
-
-    build_configuration = target.build_configurations.find { |it| it.name == configuration_name }
-    UI.user_error!("Can't find build configuration for name #{configuration_name}") if build_configuration.nil?
-
-    old_build_setting = build_configuration.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
-    new_build_setting = should_remove ? old_build_setting.chomp("BETA_PROFILE").strip() : "#{old_build_setting} BETA_PROFILE"
-
-    build_configuration.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = new_build_setting
-
-    project.save()
-
-    puts "Finished updating BETA_PROFILE build setting. Current SWIFT_ACTIVE_COMPILATION_CONDITIONS=#{new_build_setting}"
+  # True when this version with exactly this build is in review or past it.
+  def app_store_submission?(plan)
+    states = Spaceship::ConnectAPI::AppStoreVersion::AppStoreState
+    submitted = [
+      states::WAITING_FOR_REVIEW,
+      states::IN_REVIEW,
+      states::ACCEPTED,
+      states::PENDING_APPLE_RELEASE,
+      states::PENDING_DEVELOPER_RELEASE,
+      states::PROCESSING_FOR_APP_STORE,
+      states::READY_FOR_SALE,
+    ]
+    app_store_app(plan).get_app_store_versions(
+      filter: { versionString: plan.version, platform: Spaceship::ConnectAPI::Platform::IOS },
+      includes: "build",
+    ).any? { |version| submitted.include?(version.app_store_state) && version.build&.version == plan.build_number }
   end
 
   # Private lanes
@@ -144,69 +155,107 @@ platform :ios do
     scheme = options[:scheme]
     type = options[:type]
 
-    UI.user_error!("Wrong parameters") if scheme.nil? || type.nil?
+    UI.user_error!("Wrong type parameter") if type.nil?
+    UI.user_error!("Team ID can not be empty!") if team_id.to_s.empty?
 
     read_only = options.key?(:read_only) ? options[:read_only] : true
-    dependent_targets = schemes[scheme]
-    identifiers = dependent_targets.map { |target| get_bundle_id(target: target) }
+    plan = checked do
+      BuildSupport.require_env!(["MATCH_PASSWORD"]) if FastlaneCore::Helper.ci?
+      BuildSupport::Plan.new(project_path: project_path, scheme: scheme, schemes: schemes, configurations: configurations)
+    end
+
+    connect_app_store unless read_only
 
     match(
       type: type,
       readonly: read_only,
-      app_identifier: identifiers,
+      app_identifier: plan.bundle_ids.values,
       team_id: team_id,
       team_name: team_name,
       force_for_new_devices: true,
     )
   end
 
-  private_lane :set_manual_code_signing do |options|
-    UI.user_error!("Team ID can not be empty!") if team_id.nil? || team_id.empty?
+  desc "Authorize App Store Connect requests of the following actions."
+  private_lane :connect_app_store do
+    checked { BuildSupport.require_env!(app_store_connect_env) }
+    key_path = File.expand_path(ENV["APPSTORE_KEY_FILEPATH"], root_path)
+    UI.user_error!("APPSTORE_KEY_FILEPATH points to a missing file") unless File.file?(key_path)
 
-    scheme = options[:scheme]
-    provisioning_profile_mapping = options[:provisioning_profile_mapping]
-
-    UI.user_error!("Wrong parameters") if scheme.nil? || provisioning_profile_mapping.nil?
-
-    bundle_id_to_scheme = build_bundle_id_to_scheme_mapping(
-      schemes: schemes,
-      scheme: scheme,
-      provisioning_profile_mapping: provisioning_profile_mapping,
+    app_store_connect_api_key(
+      key_id: ENV["APPSTORE_KEY_ID"],
+      issuer_id: ENV["APPSTORE_ISSUER_ID"],
+      key_filepath: key_path,
     )
-
-    provisioning_profile_mapping.each do |key, value|
-      automatic_code_signing(
-        use_automatic_signing: false,
-        targets: [bundle_id_to_scheme[key]],
-        profile_name: value,
-        team_id: team_id,
-        code_sign_identity: "iPhone Distribution",
-      )
-    end
   end
 
-  private_lane :set_auto_code_signing do |options|
-    UI.user_error!("Team ID can not be empty!") if team_id.nil? || team_id.empty?
+  # Builds and exports the scheme into artifacts/. Returns the build manifest.
+  # An intact build of the same sources and build settings is reused.
+  private_lane :build_signed do |options|
+    plan = options[:plan]
+    match_type = options[:match_type]
+    export_method = options[:export_method]
+    beta = options[:beta] || false
 
-    scheme = options[:scheme]
-    provisioning_profile_mapping = options[:provisioning_profile_mapping]
+    checked do
+      directory = BuildSupport::Manifest.directory(artifacts_path, plan, export_method)
+      source = BuildSupport.source_digest(root_path)
+      manifest = BuildSupport::Manifest.new(directory)
 
-    UI.user_error!("Wrong parameters") if scheme.nil? || provisioning_profile_mapping.nil?
+      if manifest.reusable?(source)
+        UI.success("Reusing the build in #{directory}")
+        next manifest
+      end
+      manifest.ensure_replaceable!
 
-    bundle_id_to_scheme = build_bundle_id_to_scheme_mapping(
-      schemes: schemes,
-      scheme: scheme,
-      provisioning_profile_mapping: provisioning_profile_mapping,
-    )
+      clear_derived_data
+      cocoapods(try_repo_update_on_error: true)
+      # pod install may update Podfile.lock, a retry has to match this state
+      source = BuildSupport.source_digest(root_path)
+      unlock_keychain(password: keychain_password) unless keychain_password.to_s.empty?
+      match_scheme(scheme: plan.scheme, type: match_type)
 
-    provisioning_profile_mapping.each do |key, value|
-      automatic_code_signing(
-        use_automatic_signing: true,
-        targets: [bundle_id_to_scheme[key]],
-        profile_name: "",
+      profile_mapping = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
+      name = plan.scheme.tr(" ", "-")
+      archive_path = File.join(directory, "#{name}.xcarchive")
+      FileUtils.rm_rf(directory)
+
+      BuildSupport::ProjectPatch.new(project_path).apply(
+        configuration: plan.configuration,
+        profiles: plan.profiles_by_target(profile_mapping),
         team_id: team_id,
-        code_sign_identity: "iPhone Developer",
+        beta_target: beta ? plan.targets.first : nil,
+      ) do
+        gym(
+          scheme: plan.scheme,
+          configuration: plan.configuration,
+          clean: true,
+          output_directory: directory,
+          output_name: "#{name}.ipa",
+          archive_path: archive_path,
+          include_symbols: true,
+          skip_profile_detection: true,
+          export_method: export_method,
+          export_options: {
+            # use only provisioning profiles from match
+            provisioningProfiles: profile_mapping,
+          },
+        )
+      end
+
+      manifest.record_build(
+        plan: plan,
+        export_method: export_method,
+        source: source,
+        commit: BuildSupport.commit(root_path),
+        files: {
+          "ipa" => lane_context[SharedValues::IPA_OUTPUT_PATH],
+          "dsym" => lane_context[SharedValues::DSYM_OUTPUT_PATH],
+          "archive" => archive_path,
+        },
+        toolchain: FastlaneCore::Helper.xcode_version,
       )
+      manifest
     end
   end
 
@@ -230,72 +279,59 @@ platform :ios do
     )
   end
 
-  desc "Submit a new Beta Build to Firebase."
-  desc "This will also make sure the profile is up to date."
+  desc "Build and sign for the App Store without uploading the IPA. The result is kept in artifacts/."
+  desc "The Crashlytics build phase may upload dSYMs."
   desc "Options: scheme"
-  lane :beta do |options|
-    scheme = options[:scheme]
-
-    UI.user_error!("Wrong scheme parameter") if scheme.nil?
-    UI.user_error!("Firebase App ID is required") if firebase_app_id.nil?
-
-    ENV["FASTLANE_BETA_PROFILE"] = "true"
-
-    clear_derived_data
-    cocoapods(try_repo_update_on_error: true)
-
-    unlock_keychain(password: keychain_password)
-
-    sync_device_info()
-    match_adhoc(scheme: scheme)
-
-    # Disable automatic code signing -> build -> enable again
-    set_manual_code_signing(
-      provisioning_profile_mapping: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-      scheme: scheme,
-    )
-    # Add BETA_PROFILE to SWIFT_ACTIVE_COMPILATION_CONDITIONS -> build -> remove
-    update_beta_profile_compilation_condition(scheme: scheme, configurations: configurations, should_remove: false)
-    begin
-      gym(
-        scheme: scheme,
-        clean: true,
-        output_directory: "artifacts",
-        output_name: "#{scheme}.ipa",
-        include_bitcode: true,
-        skip_profile_detection: true,
-        export_method: "ad-hoc",
-        export_options: {
-          # use only provisioning profiles from match
-          provisioningProfiles: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-        },
+  lane :build do |options|
+    plan = checked do
+      BuildSupport::ProjectPatch.new(project_path).recover
+      BuildSupport.require_env!(signing_env)
+      BuildSupport::Plan.new(
+        project_path: project_path,
+        scheme: options[:scheme],
+        schemes: schemes,
+        configurations: configurations,
       )
-    ensure
-      set_auto_code_signing(
-        provisioning_profile_mapping: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-        scheme: scheme,
-      )
-      update_beta_profile_compilation_condition(scheme: scheme, configurations: configurations, should_remove: true)
     end
 
-    firebase_app_distribution(
-      app: firebase_app_id,
-      release_notes_file: "fastlane/release-notes.txt",
-      groups: "all-ios-testers",
-    )
+    manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
+    UI.success("No IPA was uploaded. The build is in #{manifest.directory}")
+  end
 
-    dsym_path = lane_context[SharedValues::DSYM_OUTPUT_PATH]
+  desc "Submit a new Beta Build to Firebase."
+  desc "This will also make sure the profile is up to date."
+  desc "Options: scheme, unfinished (done or retry)"
+  lane :beta do |options|
+    plan = checked do
+      BuildSupport::ProjectPatch.new(project_path).recover
+      BuildSupport.require_env!(["FIREBASE_APP_ID"] + signing_env + app_store_connect_env)
+      BuildSupport::Plan.new(
+        project_path: project_path,
+        scheme: options[:scheme],
+        schemes: schemes,
+        configurations: configurations,
+      )
+    end
 
-    vs = version_string(
-      version_number: get_version_number_string(scheme: scheme, configurations: configurations),
-      build_number: get_build_number,
-    )
+    # Read by the Podfile
+    ENV["FASTLANE_BETA_PROFILE"] = "true"
 
-    slack(
-      message: "Successfully released iOS BETA #{scheme} #{vs}\n#{slack_mentions_beta.join(" ")}",
-      channel: "#ios-ci",
-      link_names: true,
-    )
+    sync_device_info
+    manifest = build_signed(plan: plan, match_type: "adhoc", export_method: "ad-hoc", beta: true)
+
+    # Distribution to testers can not be confirmed, so an unknown result stops here.
+    run_step(manifest, "firebase", unfinished: options[:unfinished]) do
+      firebase_app_distribution(
+        app: firebase_app_id,
+        ipa_path: manifest.file("ipa"),
+        release_notes_file: "fastlane/release-notes.txt",
+        groups: "all-ios-testers",
+      )
+    end
+
+    run_step(manifest, "slack", confirm: skip_slack) do
+      notify_slack("Successfully released iOS BETA #{plan.scheme} v. #{plan.version} (#{plan.build_number})\n#{slack_mentions_beta.join(" ")}")
+    end
   end
 
   desc "Match all certificates for scheme."
@@ -343,6 +379,7 @@ platform :ios do
 
   desc "Update iOS UDID's on the Developer Portal."
   lane :sync_device_info do
+    connect_app_store
     register_devices(
       devices_file: "fastlane/Devicefile",
       team_id: team_id,
@@ -409,82 +446,74 @@ platform :ios do
   end
 
   desc "Deploy a new version to the App Store."
-  desc "Options: scheme, target, should_submit"
+  desc "Options: scheme, target, should_submit, unfinished (done or retry)"
   lane :release do |options|
-    scheme = options[:scheme]
     target = options[:target]
-
-    UI.user_error!("Wrong scheme parameter") if scheme.nil?
-    UI.user_error!("Wrong target parameter") if target.nil?
-
-    app_identifier = get_bundle_id(target: target)
-    metapath = "#{project_metapath}/#{target}"
     should_submit = options.key?(:should_submit) ? options[:should_submit] : false
 
-    clear_derived_data
-    cocoapods(try_repo_update_on_error: true)
+    plan = checked do
+      BuildSupport::ProjectPatch.new(project_path).recover
+      BuildSupport.require_env!(signing_env + app_store_connect_env)
+      BuildSupport::Plan.new(
+        project_path: project_path,
+        scheme: options[:scheme],
+        schemes: schemes,
+        configurations: configurations,
+      ).tap(&:validate_app_store_version!)
+    end
+    UI.user_error!("Wrong target parameter, expected #{plan.targets.first}") if target != plan.targets.first
 
-    unlock_keychain(password: keychain_password)
+    connect_app_store
+    manifest = build_signed(plan: plan, match_type: "appstore", export_method: "app-store")
 
-    match_release(scheme: scheme)
-
-    # Disable automatic code signing -> build -> enable again
-    set_manual_code_signing(
-      provisioning_profile_mapping: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-      scheme: scheme,
-    )
-    begin
-      gym(
-        scheme: "#{scheme}",
-        clean: true,
-        output_directory: "artifacts",
-        output_name: "#{scheme}.ipa",
-        include_bitcode: true,
-        skip_profile_detection: true,
-        export_method: "app-store",
-        export_options: {
-          # use only provisioning profiles from match
-          provisioningProfiles: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-        },
-      )
-    ensure
-      set_auto_code_signing(
-        provisioning_profile_mapping: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-        scheme: scheme,
+    build_uploaded = -> { app_store_build?(plan) }
+    run_step(manifest, "app_store_binary", unfinished: options[:unfinished], confirm: build_uploaded) do
+      deliver(
+        force: true,
+        ipa: manifest.file("ipa"),
+        app_identifier: plan.app_bundle_id,
+        skip_metadata: true,
+        skip_screenshots: true,
+        skip_app_version_update: true,
+        run_precheck_before_submit: false,
       )
     end
 
-    deliver(
-      force: true,
-      metadata_path: metapath,
-      app_identifier: app_identifier,
+    # Metadata is overwritten in place, so only the submission is recorded.
+    upload_metadata = lambda do
+      deliver(
+        force: true,
+        ipa: manifest.file("ipa"),
+        skip_binary_upload: true,
+        metadata_path: "#{project_metapath}/#{target}",
+        app_identifier: plan.app_bundle_id,
 
-      # submit options
-      submit_for_review: should_submit,
-      skip_screenshots: true,
-      phased_release: true,
-      automatic_release: true,
-      submission_information: {
-        export_compliance_encryption_updated: false,
-        add_id_info_uses_idfa: true,
-        add_id_info_serves_ads: false,
-        add_id_info_tracks_action: true,
-        add_id_info_tracks_install: false,
-      },
-    )
+        # submit options
+        submit_for_review: should_submit,
+        skip_screenshots: true,
+        phased_release: true,
+        automatic_release: true,
+        # In-app purchases can not be checked with an API key
+        precheck_include_in_app_purchases: false,
+        submission_information: {
+          export_compliance_encryption_updated: false,
+          add_id_info_uses_idfa: true,
+          add_id_info_serves_ads: false,
+          add_id_info_tracks_action: true,
+          add_id_info_tracks_install: false,
+        },
+      )
+    end
+    if should_submit
+      submitted = -> { app_store_submission?(plan) }
+      run_step(manifest, "app_store_submission", unfinished: options[:unfinished], confirm: submitted) { upload_metadata.call }
+    else
+      upload_metadata.call
+    end
 
-    dsym_path = lane_context[SharedValues::DSYM_OUTPUT_PATH]
-
-    vs = version_string(
-      version_number: get_version_number_string(scheme: scheme, configurations: configurations),
-      build_number: get_build_number,
-    )
-
-    slack(
-      message: "Successfully released iOS RELEASE #{scheme} #{vs}\n#{slack_mentions_release.join(" ")}",
-      channel: "#ios-ci",
-      link_names: true,
-    )
+    run_step(manifest, "slack", confirm: skip_slack) do
+      notify_slack("Successfully released iOS RELEASE #{plan.scheme} v. #{plan.version} (#{plan.build_number})\n#{slack_mentions_release.join(" ")}")
+    end
   end
 
   before_all do
@@ -492,15 +521,19 @@ platform :ios do
   end
 
   after_all do |lane, options|
-    clean_build_artifacts
+    clean_build_artifacts(exclude_pattern: Regexp.escape(artifacts_path))
   end
 
   error do |lane, exception|
-    clean_build_artifacts
+    clean_build_artifacts(exclude_pattern: Regexp.escape(artifacts_path))
 
-    slack(
-      message: exception.message,
-      success: false,
-    )
+    if ENV["SLACK_URL"].to_s.empty?
+      UI.important("SLACK_URL is not set, skipping the Slack notification")
+    else
+      slack(
+        message: exception.message,
+        success: false,
+      )
+    end
   end
 end
