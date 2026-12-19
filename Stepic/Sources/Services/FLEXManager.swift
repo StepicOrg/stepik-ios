@@ -1,12 +1,12 @@
 import Foundation
 
-#if BETA_PROFILE || DEBUG
+#if DEBUG
 import FLEX
 #endif
 
 enum FLEXManager {
     static func setup() {
-        #if BETA_PROFILE || DEBUG
+        #if DEBUG
         FLEX.FLEXManager.shared.isNetworkDebuggingEnabled = true
 
         if LaunchArguments.flexShowExplorerOnLaunch {
@@ -16,13 +16,13 @@ enum FLEXManager {
     }
 
     static func toggleExplorer() {
-        #if BETA_PROFILE || DEBUG
+        #if DEBUG
         FLEX.FLEXManager.shared.toggleExplorer()
         #endif
     }
 
     static func makeMenuViewController() -> UIViewController? {
-        #if BETA_PROFILE || DEBUG
+        #if DEBUG
         return FLEX.FLEXGlobalsViewController()
         #else
         return nil

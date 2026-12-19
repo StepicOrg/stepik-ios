@@ -156,6 +156,7 @@ extension DebugMenuViewController: DebugMenuViewControllerProtocol {
         )
         sections.append(.init(header: .init(title: Section.fcmToken.title), cells: [fcmTokenCell], footer: nil))
 
+        #if DEBUG
         // FLEX
         let flexToggleExplorerCell = SettingsTableSectionViewModel.Cell(
             uniqueIdentifier: Row.flexToggleExplorer.uniqueIdentifier,
@@ -177,6 +178,7 @@ extension DebugMenuViewController: DebugMenuViewControllerProtocol {
                 footer: nil
             )
         )
+        #endif
 
         // Remote and Local Flags
         let flagsSplitTestsCell = SettingsTableSectionViewModel.Cell(

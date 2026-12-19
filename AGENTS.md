@@ -52,6 +52,11 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 - Require explicit authorization for external writes (including tracker updates,
   pushes, and opening or merging PRs), tags, access or signing changes,
   distribution, and store submissions.
+- Publish builds (TestFlight and App Store) only with the Fastlane lanes from
+  `docs/fastlane.md`. Do not upload, distribute or submit with Xcode, `altool`,
+  Transporter, the App Store Connect website or API, or your own scripts. If a
+  lane fails or does not cover the case, stop and report it. Do not work around
+  it. This rule does not replace the authorization above.
 - Keep secrets, personal details, private links, and internal operational notes
   out of public files, logs, diffs, and reports. Respect git-crypt rules.
 
@@ -93,8 +98,9 @@ Provide complete, reproducible commands for setup, builds, and tests.
 Include required parameters and explain how to obtain environment-specific values.
 
 Use `Stepic.xcworkspace` and the `Stepic Develop` scheme by default.
-`Stepic Release` is for release candidates. Store archives use
-`Stepic Production` with `Production Release`.
+`Stepic Develop` is never distributed. `Stepic Release` goes only to internal
+TestFlight. `Stepic Production` goes to internal and external TestFlight and the
+App Store.
 
 Check `.gitattributes` for git-crypt paths. If Git reports a filter error,
 check `command -v git-crypt` and the executable's availability in the agent's

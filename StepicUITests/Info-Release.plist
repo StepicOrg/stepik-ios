@@ -15,7 +15,7 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.220-release</string>
+	<string>1.220</string>
 	<key>CFBundleVersion</key>
 	<string>441</string>
 </dict>
