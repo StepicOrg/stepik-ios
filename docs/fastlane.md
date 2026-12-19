@@ -28,9 +28,9 @@ APPSTORE_KEY_FILEPATH='fastlane/keys/AuthKey_<KEY_ID>.p8'
 | Variable | Needed for |
 | --- | --- |
 | `MATCH_PASSWORD` | Match. Required for `build`, `beta`, `release` and match lanes on CI, otherwise match asks for it |
-| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `distribute_beta`, `distribute_external`, `release`, `sync_device_info`, match lanes with `read_only:false` |
+| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_FILEPATH` | `beta`, `distribute_beta`, `external`, `release`, `sync_device_info`, match lanes with `read_only:false` |
 | `TESTFLIGHT_GROUP` | `beta`, `distribute_beta`. Exact name of an internal group from TestFlight in App Store Connect |
-| `TESTFLIGHT_EXTERNAL_GROUP` | `distribute_external`. Exact name of an external group |
+| `TESTFLIGHT_EXTERNAL_GROUP` | `external`. Exact name of an external group |
 | `KEYCHAIN_PASSWORD` | `build`, `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
 | `SLACK_URL` | Optional. Messages go to `#ios-ci`, without it they are skipped |
 
@@ -54,9 +54,11 @@ otherwise covers the result of a run.
 | `build` | `scheme` | No IPA upload. Crashlytics may receive dSYMs. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
 | `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**, Slack. `Stepic Release` and `Stepic Production` only |
+| `staging` | `unfinished` | Same as `beta` with `Stepic Release` |
+| `candidate` | `unfinished` | Same as `beta` with `Stepic Production` |
 | `distribute_beta` | `version`, `build` | **Gives an uploaded build to the internal TestFlight group** and updates What to Test. Never builds or uploads |
-| `distribute_external` | `version`, `build` | **Submits an uploaded `Stepic Production` build for Beta App Review** and gives it to the external TestFlight group. Never builds or uploads |
-| `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review |
+| `external` | `version`, `build` | **Submits an uploaded `Stepic Production` build for Beta App Review** and gives it to the external TestFlight group. Never builds or uploads |
+| `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review. `scheme` and `target` can be omitted |
 | `set_version` | `version` | None |
 | `increment_build` | | None |
 | `increment_minor_version` | | None. Does not work now, see [Versions](#versions) |
@@ -72,10 +74,11 @@ background, so every lane that builds the app may send them.
 bundle exec fastlane ios test scheme:"Stepic Develop"
 bundle exec fastlane ios match_release scheme:"Stepic Production"
 bundle exec fastlane ios build scheme:"Stepic Production"
-bundle exec fastlane ios beta scheme:"Stepic Release"
+bundle exec fastlane ios staging
+bundle exec fastlane ios candidate
 bundle exec fastlane ios distribute_beta version:1.221 build:442
-bundle exec fastlane ios distribute_external version:1.221 build:443
-bundle exec fastlane ios release scheme:"Stepic Production" target:Stepic
+bundle exec fastlane ios external version:1.221 build:443
+bundle exec fastlane ios release
 ```
 
 `beta` and `release` always upload the result. To check signing and the archive,
@@ -109,12 +112,13 @@ testing purchases. FLEX is only in Debug configurations.
 2. Describe what to test in `fastlane/release-notes.txt`. The lane stops before
    the build if the file is empty or longer than 4000 bytes (about 2000 Russian
    letters). fastlane removes emoji and `<`.
-3. Run `beta` with the scheme. Before the upload it checks that the IPA has the planned version,
+3. Run `staging` for `Stepic Release` or `candidate` for `Stepic Production`.
+   Before the upload the lane checks that the IPA has the planned version,
    `ITSAppUsesNonExemptEncryption` set to `false` and no FLEX.
 4. The lane waits up to an hour for processing, fills What to Test, adds the
    build to the group and checks that it can be tested.
 
-If something fails after the upload, run `beta` again or use `distribute_beta`.
+If something fails after the upload, run the same lane again or use `distribute_beta`.
 Neither uploads the binary again. `distribute_beta` without options takes the
 version and build number from the project, and also updates the texts of a build
 that testers already have.
@@ -122,8 +126,8 @@ that testers already have.
 `release` reuses a `Stepic Production` build uploaded by `beta` if the sources
 and build settings are the same.
 
-For external testing, upload a `Stepic Production` build with `beta`, then run
-`distribute_external` with its version and build number. It submits the build for
+For external testing, upload a build with `candidate`, then run
+`external` with its version and build number. It submits the build for
 Beta App Review and does not wait for the answer. Fill the Beta App Review
 information in App Store Connect beforehand.
 

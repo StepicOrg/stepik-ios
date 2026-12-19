@@ -8,7 +8,7 @@
 #                            distribute_beta only
 #   TESTFLIGHT_EXTERNAL_GROUP
 #                            name of the external TestFlight group,
-#                            distribute_external only
+#                            external only
 #   MATCH_PASSWORD           required on CI, otherwise match asks for it
 #   SLACK_URL                optional, notifications are skipped without it
 #
@@ -461,6 +461,18 @@ platform :ios do
     end
   end
 
+  desc "Send Stepic Release to the internal TestFlight group. Same as beta with this scheme."
+  desc "Options: unfinished (done or retry)"
+  lane :staging do |options|
+    beta(options.merge(scheme: internal_scheme))
+  end
+
+  desc "Send Stepic Production to the internal TestFlight group. Same as beta with this scheme."
+  desc "Options: unfinished (done or retry)"
+  lane :candidate do |options|
+    beta(options.merge(scheme: app_store_scheme))
+  end
+
   desc "Give a build that is already in App Store Connect to the internal TestFlight group."
   desc "Never builds or uploads. Updates What to Test from fastlane/release-notes.txt."
   desc "Options: version and build, by default taken from the project"
@@ -472,7 +484,7 @@ platform :ios do
   desc "Submit an uploaded Stepic Production build for Beta App Review and give it to the external TestFlight group."
   desc "Never builds or uploads. Testers get the build after Apple approves it."
   desc "Options: version and build"
-  lane :distribute_external do |options|
+  lane :external do |options|
     # External testers are outside the team, so the build is never guessed.
     UI.user_error!("Set version and build") if options[:version].nil? || options[:build].nil?
     checked { BuildSupport.require_env!(["TESTFLIGHT_EXTERNAL_GROUP"] + app_store_connect_env) }
@@ -602,9 +614,8 @@ platform :ios do
   end
 
   desc "Deploy a new version to the App Store."
-  desc "Options: scheme, target, should_submit, unfinished (done or retry)"
+  desc "Options: should_submit, unfinished (done or retry). scheme and target have one valid value and can be omitted"
   lane :release do |options|
-    target = options[:target]
     should_submit = options.key?(:should_submit) ? options[:should_submit] : false
     if options[:scheme] && options[:scheme] != app_store_scheme
       UI.user_error!("Only #{app_store_scheme} is released to the App Store")
@@ -615,11 +626,12 @@ platform :ios do
       BuildSupport.require_env!(signing_env + app_store_connect_env)
       BuildSupport::Plan.new(
         project_path: project_path,
-        scheme: options[:scheme],
+        scheme: app_store_scheme,
         schemes: schemes,
         configurations: configurations,
       ).tap(&:validate_app_store_version!)
     end
+    target = options[:target] || plan.targets.first
     UI.user_error!("Wrong target parameter, expected #{plan.targets.first}") if target != plan.targets.first
 
     connect_app_store
