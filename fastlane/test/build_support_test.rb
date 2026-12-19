@@ -5,8 +5,12 @@ require_relative "../lib/build_support"
 class BuildSupportTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   TARGETS = %w[Stepic StickerPackExtension StepicWidgetExtension].freeze
-  SCHEMES = { "Stepic Production" => TARGETS, "Stepic Release" => TARGETS }.freeze
-  CONFIGURATIONS = { "Stepic Production" => "Production Release", "Stepic Release" => "Release Release" }.freeze
+  SCHEMES = ["Stepic Production", "Stepic Release", "Stepic Develop"].to_h { |scheme| [scheme, TARGETS] }.freeze
+  CONFIGURATIONS = {
+    "Stepic Production" => "Production Release",
+    "Stepic Release" => "Release Release",
+    "Stepic Develop" => "Develop Release",
+  }.freeze
 
   def setup
     @root = Dir.mktmpdir
@@ -36,7 +40,7 @@ class BuildSupportTest < Minitest::Test
 
   def apply(&block)
     profiles = TARGETS.to_h { |target| [target, "profile #{target}"] }
-    @patch.apply(configuration: "Production Release", profiles: profiles, team_id: "TEAM", beta_target: "Stepic", &block)
+    @patch.apply(configuration: "Production Release", profiles: profiles, team_id: "TEAM", &block)
   end
 
   def set_plist(folder, key, value)
@@ -49,12 +53,13 @@ class BuildSupportTest < Minitest::Test
     assert_equal TARGETS, plan.bundle_ids.keys
     assert plan.bundle_ids.values.drop(1).all? { |id| id.start_with?("#{plan.app_bundle_id}.") }
     plan.validate_app_store_version!
+    plan("Stepic Release").validate_app_store_version!
   end
 
   def test_plan_rejects_bad_input
     assert_match(/Missing scheme/, assert_raises(BuildSupport::Error) { plan(nil) }.message)
     assert_match(/Unknown scheme/, assert_raises(BuildSupport::Error) { plan("Stepic") }.message)
-    assert_raises(BuildSupport::Error) { plan("Stepic Release").validate_app_store_version! }
+    assert_raises(BuildSupport::Error) { plan("Stepic Develop").validate_app_store_version! }
   end
 
   def test_plan_rejects_version_mismatch
@@ -78,7 +83,7 @@ class BuildSupportTest < Minitest::Test
         assert_equal "profile #{target}", current["PROVISIONING_PROFILE_SPECIFIER"]
         assert_empty current.keys.grep(/CODE_SIGN_IDENTITY\[/)
       end
-      assert_equal "PRODUCTION BETA_PROFILE", settings("Stepic", "Production Release")["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
+      assert_equal "PRODUCTION", settings("Stepic", "Production Release")["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
       assert_equal other, settings("Stepic", "Release Release")
     end
     assert_restored
@@ -253,7 +258,130 @@ class BuildSupportTest < Minitest::Test
     refute_equal before, BuildSupport.source_digest(@root)
   end
 
+  def test_release_notes_must_not_be_empty_or_cut
+    path = File.join(@root, "notes.txt")
+    assert_match(/not found/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    ["", " \n\t\n", "\uFEFF\n"].each do |content|
+      File.write(path, content)
+      assert_match(/has no text/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    end
+    File.write(path, "я" * 2001)
+    assert_match(/4002 bytes/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    File.write(path, "\nПроверить оплату\n")
+    assert_equal "Проверить оплату", BuildSupport.read_release_notes(path)
+  end
+
+  def test_release_notes_are_checked_after_pilot_cleanup
+    path = File.join(@root, "notes.txt")
+    ["<<<", "🚀", " < 🚀 \n"].each do |content|
+      File.write(path, content)
+      assert_match(/has no text/, assert_raises(BuildSupport::Error) { BuildSupport.read_release_notes(path) }.message)
+    end
+    File.write(path, "🚀 Проверить\r\n<оплату>\n")
+    notes = BuildSupport.read_release_notes(path)
+    assert_equal "Проверить\nоплату>", notes
+    assert_equal notes, Pilot::BuildManager.sanitize_changelog(notes.dup)
+  end
+
+  def test_what_to_test_must_match_in_every_localization
+    assert BuildSupport.what_to_test_updated?(["New\r\ntext\n", "New\ntext"], "New\ntext")
+    [[], [nil], [""], ["Old"], ["New\ntext", "Old"]].each do |texts|
+      refute BuildSupport.what_to_test_updated?(texts, "New\ntext")
+    end
+  end
+
+  def test_group_must_be_of_the_expected_kind
+    group = Struct.new(:name, :is_internal_group)
+    groups = [group.new("QA", false), group.new("Team", true)]
+    find = ->(name, internal) { BuildSupport.testflight_group!(groups, name, internal: internal).name }
+    assert_equal "Team", find.call("Team", true)
+    assert_equal "QA", find.call("QA", false)
+    assert_match(/not internal/, assert_raises(BuildSupport::Error) { find.call("QA", true) }.message)
+    assert_match(/not external/, assert_raises(BuildSupport::Error) { find.call("Team", false) }.message)
+    assert_match(/not found/, assert_raises(BuildSupport::Error) { find.call("team", true) }.message)
+  end
+
+  def test_audience_separates_internal_builds
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    BuildSupport.validate_audience!(build, "INTERNAL_ONLY", internal_only: true)
+    BuildSupport.validate_audience!(build, "APP_STORE_ELIGIBLE", internal_only: false)
+    [["INTERNAL_ONLY", false], ["APP_STORE_ELIGIBLE", true], [nil, false], [nil, true]].each do |audience, internal_only|
+      assert_raises(BuildSupport::Error) { BuildSupport.validate_audience!(build, audience, internal_only: internal_only) }
+    end
+  end
+
+  def test_beta_review_is_requested_once
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    assert BuildSupport.needs_beta_review?(build, "READY_FOR_BETA_SUBMISSION")
+    refute BuildSupport.needs_beta_review?(build, "WAITING_FOR_BETA_REVIEW")
+    refute BuildSupport.needs_beta_review?(build, "IN_BETA_TESTING")
+    ["BETA_REJECTED", "MISSING_EXPORT_COMPLIANCE", nil].each do |state|
+      assert_raises(BuildSupport::Error) { BuildSupport.needs_beta_review?(build, state) }
+    end
+  end
+
+  def test_testable_build_states
+    build = BuildSupport::UploadedBuild.new("id", "1.2", "3")
+    assert BuildSupport.testable_build?(build, "READY_FOR_BETA_TESTING")
+    assert BuildSupport.testable_build?(build, "IN_BETA_TESTING")
+    refute BuildSupport.testable_build?(build, "PROCESSING")
+    refute BuildSupport.testable_build?(build, nil)
+    error = assert_raises(BuildSupport::Error) { BuildSupport.testable_build?(build, "MISSING_EXPORT_COMPLIANCE") }
+    assert_match(/1\.2 \(3\).*MISSING_EXPORT_COMPLIANCE/, error.message)
+  end
+
+  def test_attempted_step_is_remembered
+    manifest = recorded_manifest
+    refute manifest.attempted?("upload")
+    assert_raises(RuntimeError) { manifest.step("upload") { raise "timeout" } }
+    assert BuildSupport::Manifest.new(manifest.directory).attempted?("upload")
+  end
+
+  def test_ipa_with_expected_contents_is_valid
+    BuildSupport.validate_ipa!(ipa, plan)
+  end
+
+  def test_ipa_requires_encryption_declaration
+    [{ "ITSAppUsesNonExemptEncryption" => nil }, { "ITSAppUsesNonExemptEncryption" => true },
+     { "ITSAppUsesNonExemptEncryption" => "false" }].each do |info|
+      error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa(info), plan) }
+      assert_match(/ITSAppUsesNonExemptEncryption/, error.message)
+    end
+  end
+
+  def test_ipa_rejects_other_builds_and_flex
+    error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa("CFBundleVersion" => "1"), plan) }
+    assert_match(/CFBundleVersion/, error.message)
+    error = assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(ipa({}, "Frameworks/FLEX.framework/FLEX"), plan) }
+    assert_match(/FLEX/, error.message)
+    File.write(File.join(@root, "bad.ipa"), "data")
+    assert_raises(BuildSupport::Error) { BuildSupport.validate_ipa!(File.join(@root, "bad.ipa"), plan) }
+  end
+
   private
+
+  # IPA with the app and an extension. A nil value removes the key.
+  def ipa(info = {}, *files)
+    directory = File.join(@root, "ipa")
+    FileUtils.rm_rf(directory)
+    app = File.join(directory, "Payload/Stepic.app")
+    info = {
+      "CFBundleIdentifier" => plan.app_bundle_id,
+      "CFBundleShortVersionString" => plan.version,
+      "CFBundleVersion" => plan.build_number,
+      "ITSAppUsesNonExemptEncryption" => false,
+    }.merge(info).compact
+    { app => info, File.join(app, "PlugIns/1.appex") => { "CFBundleIdentifier" => "other" } }.each do |bundle, plist|
+      FileUtils.mkdir_p(bundle)
+      Xcodeproj::Plist.write_to_path(plist, File.join(bundle, "Info.plist"))
+    end
+    files.each do |file|
+      FileUtils.mkdir_p(File.dirname(File.join(app, file)))
+      File.write(File.join(app, file), "code")
+    end
+    Dir.chdir(directory) { system("zip", "-qr", "Stepic.ipa", "Payload") }
+    File.join(directory, "Stepic.ipa")
+  end
 
   def set_bundle_id(target, identifier)
     project = Xcodeproj::Project.open(@project)
