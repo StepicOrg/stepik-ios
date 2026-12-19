@@ -59,18 +59,15 @@ class ReleaseLaneTest < Minitest::Test
           end
           app = Struct.new(:id).new("1")
 
-          replacing(BuildSupport::Manifest, :new, ->(*) { manifest }) do
-            replacing(Spaceship::ConnectAPI::App, :find, ->(*) { app }) do
-              replacing(Spaceship::ConnectAPI::Build, :all, ->(**) { [] }) do
-                replacing(Fastlane::Actions::AppStoreConnectApiKeyAction, :run, ->(_) {}) do
-                  replacing(Fastlane::Actions::CleanBuildArtifactsAction, :run, ->(_) {}) do
-                    replacing(Fastlane::Actions::DeliverAction, :run, deliver) do
-                      Dir.chdir("fastlane") { fastfile.runner.execute("release", "ios", {}) }
-                    end
-                  end
-                end
-              end
-            end
+          replacing_all(
+            [BuildSupport::Manifest, :new, ->(*) { manifest }],
+            [Spaceship::ConnectAPI::App, :find, ->(*) { app }],
+            [Spaceship::ConnectAPI::Build, :all, ->(**) { [] }],
+            [Fastlane::Actions::AppStoreConnectApiKeyAction, :run, ->(_) {}],
+            [Fastlane::Actions::CleanBuildArtifactsAction, :run, ->(_) {}],
+            [Fastlane::Actions::DeliverAction, :run, deliver],
+          ) do
+            Dir.chdir("fastlane") { fastfile.runner.execute("release", "ios", {}) }
           end
         end
       end
@@ -96,12 +93,15 @@ class ReleaseLaneTest < Minitest::Test
     assert status.success?
   end
 
-  def replacing(object, name, body)
-    original = object.method(name)
-    object.define_singleton_method(name) { |*args, **options, &_| body.call(*args, **options) }
+  # Replaces singleton methods for the block and then restores them.
+  def replacing_all(*replacements)
+    originals = replacements.map { |object, name, _| [object, name, object.method(name)] }
+    replacements.each do |object, name, body|
+      object.define_singleton_method(name) { |*args, **options, &_| body.call(*args, **options) }
+    end
     yield
   ensure
-    object.define_singleton_method(name, original)
+    originals&.each { |object, name, original| object.define_singleton_method(name, original) }
   end
 
   def with_environment
