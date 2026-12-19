@@ -337,6 +337,24 @@ class BuildSupportTest < Minitest::Test
     assert BuildSupport::Manifest.new(manifest.directory).attempted?("upload")
   end
 
+  def test_uploaded_manifest_is_found_by_version_and_build
+    write = lambda do |folder, build_number, status|
+      directory = File.join(@root, "artifacts", folder, "1.2-#{build_number}")
+      FileUtils.mkdir_p(directory)
+      data = { "version" => "1.2", "build_number" => build_number, "commit" => folder, "steps" => { "app_store_binary" => { "status" => status } } }
+      File.write(File.join(directory, "manifest.json"), JSON.generate(data))
+      directory
+    end
+    damaged = write.call("a-app-store", "3", "done")
+    File.write(File.join(damaged, "manifest.json"), "{")
+    write.call("b-app-store", "3", "started")
+    write.call("c-app-store", "3", "done")
+    find = ->(number) { BuildSupport::Manifest.uploaded(File.join(@root, "artifacts"), BuildSupport::UploadedBuild.new("id", "1.2", number)) }
+
+    assert_equal "c-app-store", find.call("3").data["commit"]
+    assert_nil find.call("4")
+  end
+
   def test_ipa_with_expected_contents_is_valid
     BuildSupport.validate_ipa!(ipa, plan)
   end
