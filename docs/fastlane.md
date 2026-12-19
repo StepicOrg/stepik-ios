@@ -96,8 +96,8 @@ bundle exec fastlane ios increment_build
 
 - `set_version` writes the same value to all `Info-*.plist` files. This removes
   the `-develop` suffix, restore it by hand if needed.
-- All schemes are one app in App Store Connect. A `Stepic Release` build and a
-  `Stepic Production` build need different build numbers.
+- `Stepic Release` and `Stepic Production` are one app in App Store Connect.
+  Their builds of the same version need different build numbers.
 - `increment_minor_version` stops with an error while any configuration it reads
   has a suffix. Use `set_version`.
 
@@ -106,15 +106,15 @@ bundle exec fastlane ios increment_build
 `beta` sends a `Stepic Release` or `Stepic Production` build to internal testers
 through TestFlight. It does not change App Store metadata and does not submit
 anything for review. `Stepic Release` builds have the Debug tab with tools for
-testing purchases. FLEX is only in Debug configurations.
+testing purchases.
 
 1. Set a build number that App Store Connect does not have yet.
 2. Describe what to test in `fastlane/release-notes.txt`. The lane stops before
    the build if the file has no text or is longer than 4000 bytes (about 2000
    Russian letters). Emoji and `<` are removed and do not count as text.
 3. Run `staging` for `Stepic Release` or `candidate` for `Stepic Production`.
-   Before the upload the lane checks that the IPA has the planned version,
-   `ITSAppUsesNonExemptEncryption` set to `false` and no FLEX.
+   Before the upload the lane checks the contents of the IPA, including its
+   version and `ITSAppUsesNonExemptEncryption` set to `false`.
 4. The lane waits up to an hour for processing, fills What to Test in every
    language and checks the result, adds the build to the group and checks that
    it can be tested.

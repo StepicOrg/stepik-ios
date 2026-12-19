@@ -54,9 +54,9 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   distribution, and store submissions.
 - Publish builds (TestFlight and App Store) only with the Fastlane lanes from
   `docs/fastlane.md`. Do not upload, distribute or submit with Xcode, `altool`,
-  Transporter, the App Store Connect website or API, or your own scripts. If a
-  lane fails or does not cover the case, stop and report it. Do not work around
-  it. This rule does not replace the authorization above.
+  Transporter, the App Store Connect website or API, or your own scripts unless
+  asked by the user. If a lane fails or does not cover the case, stop and report
+  it. Do not work around it. This rule does not replace the authorization above.
 - Keep secrets, personal details, private links, and internal operational notes
   out of public files, logs, diffs, and reports. Respect git-crypt rules.
 
