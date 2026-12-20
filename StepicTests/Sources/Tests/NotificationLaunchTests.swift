@@ -74,6 +74,26 @@ final class NotificationLaunchTests: XCTestCase {
         expect(sessionStarts).to(haveCount(1))
         expect(sessionStarts.first?.parameters?["notification_type"] as? String) == "achievement-progresses"
     }
+
+    func testReportsTappedNotificationAtOnceAndSchedulesItsNavigation() {
+        let analytics = AnalyticsSpy()
+        var scheduledNavigations: [() -> Void] = []
+        let service = NotificationsService(
+            analytics: analytics,
+            scheduleNavigation: { scheduledNavigations.append($0) }
+        )
+
+        service.handleLocalNotification(
+            with: [
+                LocalNotificationsService.PayloadKey.notificationName.rawValue: "StreakLocalNotification",
+                NotificationsService.PayloadKey.streakType.rawValue: "new"
+            ]
+        )
+
+        // The tap is reported in the application state of the tap, the screen is opened later.
+        expect(analytics.events.map(\.name)) == [AmplitudeAnalyticsEvent.streakNotificationClicked(type: "new").name]
+        expect(scheduledNavigations).to(haveCount(1))
+    }
 }
 
 private final class NotificationResponseHandlerSpy: NotificationResponseHandling {

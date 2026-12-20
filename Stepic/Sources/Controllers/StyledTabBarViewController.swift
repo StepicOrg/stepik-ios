@@ -11,6 +11,10 @@ final class StyledTabBarViewController: UITabBarController {
         )
     }
 
+    /// Called after each appearance, once the onboarding presentation of the first launch has started.
+    /// `SceneDelegate` uses it to deliver external inputs only after the interface is on screen.
+    var didAppearHandler: (() -> Void)?
+
     private lazy var items: [TabBarItemInfo] = {
         var modulesTabs = StepikApplicationsInfo.Modules.tabs?.compactMap { uniqueIdentifier in
             TabController(rawValue: uniqueIdentifier)?.itemInfo
@@ -99,6 +103,8 @@ final class StyledTabBarViewController: UITabBarController {
 
             self.present(onboardingViewController, animated: true)
         }
+
+        self.didAppearHandler?()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

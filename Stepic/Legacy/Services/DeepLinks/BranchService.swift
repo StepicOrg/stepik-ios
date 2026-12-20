@@ -11,13 +11,23 @@ import Foundation
 
 final class BranchService {
     private let deepLinkRoutingService: DeepLinkRoutingService
+    private let scheduleNavigation: (@escaping () -> Void) -> Void
 
-    init(deepLinkRoutingService: DeepLinkRoutingService) {
+    /// - Parameter scheduleNavigation: Runs the routing to a link of a started session on the main queue,
+    ///   for example once the interface is ready.
+    init(
+        deepLinkRoutingService: DeepLinkRoutingService,
+        scheduleNavigation: @escaping (@escaping () -> Void) -> Void
+    ) {
         self.deepLinkRoutingService = deepLinkRoutingService
+        self.scheduleNavigation = scheduleNavigation
     }
 
-    convenience init() {
-        self.init(deepLinkRoutingService: DeepLinkRoutingService(courseViewSource: .deepLink(url: "branch")))
+    convenience init(scheduleNavigation: @escaping (@escaping () -> Void) -> Void) {
+        self.init(
+            deepLinkRoutingService: DeepLinkRoutingService(courseViewSource: .deepLink(url: "branch")),
+            scheduleNavigation: scheduleNavigation
+        )
     }
 
     func setup(launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
@@ -26,7 +36,7 @@ final class BranchService {
                 return
             }
 
-            DispatchQueue.main.async { [weak self] in
+            self.scheduleNavigation { [weak self] in
                 self?.deepLinkRoutingService.route(DeepLinkRoute(branchData: data))
             }
         }

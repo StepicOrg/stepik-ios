@@ -4,7 +4,6 @@ import UIKit
 
 protocol ApplicationShortcutServiceProtocol: AnyObject {
     func handleShortcutItem(_ shortcutItem: UIApplicationShortcutItem) -> Bool
-    func handleLaunchOptions(_ launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool
 }
 
 final class ApplicationShortcutService: ApplicationShortcutServiceProtocol {
@@ -32,14 +31,6 @@ final class ApplicationShortcutService: ApplicationShortcutServiceProtocol {
     }
 
     // MARK: Protocol Conforming
-
-    func handleLaunchOptions(_ launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
-            _ = self.handleShortcutItem(shortcutItem)
-            return true
-        }
-        return false
-    }
 
     func handleShortcutItem(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
         let shortcutType = shortcutItem.type

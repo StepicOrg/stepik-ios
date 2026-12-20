@@ -18,28 +18,56 @@ final class SceneDelegateTests: XCTestCase {
         // Routers use the scene's window, so the app delegate must not keep a second reference to it.
         let appDelegate = try XCTUnwrap(UIApplication.shared.delegate as? AppDelegate)
         expect(appDelegate.responds(to: #selector(getter: UIApplicationDelegate.window))) == false
+
+        // The root has appeared and the scene is active, so external inputs are delivered at once.
+        expect(appDelegate.externalInputGate.isReady) == true
     }
 
-    func testForwardsExternalInputsOnce() throws {
+    func testDeliversExternalInputsOnceAfterInterfaceIsReady() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first)
         let handler = SceneLifecycleHandlerSpy()
         let sceneDelegate = SceneDelegate()
         sceneDelegate.lifecycleHandler = handler
 
         let url = try XCTUnwrap(URL(string: "stepic://stepik.org/course/1"))
-        sceneDelegate.openURL(url, options: [.sourceApplication: "com.apple.mobilesafari"])
-        sceneDelegate.scene(scene, continue: NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb))
+        let webpageURL = try XCTUnwrap(URL(string: "https://stepik.org/course/2"))
+        let userActivity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+        userActivity.webpageURL = webpageURL
 
-        var shortcutResult: Bool?
-        sceneDelegate.performShortcutItem(
-            UIApplicationShortcutItem(type: "shortcut", localizedTitle: "Shortcut"),
-            completionHandler: { shortcutResult = $0 }
-        )
+        var shortcutResults: [Bool] = []
+        let shortcutItem = UIApplicationShortcutItem(type: "shortcut", localizedTitle: "Shortcut")
 
-        expect(handler.events) == ["openURL", "continueUserActivity", "performShortcut"]
-        expect(handler.openedURLs) == [url]
-        expect(handler.openedURLSourceApplications) == ["com.apple.mobilesafari"]
-        expect(shortcutResult) == true
+        // Cold launch or background: the same inputs may arrive twice before the interface is ready.
+        for _ in 0..<2 {
+            sceneDelegate.openURL(url, options: [.sourceApplication: "com.apple.mobilesafari"])
+            sceneDelegate.scene(scene, continue: userActivity)
+            sceneDelegate.performShortcutItem(shortcutItem, completionHandler: { shortcutResults.append($0) })
+        }
+        expect(handler.inputHandler.events).to(beEmpty())
+        expect(shortcutResults) == [false]
+
+        handler.externalInputGate.rootDidAppear()
+        expect(handler.inputHandler.events).to(beEmpty())
+
+        sceneDelegate.sceneDidBecomeActive(scene)
+        expect(handler.events) == ["didBecomeActive"]
+        expect(handler.inputHandler.events) == ["openURL", "continueUserActivity", "performShortcut"]
+        expect(handler.inputHandler.openedURLs) == [url]
+        expect(handler.inputHandler.openedURLSourceApplications) == ["com.apple.mobilesafari"]
+        expect(handler.inputHandler.continuedURLs) == [webpageURL]
+        expect(shortcutResults) == [false, true]
+
+        // Open app: delivered at once.
+        sceneDelegate.openURL(url, options: [:])
+        expect(handler.inputHandler.openedURLs) == [url, url]
+
+        // Background: waits for reactivation.
+        sceneDelegate.sceneWillResignActive(scene)
+        sceneDelegate.scene(scene, continue: userActivity)
+        expect(handler.inputHandler.continuedURLs) == [webpageURL]
+
+        sceneDelegate.sceneDidBecomeActive(scene)
+        expect(handler.inputHandler.continuedURLs) == [webpageURL, webpageURL]
     }
 
     func testShortcutCompletesWithFalseWithoutHandler() {
@@ -81,10 +109,13 @@ final class SceneDelegateTests: XCTestCase {
     }
 }
 
+@MainActor
 private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
+    let externalInputGate = ExternalInputGate()
+    let inputHandler = ExternalInputHandlerSpy()
+    var externalInputHandler: ExternalInputHandling { self.inputHandler }
+
     private(set) var events: [String] = []
-    private(set) var openedURLs: [URL] = []
-    private(set) var openedURLSourceApplications: [String?] = []
 
     func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?) { self.events.append("didConnect") }
 
@@ -93,30 +124,30 @@ private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
     func handleSceneDidBecomeActive() { self.events.append("didBecomeActive") }
 
     func handleSceneWillResignActive() { self.events.append("willResignActive") }
+}
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
+private final class ExternalInputHandlerSpy: ExternalInputHandling {
+    private(set) var events: [String] = []
+    private(set) var openedURLs: [URL] = []
+    private(set) var openedURLSourceApplications: [String?] = []
+    private(set) var continuedURLs: [URL?] = []
+
+    func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
         self.events.append("openURL")
         self.openedURLs.append(url)
         self.openedURLSourceApplications.append(options[.sourceApplication] as? String)
         return true
     }
 
-    func application(
-        _ application: UIApplication,
-        continue userActivity: NSUserActivity,
-        restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
-    ) -> Bool {
+    func continueUserActivity(_ userActivity: NSUserActivity) -> Bool {
         self.events.append("continueUserActivity")
+        self.continuedURLs.append(userActivity.webpageURL)
         return true
     }
 
-    func application(
-        _ application: UIApplication,
-        performActionFor shortcutItem: UIApplicationShortcutItem,
-        completionHandler: @escaping (Bool) -> Void
-    ) {
+    func performShortcutItem(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
         self.events.append("performShortcut")
-        completionHandler(true)
+        return true
     }
 }
 
