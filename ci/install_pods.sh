@@ -1,12 +1,19 @@
 #!/bin/bash
 # Installs the pods exactly as in Podfile.lock.
-# The Podfile uses the Git specs repository. Its full history takes very long to
-# clone, so a clean machine gets a shallow copy, which CocoaPods finds by the URL.
+# The Podfile uses the Git specs repository. Its authors edit published specs, for
+# example to deprecate them, which changes the checksums and breaks --deployment.
+# So a clean machine gets one fixed commit, which CocoaPods finds by the URL.
 set -euo pipefail
 
-specs="$HOME/.cocoapods/repos/cocoapods"
+# Change it together with Podfile.lock, see docs/ci.md
+specs_commit=b813978d7ff08ee6c7f0840f94c05f26713244be
+
+specs="${CP_HOME_DIR:-$HOME/.cocoapods}/repos/cocoapods"
 if [[ ! -d $specs ]]; then
-  git clone --quiet --depth 1 https://github.com/CocoaPods/Specs.git "$specs"
+  git init --quiet "$specs"
+  git -C "$specs" remote add origin https://github.com/CocoaPods/Specs.git
+  git -C "$specs" fetch --quiet --depth 1 origin "$specs_commit"
+  git -C "$specs" checkout --quiet FETCH_HEAD
 fi
 
 bundle exec pod install --deployment

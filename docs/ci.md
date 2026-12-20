@@ -177,6 +177,19 @@ Change `DEVELOPER_DIR` and `runs-on` in all workflows together. The version must
 be in the [runner image](https://github.com/actions/runner-images) and support the
 deployment target of the project.
 
+## Updating pods
+
+CI installs pods from a fixed commit of the CocoaPods specs repository and fails if
+`Podfile.lock` does not match it. After a pod update that needs newer specs, set
+`specs_commit` in `ci/install_pods.sh` to the commit that was used for the update:
+
+```sh
+git -C ~/.cocoapods/repos/cocoapods rev-parse HEAD
+```
+
+If only the checksums of unchanged pods differ, compare the specs before updating
+the file: the code of the pod may have changed.
+
 ## Running the script tests
 
 ```sh
