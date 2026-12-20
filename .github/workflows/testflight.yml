@@ -1,0 +1,139 @@
+name: TestFlight
+
+# Delivers a commit from dev or master to internal testers. See docs/ci.md.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full SHA of a commit in dev or master
+        required: true
+      scheme:
+        description: Scheme
+        type: choice
+        options: [Stepic Release, Stepic Production]
+        required: true
+      version:
+        description: Version in this commit, for example 1.221
+        required: true
+      build:
+        description: Build number in this commit, App Store Connect must not have it yet
+        required: true
+
+run-name: TestFlight ${{ inputs.scheme }} ${{ inputs.version }} (${{ inputs.build }})
+
+permissions:
+  contents: read
+
+# One delivery at a time, a running one is never cancelled. GitHub keeps only
+# the latest waiting run and cancels earlier waiting ones.
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  FASTLANE_SKIP_UPDATE_CHECK: "1"
+  LC_ALL: en_US.UTF-8
+  DELIVERY_SHA: ${{ inputs.sha }}
+  DELIVERY_SCHEME: ${{ inputs.scheme }}
+  DELIVERY_VERSION: ${{ inputs.version }}
+  DELIVERY_BUILD: ${{ inputs.build }}
+
+jobs:
+  preflight:
+    name: Check the commit, notes and build number
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the released commit
+        run: ci/trusted_sha.sh "$DELIVERY_SHA" released
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - name: Install gems
+        run: BUNDLE_FROZEN=true bundle install --jobs 4
+      - name: Check the version, build number and What to Test
+        run: bundle exec ruby ci/preflight.rb "$DELIVERY_SCHEME" "$DELIVERY_VERSION" "$DELIVERY_BUILD"
+
+  deliver:
+    name: Deliver
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 180
+    environment: testflight
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the released commit
+        run: ci/trusted_sha.sh "$DELIVERY_SHA" released
+      # No caches here: the delivered build must not depend on other runs.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - name: Install gems
+        run: BUNDLE_FROZEN=true bundle install --jobs 4
+      - name: Unlock encrypted files
+        env:
+          GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
+        run: ci/unlock.sh
+      - name: Install pods
+        run: ci/install_pods.sh
+      - name: Create a temporary keychain
+        env:
+          APPSTORE_KEY: ${{ secrets.APPSTORE_KEY }}
+          MATCH_GIT_PRIVATE_KEY: ${{ secrets.MATCH_GIT_PRIVATE_KEY }}
+        run: ci/setup_signing.sh
+      - name: Deliver to internal TestFlight
+        id: lane
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          SLACK_URL: ${{ secrets.SLACK_URL }}
+          TESTFLIGHT_GROUP: ${{ secrets.TESTFLIGHT_GROUP }}
+        run: |
+          case $DELIVERY_SCHEME in
+            "Stepic Release") lane=staging ;;
+            "Stepic Production") lane=candidate ;;
+            *) echo "::error::Unknown scheme"; exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/public"
+          bundle exec fastlane ios "$lane" 2>&1 | bundle exec ruby ci/sanitize.rb | tee "$RUNNER_TEMP/public/fastlane.log"
+      - name: Store the build and full logs privately
+        if: always()
+        env:
+          BUILD_STORAGE_REPOSITORY: ${{ secrets.BUILD_STORAGE_REPOSITORY }}
+          BUILD_STORAGE_TOKEN: ${{ secrets.BUILD_STORAGE_TOKEN }}
+        run: |
+          paths=()
+          for manifest in artifacts/*/*/manifest.json; do
+            [[ -f $manifest ]] && paths+=("$(dirname "$manifest")")
+          done
+          [[ -d $HOME/Library/Logs/gym ]] && paths+=("$HOME/Library/Logs/gym")
+          (( ${#paths[@]} )) || exit 0
+          scheme=$(tr '[:upper:] ' '[:lower:]-' <<< "$DELIVERY_SCHEME")
+          ruby ci/storage.rb store "build-$scheme-$DELIVERY_VERSION-$DELIVERY_BUILD-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "$DELIVERY_SCHEME $DELIVERY_VERSION ($DELIVERY_BUILD) $DELIVERY_SHA" "${paths[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: testflight-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/public
+          if-no-files-found: ignore
+          retention-days: 30
+      # The lane reports its own failures.
+      - name: Report other failures to Slack
+        if: ${{ (failure() || cancelled()) && steps.lane.outcome != 'failure' }}
+        env:
+          SLACK_URL: ${{ secrets.SLACK_URL }}
+        run: ruby ci/notify_failure.rb "$DELIVERY_SCHEME" "$DELIVERY_VERSION" "$DELIVERY_BUILD" "$DELIVERY_SHA"
+      - name: Clean up
+        if: always()
+        run: ci/cleanup.sh

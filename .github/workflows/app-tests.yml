@@ -1,0 +1,79 @@
+name: App tests
+
+# Builds the full app, which needs the git-crypt key. Never add pull_request
+# triggers here: the code must be reviewed before it runs. See docs/ci.md.
+on:
+  push:
+    branches: [dev, master]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full SHA of a reviewed commit from any branch of this repository
+        required: true
+      only_testing:
+        description: Tests to run, for example StepicTests StepicUITests/SceneRoutingTests
+        default: StepicTests
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-tests-${{ inputs.sha || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  LC_ALL: en_US.UTF-8
+
+jobs:
+  app-tests:
+    name: App tests
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: trusted-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the trusted commit
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+        run: ci/trusted_sha.sh "$SHA" any
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - name: Install gems
+        run: BUNDLE_FROZEN=true bundle install --jobs 4
+      - name: Unlock encrypted files
+        env:
+          GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
+        run: ci/unlock.sh
+      - name: Install pods
+        run: ci/install_pods.sh
+      - name: Test
+        env:
+          ONLY_TESTING: ${{ inputs.only_testing || 'StepicTests' }}
+        run: bundle exec ci/run_tests.sh
+      - name: Store xcresult and the full log privately
+        if: ${{ !cancelled() }}
+        env:
+          BUILD_STORAGE_REPOSITORY: ${{ secrets.BUILD_STORAGE_REPOSITORY }}
+          BUILD_STORAGE_TOKEN: ${{ secrets.BUILD_STORAGE_TOKEN }}
+        run: |
+          [[ -d $RUNNER_TEMP/private ]] || exit 0
+          ruby ci/storage.rb store "tests-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "App tests $(git rev-parse HEAD)" \
+            "$RUNNER_TEMP/private/tests.xcresult" "$RUNNER_TEMP/private/xcodebuild.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: app-tests-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/public
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Clean up
+        if: always()
+        run: ci/cleanup.sh

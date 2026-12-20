@@ -1,0 +1,145 @@
+# CI
+
+GitHub Actions workflows from [`.github/workflows/`](../.github/workflows/) and
+their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners with
+Xcode 26.6. Standard runners are free for public repositories.
+
+| Workflow | Starts | Secrets | What it does |
+| --- | --- | --- | --- |
+| Checks | Every PR, also from forks. Push to `dev` and `master` | None | SwiftLint on changed files, workflow and script checks, Fastlane and CI script tests, `StepikModel` tests |
+| App tests | Push to `dev` and `master`, or manually | `trusted-ci` environment | Builds the whole app and runs its tests |
+| TestFlight | Manually | `testflight` environment | Delivers a commit to the internal TestFlight group and reports to Slack |
+| Build storage cleanup | Weekly, or manually | `trusted-ci` environment | Deletes expired builds and test results |
+
+GitHub shows the manual start and runs the schedule only for workflows that are
+already in the default branch, `master`.
+
+## Which code gets secrets
+
+Full builds need the git-crypt key, so PR code never runs them. Do not add
+secrets or environments to Checks, and never use `pull_request_target`. A test
+in `ci/test/` verifies both.
+
+- App tests accept any commit from a branch of this repository. Before a manual
+  start, review the commit and copy its full SHA.
+- TestFlight accepts only commits from `dev` and `master`.
+- Commits of forks are refused in both cases.
+
+## Tests
+
+SwiftLint fails only on new violations: a changed file must not have more
+violations of any rule than before.
+
+App tests run `StepicTests` on the newest iPhone simulator. New tests in this
+target need no CI changes. To run others, set `only_testing`, for example
+`StepicTests StepicUITests/SceneRoutingTests`. To run them on every push, change
+the default in the `Test` step of `app-tests.yml`.
+
+## Delivery to TestFlight
+
+1. Set a new build number, describe what to test in `fastlane/release-notes.txt`
+   and merge to `dev` or `master`.
+2. Open Actions, TestFlight, Run workflow. Choose the `dev` or `master` branch, enter the full
+   SHA, the scheme, and the version and build number of this commit.
+3. The first job checks the commit, notes, version and build number without secrets.
+   The second one runs `staging` or `candidate`. Before building, the lane checks that
+   App Store Connect does not have this build yet.
+
+Deliveries run one at a time. GitHub keeps only the latest waiting run and
+cancels the earlier waiting ones.
+
+If the lane fails before the upload, run the workflow again. After the upload a
+new run stops, because the build number is taken. In this case run
+[`distribute_beta`](fastlane.md#beta) on a Mac or increment the build number.
+
+Signing uses a temporary keychain with a random password. The last step deletes
+it with the profiles and keys, also after a failure.
+
+## Results
+
+| Result | Where | Kept for |
+| --- | --- | --- |
+| Cleaned logs, `StepikModel` xcresult | Artifacts of the run, **public** | 30 days |
+| App tests xcresult and full log | Private storage, release `tests-<run>-<attempt>` | 30 days |
+| IPA, xcarchive, dSYM, `manifest.json`, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
+
+The private storage is a separate private repository. The scripts refuse to use
+a public one. Expired releases are deleted by the weekly cleanup.
+
+Keep the build that goes to the App Store: clear "Set as a pre-release" in its
+release, and the cleanup will never delete it.
+
+To use a stored build on a Mac, for example to continue with `release`, check out
+its commit and unpack the archive into `artifacts/<scheme>-app-store/`:
+
+```sh
+gh release download <tag> --repo <storage-repository> --pattern '*.tar.gz' --dir artifacts/download
+tar -xzf artifacts/download/<version>-<build>.tar.gz -C artifacts/stepic-production-app-store
+```
+
+`ci/sanitize.rb` removes secrets, emails and values of encrypted files from the
+public logs. If you add a secret to a workflow, add its name there.
+
+## Setup
+
+Needs admin access to the repository. Run the commands from a Mac with `gh`.
+
+1. Create the private storage repository with a first commit, for example
+   `gh repo create <storage-repository> --private --add-readme`.
+2. Create a fine-grained token with access only to it and the permission
+   Contents: read and write. Note its expiry date.
+3. Add a read-only deploy key to the match repository.
+4. Create both environments and allow only `dev` and `master` to use them:
+
+   ```sh
+   for name in trusted-ci testflight; do
+     gh api -X PUT "repos/StepicOrg/stepik-ios/environments/$name" \
+       -F 'deployment_branch_policy[protected_branches]=false' \
+       -F 'deployment_branch_policy[custom_branch_policies]=true'
+     for branch in dev master; do
+       gh api -X POST "repos/StepicOrg/stepik-ios/environments/$name/deployment-branch-policies" -f name="$branch"
+     done
+   done
+   ```
+
+5. Add the secrets to the environments, never to the repository. `gh` asks for the
+   value: `gh secret set <NAME> --env <environment>`. For files use
+   `gh secret set <NAME> --env <environment> < <file>`.
+
+   | Secret | Environments | Value |
+   | --- | --- | --- |
+   | `GIT_CRYPT_KEY` | both | `git-crypt export-key /dev/stdout \| base64` |
+   | `BUILD_STORAGE_REPOSITORY` | both | `owner/name` of the private storage |
+   | `BUILD_STORAGE_TOKEN` | both | Token from step 2 |
+   | `MATCH_GIT_URL` | `testflight` | `git@github.com:owner/name.git`, without SSH host aliases |
+   | `MATCH_GIT_PRIVATE_KEY` | `testflight` | Private deploy key from step 3 |
+   | `MATCH_PASSWORD` | `testflight` | Match password |
+   | `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` | `testflight` | App Store Connect API key |
+   | `APPSTORE_KEY` | `testflight` | Contents of the `.p8` file |
+   | `TESTFLIGHT_GROUP` | `testflight` | Exact name of the internal group |
+   | `SLACK_URL` | `testflight` | [Incoming webhook](fastlane.md#slack-messages) |
+
+6. After Checks have run once, require them in `dev` and `master`:
+
+   ```sh
+   for branch in dev master; do
+     gh api -X PATCH "repos/StepicOrg/stepik-ios/branches/$branch/protection/required_status_checks" \
+       -F strict=true -f 'contexts[]=Lint' -f 'contexts[]=Configuration' -f 'contexts[]=StepikModel tests'
+   done
+   ```
+
+This works for one engineer: PRs need passed checks but no approval from another
+person, and the environments have no required reviewers. With a second engineer,
+add a required reviewer to `testflight` and an approval to the branch protection.
+
+## Changing the Xcode version
+
+Change `DEVELOPER_DIR` and `runs-on` in all workflows together. The version must
+be in the [runner image](https://github.com/actions/runner-images) and support the
+deployment target of the project.
+
+## Running the script tests
+
+```sh
+for file in ci/test/*_test.rb; do bundle exec ruby "$file"; done
+```
