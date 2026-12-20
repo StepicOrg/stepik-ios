@@ -39,6 +39,9 @@ class SlackLanesTest < Minitest::Test
     @raised = {}
     @external_state = "WAITING_FOR_BETA_REVIEW"
     @known_builds = true
+    @occupied = false
+    @overrides = {}
+    @built = false
   end
 
   def teardown
@@ -68,6 +71,26 @@ class SlackLanesTest < Minitest::Test
 
     assert_equal [:testflight], @uploads
     assert_equal 2, @messages.size
+  end
+
+  def test_refused_deliveries_stop_before_the_build
+    assert_refused(/Only Stepic Release and Stepic Production/, "beta", scheme: "Stepic Develop")
+
+    ENVIRONMENT.keys.grep(/APPSTORE|TESTFLIGHT_GROUP/).each do |name|
+      @overrides = { name => "" }
+      assert_refused(/Missing environment variables: #{name}/, "staging")
+    end
+    @overrides = { "APPSTORE_KEY_FILEPATH" => "missing.p8" }
+    assert_refused(/APPSTORE_KEY_FILEPATH points to a missing file/, "staging")
+
+    @overrides = {}
+    @notes_path = File.join(@directory, "notes.txt")
+    File.write(@notes_path, " \n")
+    assert_refused(/has no text/, "staging")
+
+    @notes_path = nil
+    @occupied = true
+    %w[staging candidate release].each { |lane| assert_refused(/is already in App Store Connect/, lane) }
   end
 
   def test_webhook_failure_does_not_change_the_result
@@ -166,6 +189,13 @@ class SlackLanesTest < Minitest::Test
 
   private
 
+  def assert_refused(message, lane, options = {})
+    error = assert_raises(FastlaneCore::Interface::FastlaneError) { run_lane(lane, options) }
+    assert_match(message, error.message)
+    refute @built, "#{lane} started the build"
+    assert_empty @uploads
+  end
+
   def uploaded_options
     { version: plan.version, build: plan.build_number }
   end
@@ -183,6 +213,12 @@ class SlackLanesTest < Minitest::Test
     raise @raised[name] if @raised[name]
   end
 
+  def start_build
+    @built = true
+    fail_at(:build)
+    true
+  end
+
   def upload(name)
     fail_at(name)
     @uploads << name
@@ -197,7 +233,7 @@ class SlackLanesTest < Minitest::Test
     end
     BuildSupport::Manifest.new(@directory).tap do |result|
       test = self
-      result.define_singleton_method(:reusable?) { |*| test.send(:fail_at, :build) || true }
+      result.define_singleton_method(:reusable?) { |*| test.send(:start_build) }
       result.define_singleton_method(:file) { |_| File.join(directory, "app.ipa") }
     end
   end
@@ -230,16 +266,18 @@ class SlackLanesTest < Minitest::Test
         fastfile = Fastlane::FastFile.new("fastlane/Fastfile")
         current = manifest
         # distribute_beta and external require an uploaded build
-        listed = options.key?(:build) && @known_builds ? [Struct.new(:processing_state).new("VALID")] : []
+        listed = @occupied || (options.key?(:build) && @known_builds) ? [Struct.new(:processing_state).new("VALID")] : []
         groups = [Group.new("Internal", true, true, []), Group.new("External", false, false, [])]
         app = Struct.new(:id, :get_beta_groups).new("1", groups)
         body = { "data" => { "attributes" => { "buildAudienceType" => "APP_STORE_ELIGIBLE" } } }
         actions = Fastlane::Actions
+        read_notes = BuildSupport.method(:read_release_notes)
 
         replacing_all(
           [BuildSupport::Manifest, :new, ->(*) { current }],
           [BuildSupport::Manifest, :uploaded, ->(*) { current }],
           [BuildSupport, :validate_ipa!, ->(*) {}],
+          [BuildSupport, :read_release_notes, ->(path) { read_notes.call(@notes_path || path) }],
           [SlackNotifier, :new, ->(**arguments) { notifier(**arguments) }],
           [Spaceship::ConnectAPI::App, :find, ->(*) { app }],
           [Spaceship::ConnectAPI::Build, :all, ->(**) { listed }],
@@ -273,7 +311,7 @@ class SlackLanesTest < Minitest::Test
 
   def with_environment
     previous = ENVIRONMENT.keys.to_h { |key| [key, ENV[key]] }
-    ENVIRONMENT.each { |key, value| ENV[key] = value }
+    ENVIRONMENT.merge(@overrides).each { |key, value| ENV[key] = value }
     yield
   ensure
     previous.each { |key, value| ENV[key] = value }
