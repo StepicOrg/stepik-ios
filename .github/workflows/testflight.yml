@@ -74,6 +74,14 @@ jobs:
           persist-credentials: false
       - name: Check out the released commit
         run: ci/trusted_sha.sh "$DELIVERY_SHA" released
+      - name: Check the Slack webhook
+        env:
+          SLACK_URL: ${{ secrets.SLACK_URL }}
+        run: |
+          if [[ -z ${SLACK_URL//[[:space:]]/} ]]; then
+            echo "::error::The SLACK_URL secret is not set in this environment, see docs/ci.md"
+            exit 1
+          fi
       # No caches here: the delivered build must not depend on other runs.
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
       - name: Install gems
@@ -111,17 +119,8 @@ jobs:
         env:
           BUILD_STORAGE_REPOSITORY: ${{ secrets.BUILD_STORAGE_REPOSITORY }}
           BUILD_STORAGE_TOKEN: ${{ secrets.BUILD_STORAGE_TOKEN }}
-        run: |
-          paths=()
-          for manifest in artifacts/*/*/manifest.json; do
-            [[ -f $manifest ]] || continue
-            paths+=("$(dirname "$manifest")/$(jq -er .files.dsym "$manifest")")
-          done
-          [[ -d $HOME/Library/Logs/gym ]] && paths+=("$HOME/Library/Logs/gym")
-          (( ${#paths[@]} )) || exit 0
-          scheme=$(tr '[:upper:] ' '[:lower:]-' <<< "$DELIVERY_SCHEME")
-          ruby ci/storage.rb store "build-$scheme-$DELIVERY_VERSION-$DELIVERY_BUILD-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
-            "$DELIVERY_SCHEME $DELIVERY_VERSION ($DELIVERY_BUILD) $DELIVERY_SHA" "${paths[@]}"
+          LANE_OUTCOME: ${{ steps.lane.outcome }}
+        run: ruby ci/store_build.rb "$LANE_OUTCOME" "$DELIVERY_SCHEME" "$DELIVERY_VERSION" "$DELIVERY_BUILD" "$DELIVERY_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -51,6 +51,8 @@ Deliveries run one at a time. A run that waits for approval also holds the queue
 so reject it if it is not needed. GitHub keeps only the latest waiting run and
 cancels the earlier waiting ones.
 
+The delivery does not start without `SLACK_URL`, because its result must reach Slack.
+
 If the lane fails before the upload, run the workflow again. After the upload a
 new run stops, because the build number is taken. In this case run
 [`distribute_beta`](fastlane.md#beta) on a Mac or increment the build number.
@@ -81,7 +83,8 @@ Store Connect with `fastlane/metadata/Stepic/`.
 
 The archive and IPA are not kept: the build itself is in App Store Connect. The
 dSYM is kept in case the upload to Crashlytics fails. Another build of the same
-commit usually can not replace it.
+commit usually can not replace it. If the lane succeeds but the dSYM is missing, the
+run fails although the build is already in TestFlight.
 
 The private storage is a separate private repository. The scripts refuse to use
 a public one. Expired releases are deleted by the weekly cleanup.
