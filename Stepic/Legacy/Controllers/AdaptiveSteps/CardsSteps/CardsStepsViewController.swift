@@ -143,7 +143,10 @@ class CardsStepsViewController: UIViewController, CardsStepsView, ControllerWith
 
         self.state = .congratulation
 
-        Alerts.congratulation.present(alert: controller, inController: ControllerHelper.getTopViewController() ?? self)
+        Alerts.congratulation.present(
+            alert: controller,
+            inController: ControllerHelper.getTopViewController(from: self) ?? self
+        )
     }
 }
 

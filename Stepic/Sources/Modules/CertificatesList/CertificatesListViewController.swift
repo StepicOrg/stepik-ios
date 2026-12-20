@@ -93,8 +93,8 @@ final class CertificatesListViewController: UIViewController, ControllerWithStep
                 self.registerPlaceholder(
                     placeholder: StepikPlaceholder(
                         .emptyCertificatesMe,
-                        action: {
-                            TabBarRouter(tab: .catalog()).route()
+                        action: { [weak self] in
+                            TabBarRouter(tab: .catalog(), sceneSource: self).route()
                         }
                     ),
                     for: .empty

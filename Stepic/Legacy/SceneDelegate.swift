@@ -2,11 +2,10 @@ import UIKit
 
 /// App-wide reactions to the events of the only window scene (`UIApplicationSupportsMultipleScenes` is `false`).
 ///
-/// With a scene manifest UIKit no longer calls the app delegate's URL, user activity and quick action methods
-/// and no longer sets its `window`, so `SceneDelegate` bridges them to the existing `AppDelegate` handlers.
+/// With a scene manifest UIKit no longer calls the app delegate's URL, user activity and quick action methods,
+/// so `SceneDelegate` bridges them to the existing `AppDelegate` handlers.
+/// The app delegate has no window: routers use the scene's window through `SceneWindowProvider`.
 protocol SceneLifecycleHandling: AnyObject {
-    var window: UIWindow? { get set }
-
     /// - Parameter notificationUserInfo: The payload of the notification whose tap connected the scene.
     func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?)
     func handleSceneWillEnterForeground()
@@ -43,8 +42,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
-        // Routers and third-party code still read `UIApplication.shared.delegate.window`.
-        self.lifecycleHandler?.window = self.window
         self.lifecycleHandler?.handleSceneDidConnect(
             notificationUserInfo: connectionOptions.notificationResponse?.notification.request.content.userInfo
         )
@@ -56,12 +53,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         if let shortcutItem = connectionOptions.shortcutItem {
             self.performShortcutItem(shortcutItem, completionHandler: { _ in })
-        }
-    }
-
-    func sceneDidDisconnect(_ scene: UIScene) {
-        if self.lifecycleHandler?.window === self.window {
-            self.lifecycleHandler?.window = nil
         }
     }
 

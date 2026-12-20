@@ -20,8 +20,6 @@ import VK_ios_sdk
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
-    var window: UIWindow?
-
     private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate(
         responseHandler: self.notificationsService
     )
@@ -42,6 +40,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     private lazy var widgetService = WidgetService()
 
     private var applicationDidBecomeActiveAfterLaunch = true
+    private let notificationsBadgeCountRefresher = NotificationsBadgeCountRefresher.default
     private var sceneWillEnterForegroundAfterLaunch = true
 
     // MARK: - Initializing the App
@@ -115,7 +114,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.userNotificationsCenterDelegate.attachNotificationDelegate()
         self.notificationPermissionStatusSettingsObserver.observe()
 
-        self.checkNotificationsCount()
+        self.notificationsBadgeCountRefresher.refresh()
 
         NotificationCenter.default.addObserver(
             self,
@@ -160,7 +159,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     func handleSceneDidBecomeActive() {
         self.analytics.send(.applicationDidBecomeActive)
 
-        NotificationsBadgesManager.shared.set(number: UIApplication.shared.applicationIconBadgeNumber)
+        // `didFinishLaunchingWithOptions` has already requested the count for the first activation.
+        if !self.applicationDidBecomeActiveAfterLaunch {
+            self.notificationsBadgeCountRefresher.refresh()
+        }
 
         self.notificationsService.removeRetentionLocalNotifications()
         self.coursePurchaseReminder.updateAllPurchaseNotifications()
@@ -364,19 +366,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     }
 
     // MARK: - Private API -
-
-    private func checkNotificationsCount() {
-        guard AuthInfo.shared.isAuthorized else {
-            return NotificationsBadgesManager.shared.set(number: 0)
-        }
-
-        ApiDataDownloader.notificationsStatusAPI.retrieve().done { result in
-            NotificationsBadgesManager.shared.set(number: result.totalCount)
-        }.catch { _ in
-            print("notifications: unable to fetch badges count on launch")
-            NotificationsBadgesManager.shared.set(number: 0)
-        }
-    }
 
     @objc
     private func didBadgeUpdate(_ notification: Foundation.Notification) {

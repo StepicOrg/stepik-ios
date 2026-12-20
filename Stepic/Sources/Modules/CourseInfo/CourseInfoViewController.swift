@@ -654,8 +654,8 @@ extension CourseInfoViewController: CourseInfoViewControllerProtocol {
 
     func displayLessonModuleCatalogAction(viewModel: CourseInfo.LessonModuleCatalogPresentation.ViewModel) {
         if self.popLessonViewController() != nil {
-            DispatchQueue.main.async {
-                TabBarRouter(tab: .catalog(searchCourses: false)).route()
+            DispatchQueue.main.async { [weak self] in
+                TabBarRouter(tab: .catalog(searchCourses: false), sceneSource: self).route()
             }
         }
     }

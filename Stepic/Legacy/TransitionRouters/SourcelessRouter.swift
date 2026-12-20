@@ -8,9 +8,17 @@
 
 import UIKit
 
+/// Routes without a presenting screen. The window comes from the scene of `sceneSource`
+/// (the screen that starts the route), or from the active scene when there is none.
 class SourcelessRouter {
+    private weak var sceneSource: UIViewController?
+
     var window: UIWindow? {
-        (UIApplication.shared.delegate as? AppDelegate)?.window
+        SceneWindowProvider.mainWindow(for: self.sceneSource)
+    }
+
+    init(sceneSource: UIViewController? = nil) {
+        self.sceneSource = sceneSource
     }
 
     var currentTabBarController: UITabBarController? {

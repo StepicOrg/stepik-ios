@@ -8,7 +8,12 @@ final class AppleIDSocialSDKProvider: NSObject, SocialSDKProvider {
 
     let name = "apple"
 
+    /// The screen that starts the sign-in. The system sheet is shown in its scene.
+    weak var presentationSource: UIViewController?
+
     private var completionHandler: CompletionHandler?
+    /// Kept for `presentationAnchor(for:)`, which must return a window, until the request completes.
+    private var presentationAnchorWindow: UIWindow?
 
     func getAccessInfo() -> Promise<SocialSDKCredential> {
         Promise { seal in
@@ -24,6 +29,12 @@ final class AppleIDSocialSDKProvider: NSObject, SocialSDKProvider {
     }
 
     private func signInWithApple(completionHandler: @escaping CompletionHandler) {
+        guard let presentationAnchorWindow = SceneWindowProvider.window(for: self.presentationSource) else {
+            print("AppleIDSocialSDKProvider :: No window to present Sign in with Apple")
+            return completionHandler(.failure(.connectionError))
+        }
+
+        self.presentationAnchorWindow = presentationAnchorWindow
         self.completionHandler = completionHandler
 
         let appleIDProvider = ASAuthorizationAppleIDProvider()
@@ -34,6 +45,11 @@ final class AppleIDSocialSDKProvider: NSObject, SocialSDKProvider {
         authorizationController.delegate = self
         authorizationController.presentationContextProvider = self
         authorizationController.performRequests()
+    }
+
+    private func complete(with result: Swift.Result<SocialSDKCredential, SocialSDKError>) {
+        self.presentationAnchorWindow = nil
+        self.completionHandler?(result)
     }
 }
 
@@ -75,7 +91,7 @@ extension AppleIDSocialSDKProvider: ASAuthorizationControllerDelegate {
             lastName: appleIDCredential.fullName?.familyName
         )
 
-        self.completionHandler?(.success(credential))
+        self.complete(with: .success(credential))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
@@ -100,13 +116,14 @@ extension AppleIDSocialSDKProvider: ASAuthorizationControllerDelegate {
             }
         }()
 
-        self.completionHandler?(.failure(socialSDKError))
+        self.complete(with: .failure(socialSDKError))
     }
 }
 
 @available(iOS 13.0, *)
 extension AppleIDSocialSDKProvider: ASAuthorizationControllerPresentationContextProviding {
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        SourcelessRouter().window.require()
+        // `signInWithApple` performs requests only after it has found a window, kept until completion.
+        self.presentationAnchorWindow.require()
     }
 }
