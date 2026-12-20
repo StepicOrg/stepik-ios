@@ -83,8 +83,8 @@ Store Connect with `fastlane/metadata/Stepic/`.
 
 The archive and IPA are not kept: the build itself is in App Store Connect. The
 dSYM is kept in case the upload to Crashlytics fails. Another build of the same
-commit usually can not replace it. If the lane succeeds but the dSYM is missing, the
-run fails although the build is already in TestFlight.
+commit usually can not replace it. If the lane succeeds but the dSYM or the
+Xcode log is missing, the run fails although the build is already in TestFlight.
 
 The private storage is a separate private repository. The scripts refuse to use
 a public one. Expired releases are deleted by the weekly cleanup.

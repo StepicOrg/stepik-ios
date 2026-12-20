@@ -54,11 +54,24 @@ class StoreBuildTest < Minitest::Test
     assert_equal %w[gym.tar.gz gym.tar.gz], uploaded
   end
 
+  def test_delivered_build_needs_its_log
+    add_build
+    refute store("success")
+
+    add_log(nil)
+    refute store("success")
+
+    add_log("")
+    refute store("success")
+    assert_equal ["App.app.dSYM.zip.tar.gz"] * 3, uploaded
+  end
+
   def test_other_and_damaged_manifests_are_not_accepted
+    add_log
     add_build(directory: "other", build: "2")
     File.write(File.join(File.dirname(add_build(directory: "damaged")), "manifest.json"), "{")
     refute store("success")
-    assert_empty uploaded
+    assert_equal %w[gym.tar.gz], uploaded
   end
 
   def test_failed_lane_stores_what_exists
@@ -86,8 +99,11 @@ class StoreBuildTest < Minitest::Test
 
   private
 
-  def add_log
-    FileUtils.mkdir_p(File.join(@dir, "Library/Logs/gym"))
+  # Without a text creates only the directory.
+  def add_log(text = "log")
+    directory = File.join(@dir, "Library/Logs/gym")
+    FileUtils.mkdir_p(directory)
+    File.write(File.join(directory, "Stepic.log"), text) if text
   end
 
   def add_build(directory: "build", build: BUILD.last)
