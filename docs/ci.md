@@ -42,10 +42,13 @@ the default in the `Test` step of `app-tests.yml`.
 2. Open Actions, TestFlight, Run workflow. Choose the `dev` or `master` branch, enter the full
    SHA, the scheme, and the version and build number of this commit.
 3. The first job checks the commit, notes, version and build number without secrets.
-   The second one runs `staging` or `candidate`. Before building, the lane checks that
-   App Store Connect does not have this build yet.
+4. Check the commit and approve the second job: Review deployments, `testflight`,
+   Approve and deploy. It gets the secrets only after that and runs `staging` or
+   `candidate`. Before building, the lane checks that App Store Connect does not have
+   this build yet.
 
-Deliveries run one at a time. GitHub keeps only the latest waiting run and
+Deliveries run one at a time. A run that waits for approval also holds the queue,
+so reject it if it is not needed. GitHub keeps only the latest waiting run and
 cancels the earlier waiting ones.
 
 If the lane fails before the upload, run the workflow again. After the upload a
@@ -107,18 +110,30 @@ Needs admin access to the repository. Run the commands from a Mac with `gh`.
 2. Create a fine-grained token with access only to it and the permission
    Contents: read and write. Note its expiry date.
 3. Add a read-only deploy key to the match repository.
-4. Create both environments and allow only `dev` and `master` to use them:
+4. Create both environments and allow only `dev` and `master` to use them.
+   `testflight` also needs an approval before each delivery, here from the person who
+   runs the commands:
 
    ```sh
+   reviewer=$(gh api user --jq .id)
    for name in trusted-ci testflight; do
-     gh api -X PUT "repos/StepicOrg/stepik-ios/environments/$name" \
-       -F 'deployment_branch_policy[protected_branches]=false' \
-       -F 'deployment_branch_policy[custom_branch_policies]=true'
+     reviewers='[]'
+     if [ "$name" = testflight ]; then reviewers='[{"type": "User", "id": '$reviewer'}]'; fi
+     gh api -X PUT "repos/StepicOrg/stepik-ios/environments/$name" --input - <<JSON
+   {
+     "reviewers": $reviewers,
+     "prevent_self_review": false,
+     "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}
+   }
+   JSON
      for branch in dev master; do
        gh api -X POST "repos/StepicOrg/stepik-ios/environments/$name/deployment-branch-policies" -f name="$branch"
      done
    done
    ```
+
+   The first request replaces all rules of an existing environment, so always send
+   the reviewers too.
 
 5. Add the secrets to the environments, never to the repository. `gh` asks for the
    value: `gh secret set <NAME> --env <environment>`. For files use
@@ -137,7 +152,8 @@ Needs admin access to the repository. Run the commands from a Mac with `gh`.
    | `TESTFLIGHT_GROUP` | `testflight` | Exact name of the internal group |
    | `SLACK_URL` | `testflight` | [Incoming webhook](fastlane.md#slack-messages) |
 
-6. After Checks have run once, require them in `dev` and `master`:
+6. Require Checks in `dev` and `master`, in each branch only after the workflows are
+   merged into it. PRs from branches without the workflows can not be merged after that:
 
    ```sh
    for branch in dev master; do
@@ -147,8 +163,10 @@ Needs admin access to the repository. Run the commands from a Mac with `gh`.
    ```
 
 This works for one engineer: PRs need passed checks but no approval from another
-person, and the environments have no required reviewers. With a second engineer,
-add a required reviewer to `testflight` and an approval to the branch protection.
+person, and the reviewer of `testflight` can approve their own deliveries.
+`trusted-ci` has no reviewers, so App tests start without waiting. With a second
+engineer, add them to the reviewers of `testflight`, forbid self-review there and
+require an approval in the branch protection.
 
 ## Changing the Xcode version
 
