@@ -1,0 +1,28 @@
+name: Build storage cleanup
+
+# Deletes expired builds and test results from the private storage repository.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-storage-cleanup
+
+jobs:
+  prune:
+    name: Delete expired releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: trusted-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ruby ci/storage.rb prune
+        env:
+          BUILD_STORAGE_REPOSITORY: ${{ secrets.BUILD_STORAGE_REPOSITORY }}
+          BUILD_STORAGE_TOKEN: ${{ secrets.BUILD_STORAGE_TOKEN }}

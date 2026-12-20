@@ -293,6 +293,9 @@ platform :ios do
           archive_path: archive_path,
           include_symbols: true,
           skip_profile_detection: true,
+          # CI logs are public and xcodebuild may quote encrypted sources.
+          # The full log stays in ~/Library/Logs/gym.
+          suppress_xcode_output: FastlaneCore::Helper.ci?,
           export_method: export_method,
           export_options: {
             # use only provisioning profiles from match
