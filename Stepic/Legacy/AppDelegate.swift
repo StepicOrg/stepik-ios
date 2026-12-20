@@ -19,11 +19,11 @@ import UIKit
 import VK_ios_sdk
 
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     var window: UIWindow?
 
     private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate()
-    private lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService()
+    lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService()
     private lazy var notificationsService = NotificationsService()
     private lazy var notificationPermissionStatusSettingsObserver = NotificationPermissionStatusSettingsObserver()
     private lazy var branchService = BranchService()
@@ -40,6 +40,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private lazy var widgetService = WidgetService()
 
     private var applicationDidBecomeActiveAfterLaunch = true
+    private var sceneWillEnterForegroundAfterLaunch = true
 
     // MARK: - Initializing the App
 
@@ -124,8 +125,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         self.branchService.setup(launchOptions: launchOptions)
 
-        ApplicationThemeService().registerDefaultTheme()
-
         IAPService.shared.startObservingPayments()
 
         // If app launched using a quick action, perform the requested quick action and return a value of false
@@ -139,14 +138,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     // MARK: - Responding to App Life-Cycle Events
 
-    func applicationWillEnterForeground(_ application: UIApplication) {
+    func handleSceneDidConnect() {
+        // The theme is applied to the scene's windows, which do not exist in `didFinishLaunchingWithOptions`.
+        ApplicationThemeService().registerDefaultTheme()
+    }
+
+    func handleSceneWillEnterForeground() {
+        // Unlike `applicationWillEnterForeground`, the scene event is also sent on launch,
+        // where `didFinishLaunchingWithOptions` has already renewed the token.
+        if self.sceneWillEnterForegroundAfterLaunch {
+            self.sceneWillEnterForegroundAfterLaunch = false
+            return
+        }
+
         self.notificationsRegistrationService.renewDeviceToken()
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) {
+    func handleSceneDidBecomeActive() {
         self.analytics.send(.applicationDidBecomeActive)
 
-        NotificationsBadgesManager.shared.set(number: application.applicationIconBadgeNumber)
+        NotificationsBadgesManager.shared.set(number: UIApplication.shared.applicationIconBadgeNumber)
 
         self.notificationsService.removeRetentionLocalNotifications()
         self.coursePurchaseReminder.updateAllPurchaseNotifications()
@@ -171,7 +182,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         self.applicationDidBecomeActiveAfterLaunch = false
     }
 
-    func applicationWillResignActive(_ application: UIApplication) {
+    func handleSceneWillResignActive() {
         self.notificationsService.scheduleRetentionLocalNotifications()
         self.userCoursesObserver.stopObserving()
         self.visitedCoursesCleaner.removeObservers()
