@@ -37,14 +37,30 @@ extension UserNotificationsCenterDelegate: UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let request = response.notification.request
-        self.handleResponse(
+        self.receiveResponse(
             actionIdentifier: response.actionIdentifier,
             isRemote: request.trigger is UNPushNotificationTrigger,
-            userInfo: request.content.userInfo
+            userInfo: request.content.userInfo,
+            completionHandler: completionHandler
         )
-        completionHandler()
     }
 
+    /// The delegate is not guaranteed to be called on the main queue, while the handler reads the application
+    /// state, routes in the UI and uses the main queue Core Data context. The completion handler is called
+    /// after the handling.
+    func receiveResponse(
+        actionIdentifier: String,
+        isRemote: Bool,
+        userInfo: NotificationsService.NotificationUserInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        Task { @MainActor in
+            self.handleResponse(actionIdentifier: actionIdentifier, isRemote: isRemote, userInfo: userInfo)
+            completionHandler()
+        }
+    }
+
+    @MainActor
     func handleResponse(actionIdentifier: String, isRemote: Bool, userInfo: NotificationsService.NotificationUserInfo) {
         guard actionIdentifier == UNNotificationDefaultActionIdentifier else {
             return

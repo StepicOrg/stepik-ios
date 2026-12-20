@@ -40,6 +40,29 @@ final class NotificationLaunchTests: XCTestCase {
         expect(handler.localNotificationsCount) == 0
     }
 
+    func testHandlesResponseReceivedOffMainQueueOnMainThreadBeforeCompletion() async {
+        let handler = NotificationResponseHandlerSpy()
+        let delegate = UserNotificationsCenterDelegate(responseHandler: handler)
+        let completed = self.expectation(description: "completion handler")
+        let objects = UnsafeTransfer(value: (delegate: delegate, handler: handler))
+
+        DispatchQueue.global().async {
+            objects.value.delegate.receiveResponse(
+                actionIdentifier: UNNotificationDefaultActionIdentifier,
+                isRemote: true,
+                userInfo: ["type": "achievement-progresses"],
+                completionHandler: {
+                    objects.value.handler.recordCompletion()
+                    completed.fulfill()
+                }
+            )
+        }
+        await self.fulfillment(of: [completed], timeout: 5)
+
+        expect(handler.calls) == ["remote", "completion"]
+        expect(handler.callsOnMainThread) == [true, true]
+    }
+
     func testReportsLaunchFromNotificationOnce() {
         let analytics = AnalyticsSpy()
         let service = NotificationsService(analytics: analytics)
@@ -56,14 +79,33 @@ final class NotificationLaunchTests: XCTestCase {
 private final class NotificationResponseHandlerSpy: NotificationResponseHandling {
     private(set) var remoteNotificationTypes: [String?] = []
     private(set) var localNotificationsCount = 0
+    private(set) var calls: [String] = []
+    private(set) var callsOnMainThread: [Bool] = []
 
     func handleRemoteNotification(with userInfo: NotificationsService.NotificationUserInfo) {
+        self.record("remote")
         self.remoteNotificationTypes.append(userInfo["type"] as? String)
     }
 
     func handleLocalNotification(with userInfo: NotificationsService.NotificationUserInfo?) {
+        self.record("local")
         self.localNotificationsCount += 1
     }
+
+    func recordCompletion() {
+        self.record("completion")
+    }
+
+    private func record(_ call: String) {
+        self.calls.append(call)
+        self.callsOnMainThread.append(Thread.isMainThread)
+    }
+}
+
+/// Hands objects to the background queue that imitates the notification center's delegate queue.
+/// Safe because the test reads them again only after the completion handler has run.
+private struct UnsafeTransfer<Value>: @unchecked Sendable {
+    let value: Value
 }
 
 private final class AnalyticsSpy: Analytics {
