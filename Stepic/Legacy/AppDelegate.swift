@@ -114,7 +114,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.userNotificationsCenterDelegate.attachNotificationDelegate()
         self.notificationPermissionStatusSettingsObserver.observe()
 
-        self.notificationsBadgeCountRefresher.refresh(onFailure: .reset)
+        self.notificationsBadgeCountRefresher.refresh()
 
         NotificationCenter.default.addObserver(
             self,
@@ -161,7 +161,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
         // `didFinishLaunchingWithOptions` has already requested the count for the first activation.
         if !self.applicationDidBecomeActiveAfterLaunch {
-            self.notificationsBadgeCountRefresher.refresh(onFailure: .keepLastCount)
+            self.notificationsBadgeCountRefresher.refresh()
         }
 
         self.notificationsService.removeRetentionLocalNotifications()

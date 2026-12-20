@@ -8,20 +8,28 @@ final class NotificationsBadgeCountRefresherTests: XCTestCase {
         case notConnected
     }
 
-    func testReactivationOfflineKeepsLastCount() {
-        let setCounts = self.refresh(onFailure: .keepLastCount, fetchResult: .init(error: OfflineError.notConnected))
+    func testFailedRefreshKeepsLastCount() {
+        var setCounts = [Int]()
+        let refresher = NotificationsBadgeCountRefresher(
+            isAuthorized: { true },
+            fetchTotalCount: { Promise(error: OfflineError.notConnected) },
+            setCount: { setCounts.append($0) }
+        )
+
+        self.wait(for: refresher.refresh())
 
         expect(setCounts).to(beEmpty())
     }
 
-    func testLaunchOfflineResetsCount() {
-        let setCounts = self.refresh(onFailure: .reset, fetchResult: .init(error: OfflineError.notConnected))
+    func testRefreshSetsFetchedCount() {
+        var setCounts = [Int]()
+        let refresher = NotificationsBadgeCountRefresher(
+            isAuthorized: { true },
+            fetchTotalCount: { .value(5) },
+            setCount: { setCounts.append($0) }
+        )
 
-        expect(setCounts) == [0]
-    }
-
-    func testReactivationSetsFetchedCount() {
-        let setCounts = self.refresh(onFailure: .keepLastCount, fetchResult: .value(5))
+        self.wait(for: refresher.refresh())
 
         expect(setCounts) == [5]
     }
@@ -38,36 +46,16 @@ final class NotificationsBadgeCountRefresherTests: XCTestCase {
             setCount: { setCounts.append($0) }
         )
 
-        self.wait(for: refresher.refresh(onFailure: .keepLastCount))
+        self.wait(for: refresher.refresh())
 
         expect(didFetch) == false
         expect(setCounts) == [0]
     }
 
-    func testLateLaunchFailureDoesNotOverwriteNewerCount() {
-        let launch = Promise<Int>.pending()
-        let setCounts = self.refreshLaunchThenReactivation(launch: launch.promise) {
-            launch.resolver.reject(OfflineError.notConnected)
-        }
-
-        expect(setCounts) == [5]
-    }
-
-    func testLateLaunchSuccessDoesNotOverwriteNewerCount() {
-        let launch = Promise<Int>.pending()
-        let setCounts = self.refreshLaunchThenReactivation(launch: launch.promise) {
-            launch.resolver.fulfill(2)
-        }
-
-        expect(setCounts) == [5]
-    }
-
-    // MARK: Private helpers
-
-    /// Starts the launch refresh, then a reactivation refresh that finishes with 5, then finishes the launch request.
-    private func refreshLaunchThenReactivation(launch: Promise<Int>, finishLaunch: () -> Void) -> [Int] {
-        let reactivation = Promise<Int>.pending()
-        var pendingFetches = [launch, reactivation.promise]
+    func testLateEarlierRefreshDoesNotOverwriteNewerCount() {
+        let earlier = Promise<Int>.pending()
+        let later = Promise<Int>.pending()
+        var pendingFetches = [earlier.promise, later.promise]
         var setCounts = [Int]()
         let refresher = NotificationsBadgeCountRefresher(
             isAuthorized: { true },
@@ -75,33 +63,18 @@ final class NotificationsBadgeCountRefresherTests: XCTestCase {
             setCount: { setCounts.append($0) }
         )
 
-        let launchRefresh = refresher.refresh(onFailure: .reset)
-        let reactivationRefresh = refresher.refresh(onFailure: .keepLastCount)
+        let earlierRefresh = refresher.refresh()
+        let laterRefresh = refresher.refresh()
 
-        reactivation.resolver.fulfill(5)
-        self.wait(for: reactivationRefresh)
-        finishLaunch()
-        self.wait(for: launchRefresh)
+        later.resolver.fulfill(5)
+        self.wait(for: laterRefresh)
+        earlier.resolver.fulfill(2)
+        self.wait(for: earlierRefresh)
 
-        return setCounts
+        expect(setCounts) == [5]
     }
 
-
-    private func refresh(
-        onFailure failurePolicy: NotificationsBadgeCountRefresher.FailurePolicy,
-        fetchResult: Promise<Int>
-    ) -> [Int] {
-        var setCounts = [Int]()
-        let refresher = NotificationsBadgeCountRefresher(
-            isAuthorized: { true },
-            fetchTotalCount: { fetchResult },
-            setCount: { setCounts.append($0) }
-        )
-
-        self.wait(for: refresher.refresh(onFailure: failurePolicy))
-
-        return setCounts
-    }
+    // MARK: Private helpers
 
     private func wait(for guarantee: Guarantee<Void>) {
         let completion = self.expectation(description: "Badge count refresh completes")
