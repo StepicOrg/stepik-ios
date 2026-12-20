@@ -47,7 +47,8 @@ final class OpenedStoriesPageViewController: UIPageViewController, OpenedStories
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(true)
 
-        if let currentStatusBarStyle = SourcelessRouter().currentNavigation?.preferredStatusBarStyle {
+        let router = SourcelessRouter(sceneSource: self.presentingViewController)
+        if let currentStatusBarStyle = router.currentNavigation?.preferredStatusBarStyle {
             self.previousStatusBarStyle = currentStatusBarStyle
         }
 
