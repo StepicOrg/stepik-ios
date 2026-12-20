@@ -205,17 +205,6 @@ skipped.
 | `Missing environment variables: …` | Add them to `fastlane/.env` or the CI secrets |
 | `match returned no provisioning profile for …` | Check the profile in the match repository. Use `read_only:false` only if you are allowed to change signing assets |
 | `… was edited after an interrupted build` | Compare `project.pbxproj` with the backup named in the message, then delete the journal file |
-| `IPHONEOS_DEPLOYMENT_TARGET is set to 12.0 …` | Xcode 27.3 supports iOS 15.0 and later, the project targets iOS 12.0. Use an Xcode version that supports the target |
-
-To check signing on such an Xcode version, override the target for `build` only:
-
-```sh
-GYM_XCARGS="IPHONEOS_DEPLOYMENT_TARGET=15.0" bundle exec fastlane ios build scheme:"Stepic Production"
-```
-
-Do not export the variable or put it in `fastlane/.env`. With the same override
-`release` would upload this build, and users on iOS 12–14 would not get it.
-Without the override `release` builds again.
 
 ## Changing the lanes
 

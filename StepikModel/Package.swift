@@ -7,7 +7,7 @@ let package = Package(
     name: "StepikModel",
     platforms: [
         .macOS(.v10_10),
-        .iOS(.v9),
+        .iOS("17.0"),
         .tvOS(.v9),
         .watchOS(.v2)
     ],
