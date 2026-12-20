@@ -32,7 +32,7 @@ APPSTORE_KEY_FILEPATH='fastlane/keys/AuthKey_<KEY_ID>.p8'
 | `TESTFLIGHT_GROUP` | `beta`, `distribute_beta`. Exact name of an internal group from TestFlight in App Store Connect |
 | `TESTFLIGHT_EXTERNAL_GROUP` | `external`. Exact name of an external group |
 | `KEYCHAIN_PASSWORD` | `build`, `beta` and `release` on CI. Not needed on a Mac with an unlocked login keychain |
-| `SLACK_URL` | Optional. Messages go to `#ios-ci`, without it they are skipped |
+| `SLACK_URL` | Optional. Incoming webhook for [Slack messages](#slack-messages), without it they are skipped |
 
 Set `FASTLANE_SKIP_UPDATE_CHECK=1` to hide the fastlane changelog that
 otherwise covers the result of a run.
@@ -49,23 +49,23 @@ otherwise covers the result of a run.
 
 | Lane | Options | Changes outside this Mac |
 | --- | --- | --- |
-| `test` | `scheme` | Slack message on failure |
+| `test` | `scheme` | None |
 | `match_dev`, `match_adhoc`, `match_release`, `match_all` | `scheme`, `read_only` | None by default. **`read_only:false` can create certificates and profiles** in the Apple Developer account and the match repository |
 | `build` | `scheme` | No IPA upload. Crashlytics may receive dSYMs. Builds and signs for the App Store, keeps the result in `artifacts/` |
 | `sync_device_info` | | **Registers devices** from `Devicefile` in the Apple Developer account |
-| `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**, Slack. `Stepic Release` and `Stepic Production` only |
+| `beta` | `scheme`, `unfinished` | **Uploads the build to App Store Connect and gives it to the internal TestFlight group**. `Stepic Release` and `Stepic Production` only |
 | `staging` | `unfinished` | Same as `beta` with `Stepic Release` |
 | `candidate` | `unfinished` | Same as `beta` with `Stepic Production` |
 | `distribute_beta` | `version`, `build` | **Gives an uploaded build to the internal TestFlight group** and updates What to Test. Never builds or uploads |
 | `external` | `version`, `build` | **Submits an uploaded `Stepic Production` build for Beta App Review** and gives it to the external TestFlight group. Never builds or uploads |
-| `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**, Slack. `should_submit:true` also submits for review. `scheme` and `target` can be omitted |
+| `release` | `scheme`, `target`, `should_submit`, `unfinished` | **Uploads the build and metadata to App Store Connect**. `should_submit:true` also submits for review. `scheme` and `target` can be omitted |
 | `set_version` | `version` | None |
 | `increment_build` | | None |
 | `increment_minor_version` | | None. Does not work now, see [Versions](#versions) |
 | `refresh_dsyms` | `target`, `version`, `build` | Uploads dSYMs from App Store Connect to Crashlytics |
 | `refresh_dsyms_for_latest_version` | `target` | Same for the latest version |
 
-Any failed lane also sends a Slack message when `SLACK_URL` is set.
+With `SLACK_URL` set, lanes also send [Slack messages](#slack-messages).
 
 The `Stepic` target has a Crashlytics build phase that uploads dSYMs in the
 background, so every lane that builds the app may send them.
@@ -151,6 +151,37 @@ Builds are kept in `artifacts/<scheme>-<method>/<version>-<build>/` with the IPA
 xcarchive, dSYM and `manifest.json`. Keep the folder of a released build: it has
 the symbols and the upload history.
 
+## Slack messages
+
+| Lane | Delivery status in the message |
+| --- | --- |
+| `beta`, `staging`, `candidate` | Uploaded to App Store Connect, then available to internal testers |
+| `distribute_beta` | Available to internal testers |
+| `external` | Not available to external testers yet, or available. Run the lane again after Beta App Review to send the second one |
+| `release` | Uploaded to App Store Connect, then uploaded with metadata or submitted for App Review |
+| Any failed lane | Failed step and the last known delivery status |
+
+Messages have the version and build number, scheme and server, commit, lane and
+a link to the GitHub Actions run. `distribute_beta` and `external` know the commit
+only if the build is in `artifacts/` on the same machine. Error texts, the commit
+author and mentions are never sent. Read the log for the error.
+
+- A Slack failure only prints a warning. It does not change the result of the lane.
+- Each status of a build is sent once. A failure of the same lane at the same step,
+  build and commit is also sent once. The history is in `artifacts/slack-history.json`,
+  so a machine without this file may repeat a message.
+- A message that Slack rejected is sent by the next run. After a timeout or a
+  Slack server error it is not repeated, because it may have been delivered.
+
+Messages go to `#ios-ci`. Webhooks of Slack apps ignore this name and use the
+channel chosen when the webhook was created, so choose `#ios-ci` there.
+
+The iOS team owns the Slack integration and replaces the webhook when needed.
+
+Keep the webhook in `fastlane/.env` on a Mac and in the GitHub Actions secret
+`SLACK_URL` on CI. Anyone who has the URL can post to the channel: never commit
+or print it. If it leaks, revoke it in Slack, create a new one and update both places.
+
 ## After a failure
 
 Run the same command again. `project.pbxproj` is restored automatically, even if
@@ -186,12 +217,14 @@ Without the override `release` builds again.
 ## Changing the lanes
 
 The logic without fastlane actions is in
-[`fastlane/lib/build_support.rb`](../fastlane/lib/build_support.rb). Run its
+[`fastlane/lib/`](../fastlane/lib/). Run the
 tests after a change:
 
 ```sh
 bundle exec ruby fastlane/test/build_support_test.rb
 bundle exec ruby fastlane/test/release_lane_test.rb
+bundle exec ruby fastlane/test/slack_notifier_test.rb
+bundle exec ruby fastlane/test/slack_lanes_test.rb
 ```
 
 Update this file when a lane, an option or a variable changes.

@@ -213,6 +213,20 @@ module BuildSupport
       File.join(root, slug, "#{plan.version}-#{plan.build_number}")
     end
 
+    # The manifest of a build that was uploaded from this Mac, nil for other builds.
+    def self.uploaded(root, build)
+      Dir[File.join(root, "*-app-store", "*", FILE_NAME)].sort.each do |path|
+        manifest = new(File.dirname(path))
+        data = manifest.data
+        next unless data.values_at("version", "build_number") == [build.version, build.build_number]
+        return manifest if data.dig("steps", "app_store_binary", "status") == "done"
+      rescue Error
+        # A damaged manifest of some build must not stop the others
+        next
+      end
+      nil
+    end
+
     def initialize(directory)
       @directory = directory
       path = File.join(directory, FILE_NAME)
