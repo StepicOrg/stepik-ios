@@ -13,6 +13,8 @@ class ReleaseLaneTest < Minitest::Test
     "APPSTORE_KEY_FILEPATH" => "Gemfile",
     "SLACK_URL" => "",
     "CI" => nil,
+    "GITHUB_ACTION" => nil,
+    "GITHUB_ACTIONS" => nil,
     "JENKINS_HOME" => nil,
   }.freeze
 

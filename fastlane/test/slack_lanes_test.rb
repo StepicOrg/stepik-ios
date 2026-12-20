@@ -1,6 +1,8 @@
 require "fastlane"
 require "minitest/autorun"
 require "tmpdir"
+require_relative "../lib/build_support"
+require_relative "../lib/slack_notifier"
 
 # Runs the real lanes with App Store Connect, the build, uploads and Slack
 # replaced, and checks the Slack messages:
@@ -20,6 +22,8 @@ class SlackLanesTest < Minitest::Test
     "GITHUB_REPOSITORY" => "StepicOrg/stepik-ios",
     "GITHUB_RUN_ID" => "12",
     "CI" => nil,
+    "GITHUB_ACTION" => nil,
+    "GITHUB_ACTIONS" => nil,
     "JENKINS_HOME" => nil,
   }.freeze
 
