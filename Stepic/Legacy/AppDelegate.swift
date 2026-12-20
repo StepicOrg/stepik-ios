@@ -158,7 +158,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     func handleSceneDidBecomeActive() {
         self.analytics.send(.applicationDidBecomeActive)
 
-        NotificationsBadgesManager.shared.set(number: UIApplication.shared.applicationIconBadgeNumber)
+        // Reading `UIApplication.applicationIconBadgeNumber` is a synchronous call to the notifications daemon,
+        // which does not reply on iOS 27 and blocks the main thread. The count comes from the API instead;
+        // `didFinishLaunchingWithOptions` has already requested it for the first activation.
+        if !self.applicationDidBecomeActiveAfterLaunch {
+            self.checkNotificationsCount()
+        }
 
         self.notificationsService.removeRetentionLocalNotifications()
         self.coursePurchaseReminder.updateAllPurchaseNotifications()
