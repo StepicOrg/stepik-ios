@@ -34,6 +34,7 @@ class SlackLanesTest < Minitest::Test
     @uploads = []
     @raised = {}
     @external_state = "WAITING_FOR_BETA_REVIEW"
+    @known_builds = true
   end
 
   def teardown
@@ -133,6 +134,21 @@ class SlackLanesTest < Minitest::Test
     assert_match(/Delivery: available to external testers/, @messages[1])
   end
 
+  def test_failed_lookups_of_different_builds_are_separate
+    @known_builds = false
+    %w[distribute_beta external].each do |lane|
+      @messages.clear
+      %w[100 101 101].each do |number|
+        assert_raises(FastlaneCore::Interface::FastlaneError) { run_lane(lane, version: "1.0", build: number) }
+      end
+
+      assert_equal 2, @messages.size
+      assert_includes @messages[0], "Version: 1.0 (100)"
+      assert_includes @messages[1], "Version: 1.0 (101)"
+      @messages.each { |message| assert_includes message, "Commit: unknown" }
+    end
+  end
+
   def test_failed_tests_are_reported_without_fastlane_message
     @raised[:scan] = RuntimeError.new("output")
     assert_raises(RuntimeError) { run_lane("test", scheme: "Stepic Develop") }
@@ -210,7 +226,7 @@ class SlackLanesTest < Minitest::Test
         fastfile = Fastlane::FastFile.new("fastlane/Fastfile")
         current = manifest
         # distribute_beta and external require an uploaded build
-        listed = options.key?(:build) ? [Struct.new(:processing_state).new("VALID")] : []
+        listed = options.key?(:build) && @known_builds ? [Struct.new(:processing_state).new("VALID")] : []
         groups = [Group.new("Internal", true, true, []), Group.new("External", false, false, [])]
         app = Struct.new(:id, :get_beta_groups).new("1", groups)
         body = { "data" => { "attributes" => { "buildAudienceType" => "APP_STORE_ELIGIBLE" } } }
