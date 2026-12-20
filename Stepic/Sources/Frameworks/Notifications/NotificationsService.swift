@@ -10,6 +10,8 @@ final class NotificationsService {
     private let deepLinkRoutingService: DeepLinkRoutingService
     private let analytics: Analytics
 
+    private var didReportApplicationLaunch = false
+
     init(
         localNotificationsService: LocalNotificationsService = LocalNotificationsService(),
         deepLinkRoutingService: DeepLinkRoutingService = DeepLinkRoutingService(),
@@ -33,16 +35,19 @@ final class NotificationsService {
         NotificationPermissionStatus.current.done { status in
             AnalyticsUserProperties.shared.setPushPermissionStatus(status)
         }
+    }
 
-        if let localNotification = launchOptions?[.localNotification] as? UILocalNotification {
-            self.handleLocalNotification(with: localNotification.userInfo)
-            self.reportSessionStart(userInfo: localNotification.userInfo)
-        } else if let userInfo = launchOptions?[.remoteNotification] as? NotificationUserInfo {
-            self.handleRemoteNotification(with: userInfo)
-            self.reportSessionStart(userInfo: userInfo)
-        } else {
-            self.reportSessionStart(userInfo: nil)
+    /// Reports the session start once per process when the first scene connects.
+    ///
+    /// With the scene lifecycle the notification that launched the app comes in the scene connection options
+    /// instead of the launch options. The tap itself is routed by `UserNotificationsCenterDelegate`.
+    func reportApplicationLaunch(notificationUserInfo: NotificationUserInfo?) {
+        guard !self.didReportApplicationLaunch else {
+            return
         }
+
+        self.didReportApplicationLaunch = true
+        self.reportSessionStart(userInfo: notificationUserInfo)
     }
 
     private func extractNotificationType(from userInfo: NotificationUserInfo?) -> String? {
@@ -340,3 +345,5 @@ extension NotificationsService {
         self.lastActiveTimeInterval = Date().timeIntervalSince1970
     }
 }
+
+extension NotificationsService: NotificationResponseHandling {}

@@ -100,7 +100,7 @@ private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
     private(set) var openedURLs: [URL] = []
     private(set) var openedURLSourceApplications: [String?] = []
 
-    func handleSceneDidConnect() { self.events.append("didConnect") }
+    func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?) { self.events.append("didConnect") }
 
     func handleSceneWillEnterForeground() { self.events.append("willEnterForeground") }
 

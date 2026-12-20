@@ -7,7 +7,8 @@ import UIKit
 protocol SceneLifecycleHandling: AnyObject {
     var window: UIWindow? { get set }
 
-    func handleSceneDidConnect()
+    /// - Parameter notificationUserInfo: The payload of the notification whose tap connected the scene.
+    func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?)
     func handleSceneWillEnterForeground()
     func handleSceneDidBecomeActive()
     func handleSceneWillResignActive()
@@ -44,7 +45,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         // Routers and third-party code still read `UIApplication.shared.delegate.window`.
         self.lifecycleHandler?.window = self.window
-        self.lifecycleHandler?.handleSceneDidConnect()
+        self.lifecycleHandler?.handleSceneDidConnect(
+            notificationUserInfo: connectionOptions.notificationResponse?.notification.request.content.userInfo
+        )
 
         // Inputs that launched the app arrive here instead of the scene's input callbacks.
         self.scene(scene, openURLContexts: connectionOptions.urlContexts)

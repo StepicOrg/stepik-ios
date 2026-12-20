@@ -22,7 +22,9 @@ import VK_ios_sdk
 class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
     var window: UIWindow?
 
-    private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate()
+    private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate(
+        responseHandler: self.notificationsService
+    )
     lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService()
     private lazy var notificationsService = NotificationsService()
     private lazy var notificationPermissionStatusSettingsObserver = NotificationPermissionStatusSettingsObserver()
@@ -138,7 +140,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
     // MARK: - Responding to App Life-Cycle Events
 
-    func handleSceneDidConnect() {
+    func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?) {
+        self.notificationsService.reportApplicationLaunch(notificationUserInfo: notificationUserInfo)
         // The theme is applied to the scene's windows, which do not exist in `didFinishLaunchingWithOptions`.
         ApplicationThemeService().registerDefaultTheme()
     }
