@@ -55,31 +55,44 @@ new run stops, because the build number is taken. In this case run
 Signing uses a temporary keychain with a random password. The last step deletes
 it with the profiles and keys, also after a failure.
 
+## Release to the App Store
+
+Send the build that was tested in TestFlight, do not build it again:
+
+1. In App Store Connect create the version, choose the tested `Stepic Production`
+   build and fill in What's New.
+2. Check the release options and submit for review.
+3. Keep the dSYM of this build, see [Results](#results).
+
+The [`release`](fastlane.md#release) lane can not continue with a build from CI,
+because it needs the local files of the build. It also replaces the texts in App
+Store Connect with `fastlane/metadata/Stepic/`.
+
 ## Results
 
 | Result | Where | Kept for |
 | --- | --- | --- |
 | Cleaned logs, `StepikModel` xcresult | Artifacts of the run, **public** | 30 days |
 | App tests xcresult and full log | Private storage, release `tests-<run>-<attempt>` | 30 days |
-| `Stepic Production`: IPA, xcarchive, dSYM, `manifest.json`, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
-| `Stepic Release`: dSYM, full Xcode log | Same | 180 days |
+| dSYM, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
 
-`Stepic Release` builds never go to the App Store, so only their dSYM is kept, in
-case the upload to Crashlytics fails. `release` needs the whole `Stepic Production`
-build to send the tested binary to the App Store.
+The archive and IPA are not kept: the build itself is in App Store Connect. The
+dSYM is kept in case the upload to Crashlytics fails. Another build of the same
+commit usually can not replace it.
 
 The private storage is a separate private repository. The scripts refuse to use
 a public one. Expired releases are deleted by the weekly cleanup.
 
-Keep the build that goes to the App Store: clear "Set as a pre-release" in its
-release, and the cleanup will never delete it.
+Keep the dSYM of the version that goes to the App Store: clear "Set as a
+pre-release" in its release, and the cleanup will never delete it.
 
-To use a stored `Stepic Production` build on a Mac, for example to continue with `release`, check out
-its commit and unpack the archive into `artifacts/<scheme>-app-store/`:
+If crashes of a build have no symbols in Crashlytics, upload its dSYM from a Mac
+with installed pods and unlocked git-crypt:
 
 ```sh
-gh release download <tag> --repo <storage-repository> --pattern '*.tar.gz' --dir artifacts/download
-tar -xzf artifacts/download/<version>-<build>.tar.gz -C artifacts/stepic-production-app-store
+gh release download <tag> --repo <storage-repository> --pattern '*.dSYM.zip.tar.gz' --dir artifacts/download
+tar -xzf artifacts/download/*.dSYM.zip.tar.gz -C artifacts/download
+Pods/FirebaseCrashlytics/upload-symbols -gsp Stepic/GoogleService-Info.plist -p ios artifacts/download/*.dSYM.zip
 ```
 
 `ci/sanitize.rb` removes secrets, emails and values of encrypted files from the

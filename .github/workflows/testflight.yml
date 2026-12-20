@@ -106,7 +106,7 @@ jobs:
           esac
           mkdir -p "$RUNNER_TEMP/public"
           bundle exec fastlane ios "$lane" 2>&1 | bundle exec ruby ci/sanitize.rb | tee "$RUNNER_TEMP/public/fastlane.log"
-      - name: Store the build and full logs privately
+      - name: Store dSYM and full logs privately
         if: always()
         env:
           BUILD_STORAGE_REPOSITORY: ${{ secrets.BUILD_STORAGE_REPOSITORY }}
@@ -115,13 +115,7 @@ jobs:
           paths=()
           for manifest in artifacts/*/*/manifest.json; do
             [[ -f $manifest ]] || continue
-            directory=$(dirname "$manifest")
-            # Only Stepic Production builds can be released from the storage.
-            if [[ $DELIVERY_SCHEME == "Stepic Production" ]]; then
-              paths+=("$directory")
-            else
-              paths+=("$directory/$(jq -er .files.dsym "$manifest")")
-            fi
+            paths+=("$(dirname "$manifest")/$(jq -er .files.dsym "$manifest")")
           done
           [[ -d $HOME/Library/Logs/gym ]] && paths+=("$HOME/Library/Logs/gym")
           (( ${#paths[@]} )) || exit 0
