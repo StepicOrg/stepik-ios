@@ -39,17 +39,16 @@ class SlackNotifier
     end
 
     id = Digest::SHA256.hexdigest(JSON.generate(key))
-    if read_history.key?(id)
+    # Recorded before sending: a lost message is better than a repeated one.
+    unless reserve(id)
       @warning.call("The Slack notification was already sent or may have been sent, skipping it")
       return :duplicate
     end
 
-    # Recorded first: a lost message is better than a repeated one.
-    update_history { |history| history[id] = Time.now.utc.iso8601 }
     begin
       post(url, payload(title, fields, success))
     rescue Rejected
-      update_history { |history| history.delete(id) }
+      release(id)
       raise
     end
     :sent
@@ -128,10 +127,32 @@ class SlackNotifier
     {}
   end
 
-  def update_history
-    data = read_history
-    yield data
+  # Records the message. False when the history already has it.
+  def reserve(id)
+    with_lock do
+      history = read_history
+      next false if history.key?(id)
+
+      write_history(history.merge(id => Time.now.utc.iso8601))
+      true
+    end
+  end
+
+  def release(id)
+    with_lock { write_history(read_history.reject { |key, _| key == id }) }
+  end
+
+  # Lanes may run at the same time. The history file is replaced on every write,
+  # so the lock needs its own file. It is never held while sending.
+  def with_lock
     FileUtils.mkdir_p(File.dirname(@history))
+    File.open("#{@history}.lock", File::RDWR | File::CREAT) do |file|
+      file.flock(File::LOCK_EX)
+      yield
+    end
+  end
+
+  def write_history(data)
     File.write("#{@history}.tmp", JSON.pretty_generate(data) + "\n")
     File.rename("#{@history}.tmp", @history)
   end

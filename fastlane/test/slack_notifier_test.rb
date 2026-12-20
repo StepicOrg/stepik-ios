@@ -48,6 +48,13 @@ class SlackNotifierTest < Minitest::Test
     assert_equal 2, @requests.size
   end
 
+  def test_overlapping_calls_send_one_message
+    serve(200, 200)
+    results = Array.new(2) { Thread.new { notify(check_delay: 0.2) } }.map(&:value)
+    assert_equal %i[duplicate sent], results.sort
+    assert_equal 1, @requests.size
+  end
+
   def test_rejected_message_can_be_sent_again
     serve(404, 200)
     assert_equal :failed, notify
@@ -116,12 +123,17 @@ class SlackNotifierTest < Minitest::Test
 
   private
 
-  def notify(key: ["uploaded"], fields: { "Version" => "1.2 (3)", "Commit" => nil })
+  def notify(key: ["uploaded"], fields: { "Version" => "1.2 (3)", "Commit" => nil }, check_delay: nil)
     env = { "SLACK_URL" => "https://127.0.0.1:#{@port}/#{SECRET}" }
     notifier = SlackNotifier.new(history: @history, warning: ->(text) { @warnings << text }, env: env)
     # The local server has no TLS
     parse = notifier.method(:parse)
     notifier.define_singleton_method(:parse) { |url| URI.parse(parse.call(url).to_s.sub("https", "http")) }
+    if check_delay
+      # Widens the gap between reading the history and changing it
+      read = notifier.method(:read_history)
+      notifier.define_singleton_method(:read_history) { read.call.tap { sleep(check_delay) } }
+    end
     notifier.notify(key: key, title: "Build uploaded", fields: fields, success: true)
   end
 
