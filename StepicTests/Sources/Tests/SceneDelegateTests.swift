@@ -14,6 +14,57 @@ final class SceneDelegateTests: XCTestCase {
         let sceneDelegate = try XCTUnwrap(scenes.first?.delegate as? SceneDelegate)
         expect(sceneDelegate.window?.rootViewController).to(beAKindOf(UITabBarController.self))
         expect(UIApplication.shared.supportsMultipleScenes) == false
+
+        let appDelegate = try XCTUnwrap(UIApplication.shared.delegate as? AppDelegate)
+        expect(appDelegate.window) === sceneDelegate.window
+    }
+
+    func testBridgesWindowToHandlerAndClearsItOnDisconnect() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first)
+        let handler = SceneLifecycleHandlerSpy()
+        let sceneDelegate = SceneDelegate()
+        sceneDelegate.window = UIWindow()
+        sceneDelegate.lifecycleHandler = handler
+
+        handler.window = sceneDelegate.window
+        sceneDelegate.sceneDidDisconnect(scene)
+
+        XCTAssertNil(handler.window)
+    }
+
+    func testForwardsExternalInputsOnce() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first)
+        let handler = SceneLifecycleHandlerSpy()
+        let sceneDelegate = SceneDelegate()
+        sceneDelegate.lifecycleHandler = handler
+
+        let url = try XCTUnwrap(URL(string: "stepic://stepik.org/course/1"))
+        sceneDelegate.openURL(url, options: [.sourceApplication: "com.apple.mobilesafari"])
+        sceneDelegate.scene(scene, continue: NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb))
+
+        var shortcutResult: Bool?
+        sceneDelegate.performShortcutItem(
+            UIApplicationShortcutItem(type: "shortcut", localizedTitle: "Shortcut"),
+            completionHandler: { shortcutResult = $0 }
+        )
+
+        expect(handler.events) == ["openURL", "continueUserActivity", "performShortcut"]
+        expect(handler.openedURLs) == [url]
+        expect(handler.openedURLSourceApplications) == ["com.apple.mobilesafari"]
+        expect(shortcutResult) == true
+    }
+
+    func testShortcutCompletesWithFalseWithoutHandler() {
+        let sceneDelegate = SceneDelegate()
+        sceneDelegate.lifecycleHandler = nil
+
+        var shortcutResult: Bool?
+        sceneDelegate.performShortcutItem(
+            UIApplicationShortcutItem(type: "shortcut", localizedTitle: "Shortcut"),
+            completionHandler: { shortcutResult = $0 }
+        )
+
+        expect(shortcutResult) == false
     }
 
     func testForwardsEachSceneEventOnce() throws {
@@ -43,7 +94,11 @@ final class SceneDelegateTests: XCTestCase {
 }
 
 private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
+    var window: UIWindow?
+
     private(set) var events: [String] = []
+    private(set) var openedURLs: [URL] = []
+    private(set) var openedURLSourceApplications: [String?] = []
 
     func handleSceneDidConnect() { self.events.append("didConnect") }
 
@@ -52,6 +107,31 @@ private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
     func handleSceneDidBecomeActive() { self.events.append("didBecomeActive") }
 
     func handleSceneWillResignActive() { self.events.append("willResignActive") }
+
+    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
+        self.events.append("openURL")
+        self.openedURLs.append(url)
+        self.openedURLSourceApplications.append(options[.sourceApplication] as? String)
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
+    ) -> Bool {
+        self.events.append("continueUserActivity")
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        self.events.append("performShortcut")
+        completionHandler(true)
+    }
 }
 
 private final class NotificationsRegistrationServiceSpy: NotificationsRegistrationServiceProtocol {

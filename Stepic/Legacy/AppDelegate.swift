@@ -259,6 +259,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
     // MARK: - Continuing User Activity and Handling Quick Actions
 
+    // With the scene lifecycle UIKit calls the scene delegate instead. `SceneDelegate` forwards to these
+    // methods and to `application(_:open:options:)`, so they run once per input.
+
     func application(
         _ application: UIApplication,
         continue userActivity: NSUserActivity,
