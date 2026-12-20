@@ -114,7 +114,14 @@ jobs:
         run: |
           paths=()
           for manifest in artifacts/*/*/manifest.json; do
-            [[ -f $manifest ]] && paths+=("$(dirname "$manifest")")
+            [[ -f $manifest ]] || continue
+            directory=$(dirname "$manifest")
+            # Only Stepic Production builds can be released from the storage.
+            if [[ $DELIVERY_SCHEME == "Stepic Production" ]]; then
+              paths+=("$directory")
+            else
+              paths+=("$directory/$(jq -er .files.dsym "$manifest")")
+            fi
           done
           [[ -d $HOME/Library/Logs/gym ]] && paths+=("$HOME/Library/Logs/gym")
           (( ${#paths[@]} )) || exit 0

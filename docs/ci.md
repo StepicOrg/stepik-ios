@@ -61,7 +61,12 @@ it with the profiles and keys, also after a failure.
 | --- | --- | --- |
 | Cleaned logs, `StepikModel` xcresult | Artifacts of the run, **public** | 30 days |
 | App tests xcresult and full log | Private storage, release `tests-<run>-<attempt>` | 30 days |
-| IPA, xcarchive, dSYM, `manifest.json`, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
+| `Stepic Production`: IPA, xcarchive, dSYM, `manifest.json`, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
+| `Stepic Release`: dSYM, full Xcode log | Same | 180 days |
+
+`Stepic Release` builds never go to the App Store, so only their dSYM is kept, in
+case the upload to Crashlytics fails. `release` needs the whole `Stepic Production`
+build to send the tested binary to the App Store.
 
 The private storage is a separate private repository. The scripts refuse to use
 a public one. Expired releases are deleted by the weekly cleanup.
@@ -69,7 +74,7 @@ a public one. Expired releases are deleted by the weekly cleanup.
 Keep the build that goes to the App Store: clear "Set as a pre-release" in its
 release, and the cleanup will never delete it.
 
-To use a stored build on a Mac, for example to continue with `release`, check out
+To use a stored `Stepic Production` build on a Mac, for example to continue with `release`, check out
 its commit and unpack the archive into `artifacts/<scheme>-app-store/`:
 
 ```sh
