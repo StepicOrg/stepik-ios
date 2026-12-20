@@ -66,6 +66,23 @@ final class SceneWindowProviderTests: XCTestCase {
         expect(ControllerHelper.getTopViewController(from: source)) === expectedTopViewController
     }
 
+    func testOnboardingPresentsAuthorizationFromRootOfItsScene() throws {
+        let sceneWindow = try self.sceneDelegateWindow()
+        let onboardingViewController = try XCTUnwrap(
+            ControllerHelper.instantiateViewController(
+                identifier: "Onboarding",
+                storyboardName: "Onboarding"
+            ) as? UINavigationController
+        )
+        let onboarding = try XCTUnwrap(onboardingViewController.topViewController as? OnboardingViewController)
+        _ = try self.makeScreenInOverlayWindow(rootViewController: onboardingViewController)
+        onboardingViewController.view.layoutIfNeeded()
+
+        // Onboarding is on screen in another window of the scene; authorization still needs the scene's root.
+        expect(onboarding.viewIfLoaded?.window) === self.overlayWindow
+        expect(onboarding.authSource) === sceneWindow.rootViewController
+    }
+
     // MARK: Helpers
 
     private func sceneDelegateWindow() throws -> UIWindow {
@@ -76,10 +93,11 @@ final class SceneWindowProviderTests: XCTestCase {
         return try XCTUnwrap(sceneDelegate.window)
     }
 
-    private func makeScreenInOverlayWindow() throws -> UIViewController {
+    private func makeScreenInOverlayWindow(
+        rootViewController viewController: UIViewController = UIViewController()
+    ) throws -> UIViewController {
         let windowScene = try XCTUnwrap(try self.sceneDelegateWindow().windowScene)
         let window = UIWindow(windowScene: windowScene)
-        let viewController = UIViewController()
         window.rootViewController = viewController
         window.isHidden = false
         self.overlayWindow = window
