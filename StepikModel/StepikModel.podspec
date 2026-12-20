@@ -8,7 +8,7 @@ spec.homepage = "https://github.com/StepicOrg/stepik-ios"
 spec.license = "MIT"
 spec.author = { "Ivan Magda" => "ivan.magda@stepik.org" }
 
-spec.ios.deployment_target = "9.0"
+spec.ios.deployment_target = "17.0"
 spec.osx.deployment_target = "10.10"
 spec.watchos.deployment_target = "2.0"
 spec.tvos.deployment_target = "9.0"
