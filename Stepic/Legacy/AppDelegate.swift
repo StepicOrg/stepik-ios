@@ -1,12 +1,3 @@
-//
-//  AppDelegate.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 25.08.15.
-//  Copyright (c) 2015 Alex Karpov. All rights reserved.
-//
-
-//import FBSDKCoreKit
 import FirebaseCore
 import FirebaseMessaging
 import IQKeyboardManagerSwift
@@ -18,10 +9,11 @@ import UIKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
-    private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate(
+    private lazy var userNotificationsCenterHandler = UserNotificationsCenterDelegate(
         responseHandler: self.notificationsService
     )
-    lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService()
+    lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol =
+        NotificationsRegistrationService()
     private lazy var notificationsService = NotificationsService(scheduleNavigation: self.scheduleNavigation)
     private lazy var notificationPermissionStatusSettingsObserver = NotificationPermissionStatusSettingsObserver()
     private lazy var branchService = BranchService(scheduleNavigation: self.scheduleNavigation)
@@ -60,7 +52,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         FLEXManager.setup()
 
         AnalyticsHelper.sharedHelper.setupAnalytics()
-        AnalyticsUserProperties.shared.setApplicationID(id: Bundle.main.bundleIdentifier!)
+        if let bundleIdentifier = Bundle.main.bundleIdentifier {
+            AnalyticsUserProperties.shared.setApplicationID(id: bundleIdentifier)
+        }
         AnalyticsUserProperties.shared.updateUserID()
         AnalyticsUserProperties.shared.updateIsDarkModeEnabled()
         AnalyticsUserProperties.shared.updateAccessibilityFontScale()
@@ -119,7 +113,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.notificationsRegistrationService.renewDeviceToken()
         LocalNotificationsMigrator().migrateIfNeeded()
         self.notificationsService.handleLaunchOptions(launchOptions)
-        self.userNotificationsCenterDelegate.attachNotificationDelegate()
+        self.userNotificationsCenterHandler.attachNotificationDelegate()
         self.notificationPermissionStatusSettingsObserver.observe()
 
         self.notificationsBadgeCountRefresher.refresh()

@@ -147,18 +147,17 @@ final class StyledTabBarViewController: UITabBarController {
         for i in 1...items.count {
             if i >= tabBar.subviews.count { break }
 
-            for badgeView in tabBar.subviews[i].subviews {
-                if NSStringFromClass(badgeView.classForCoder) == "_UIBadgeView" {
-                    badgeView.layer.transform = CATransform3DIdentity
+            for badgeView in tabBar.subviews[i].subviews
+                where NSStringFromClass(badgeView.classForCoder) == "_UIBadgeView" {
+                badgeView.layer.transform = CATransform3DIdentity
 
-                    if DeviceInfo.current.orientation.interface.isLandscape {
-                        badgeView.layer.transform = CATransform3DMakeTranslation(-2.0, 5.0, 1.0)
+                if DeviceInfo.current.orientation.interface.isLandscape {
+                    badgeView.layer.transform = CATransform3DMakeTranslation(-2.0, 5.0, 1.0)
+                } else {
+                    if DeviceInfo.current.isPad {
+                        badgeView.layer.transform = CATransform3DMakeTranslation(1.0, 3.0, 1.0)
                     } else {
-                        if DeviceInfo.current.isPad {
-                            badgeView.layer.transform = CATransform3DMakeTranslation(1.0, 3.0, 1.0)
-                        } else {
-                            badgeView.layer.transform = CATransform3DMakeTranslation(-6.0, -1.0, 1.0)
-                        }
+                        badgeView.layer.transform = CATransform3DMakeTranslation(-6.0, -1.0, 1.0)
                     }
                 }
             }
