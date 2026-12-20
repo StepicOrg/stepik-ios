@@ -408,6 +408,8 @@ platform :ios do
       )
     end
 
+    # Before the lookup, so that its failure names this build.
+    progress[:build] = build
     connect_app_store
     unless checked { app_store_build?(build) }
       UI.user_error!("Build #{build.version} (#{build.build_number}) not found in App Store Connect")
@@ -415,7 +417,6 @@ platform :ios do
     # The current commit may differ from the one of the build.
     manifest = BuildSupport::Manifest.uploaded(artifacts_path, build)
     progress.merge!(
-      build: build,
       scheme: manifest && manifest.data["scheme"],
       commit: manifest && manifest.data["commit"],
       delivery: "uploaded to App Store Connect, availability to testers is not confirmed",
@@ -772,7 +773,8 @@ platform :ios do
       # An uploaded build may come from another commit
       progress[:commit] ||= BuildSupport.commit(root_path) unless build.is_a?(BuildSupport::UploadedBuild)
       send_slack.call(
-        key: ["failed", lane.to_s, *progress.values_at(:stage, :scheme, :commit), build&.version, build&.build_number],
+        # lane is the nested private lane when that one fails
+        key: ["failed", lane_context[SharedValues::LANE_NAME], *progress.values_at(:stage, :scheme, :commit), build&.version, build&.build_number],
         title: "iOS lane failed, see the log",
         success: false,
         stage: progress[:stage],

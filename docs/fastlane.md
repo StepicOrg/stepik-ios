@@ -179,6 +179,8 @@ author and mentions are never sent. Read the log for the error.
 Messages go to `#ios-ci`. Webhooks of Slack apps ignore this name and use the
 channel chosen when the webhook was created, so choose `#ios-ci` there.
 
+The iOS team owns the Slack integration and replaces the webhook when needed.
+
 Keep the webhook in `fastlane/.env` on a Mac and in the GitHub Actions secret
 `SLACK_URL` on CI. Anyone who has the URL can post to the channel: never commit
 or print it. If it leaks, revoke it in Slack, create a new one and update both places.
