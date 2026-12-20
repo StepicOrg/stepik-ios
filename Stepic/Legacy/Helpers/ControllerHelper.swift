@@ -9,8 +9,9 @@
 import UIKit
 
 enum ControllerHelper {
-    static func getTopViewController() -> UIViewController? {
-        var topViewController = UIApplication.shared.keyWindow?.rootViewController
+    /// The topmost presented controller in the scene of `source`, or in the active scene without a source.
+    static func getTopViewController(from source: UIViewController? = nil) -> UIViewController? {
+        var topViewController = SceneWindowProvider.mainWindow(for: source)?.rootViewController
 
         while topViewController?.presentedViewController != nil {
             topViewController = topViewController?.presentedViewController

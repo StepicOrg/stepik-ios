@@ -11,7 +11,7 @@ import PromiseKit
 
 final class DeepLinkRouter {
     static var window: UIWindow? {
-        (UIApplication.shared.delegate as? AppDelegate)?.window
+        SceneWindowProvider.mainWindow()
     }
 
     static var currentNavigation: UINavigationController? {

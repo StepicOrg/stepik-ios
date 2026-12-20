@@ -26,8 +26,9 @@ final class OnboardingViewController: UIViewController {
     private var scrollView: UIScrollView!
     private var pages: [OnboardingPageView] = []
 
+    /// The root of the scene that shows onboarding, which presents authorization after onboarding is dismissed.
     var authSource: UIViewController? {
-        (UIApplication.shared.delegate as? AppDelegate)?.window?.rootViewController
+        SceneWindowProvider.mainWindow(for: self)?.rootViewController
     }
 
     private var backgroundGradient = CAGradientLayer(colors: [UIColor(hex6: 0x3a3947), UIColor(hex6: 0x5d6780)], rotationAngle: -50.0)
@@ -188,6 +189,9 @@ final class OnboardingViewController: UIViewController {
         } else {
             self.analytics.send(.onboardingCompleted)
 
+            // Resolved before the dismissal removes onboarding from its scene's window.
+            let authSource = self.authSource
+
             self.dismiss(animated: true, completion: {
                 self.notificationsRegistrationService.registerForRemoteNotifications()
             })
@@ -195,8 +199,8 @@ final class OnboardingViewController: UIViewController {
             if let authSource = authSource {
                 RoutingManager.auth.routeFrom(
                     controller: authSource,
-                    success: {
-                        TabBarRouter(tab: .profile).route()
+                    success: { [weak authSource] in
+                        TabBarRouter(tab: .profile, sceneSource: authSource).route()
                     },
                     cancel: nil
                 )

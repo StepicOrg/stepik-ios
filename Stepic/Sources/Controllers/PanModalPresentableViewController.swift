@@ -99,6 +99,7 @@ class PanModalPresentableViewController: UIViewController, PanModalPresentable {
     func panModalDidDismiss() {}
 
     private func updateAdditionalSafeAreaInsets() {
-        self.additionalSafeAreaInsets = UIApplication.shared.delegate?.window??.safeAreaInsets ?? .zero
+        let window = SceneWindowProvider.mainWindow(for: self.presentingViewController)
+        self.additionalSafeAreaInsets = window?.safeAreaInsets ?? .zero
     }
 }

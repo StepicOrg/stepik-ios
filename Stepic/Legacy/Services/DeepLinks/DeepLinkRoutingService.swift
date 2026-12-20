@@ -13,29 +13,6 @@ import SVProgressHUD
 final class DeepLinkRoutingService {
     private var courseViewSource: AnalyticsEvent.CourseViewSource?
 
-    private var window: UIWindow? {
-        (UIApplication.shared.delegate as? AppDelegate)?.window
-    }
-
-    private var currentNavigation: UINavigationController? {
-        guard let tabController = self.currentTabBarController else {
-            return nil
-        }
-
-        let count = tabController.viewControllers?.count ?? 0
-        let index = tabController.selectedIndex
-
-        if index < count {
-            return tabController.viewControllers?[tabController.selectedIndex] as? UINavigationController
-        } else {
-            return tabController.viewControllers?[0] as? UINavigationController
-        }
-    }
-
-    private var currentTabBarController: UITabBarController? {
-        self.window?.rootViewController as? UITabBarController
-    }
-
     init(courseViewSource: AnalyticsEvent.CourseViewSource? = nil) {
         self.courseViewSource = courseViewSource
     }
@@ -99,10 +76,10 @@ final class DeepLinkRoutingService {
 
         switch route {
         case .home:
-            return TabBarRouter(tab: .home)
+            return TabBarRouter(tab: .home, sceneSource: source)
         case .catalog(let courseListIDOrNil):
             return courseListIDOrNil == nil
-                ? TabBarRouter(tab: .catalog())
+                ? TabBarRouter(tab: .catalog(), sceneSource: source)
                 : ModalOrPushStackRouter(
                     source: source,
                     destinationStack: moduleStack,
@@ -110,7 +87,7 @@ final class DeepLinkRoutingService {
                     fallbackPath: fallbackPath
                 )
         case .notifications(let section):
-            return TabBarRouter(notificationsSection: section)
+            return TabBarRouter(notificationsSection: section, sceneSource: source)
         case .course,
              .coursePromo,
              .coursePay,
@@ -129,7 +106,7 @@ final class DeepLinkRoutingService {
                 fallbackPath: fallbackPath
             )
         case .story:
-            if let sourceController = (source ?? self.currentNavigation?.topViewController),
+            if let sourceController = (source ?? SourcelessRouter().currentNavigation?.topViewController),
                let destinationController = moduleStack.first {
                 return ModalRouter(
                     source: sourceController,

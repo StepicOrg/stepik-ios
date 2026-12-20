@@ -15,21 +15,9 @@ final class SceneDelegateTests: XCTestCase {
         expect(sceneDelegate.window?.rootViewController).to(beAKindOf(UITabBarController.self))
         expect(UIApplication.shared.supportsMultipleScenes) == false
 
+        // Routers use the scene's window, so the app delegate must not keep a second reference to it.
         let appDelegate = try XCTUnwrap(UIApplication.shared.delegate as? AppDelegate)
-        expect(appDelegate.window) === sceneDelegate.window
-    }
-
-    func testBridgesWindowToHandlerAndClearsItOnDisconnect() throws {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first)
-        let handler = SceneLifecycleHandlerSpy()
-        let sceneDelegate = SceneDelegate()
-        sceneDelegate.window = UIWindow()
-        sceneDelegate.lifecycleHandler = handler
-
-        handler.window = sceneDelegate.window
-        sceneDelegate.sceneDidDisconnect(scene)
-
-        XCTAssertNil(handler.window)
+        expect(appDelegate.responds(to: #selector(getter: UIApplicationDelegate.window))) == false
     }
 
     func testForwardsExternalInputsOnce() throws {
@@ -94,8 +82,6 @@ final class SceneDelegateTests: XCTestCase {
 }
 
 private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
-    var window: UIWindow?
-
     private(set) var events: [String] = []
     private(set) var openedURLs: [URL] = []
     private(set) var openedURLSourceApplications: [String?] = []

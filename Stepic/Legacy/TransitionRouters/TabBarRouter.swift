@@ -6,20 +6,22 @@
 //  Copyright © 2018 Alex Karpov. All rights reserved.
 //
 
-import Foundation
+import UIKit
 
 final class TabBarRouter: SourcelessRouter, RouterProtocol {
     let tab: Tab
     let notificationsSection: NotificationsSection
 
-    init(tab: Tab) {
+    init(tab: Tab, sceneSource: UIViewController? = nil) {
         self.tab = tab
         self.notificationsSection = .all
+        super.init(sceneSource: sceneSource)
     }
 
-    init(notificationsSection: NotificationsSection) {
+    init(notificationsSection: NotificationsSection, sceneSource: UIViewController? = nil) {
         self.tab = .notifications
         self.notificationsSection = notificationsSection
+        super.init(sceneSource: sceneSource)
     }
 
     func route() {

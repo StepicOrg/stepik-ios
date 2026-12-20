@@ -123,7 +123,8 @@ final class StoriesViewController: UIViewController, ControllerWithStepikPlaceho
 
     private func getFrame(indexPath: IndexPath) -> CGRect? {
         if let frame = self.collectionView.cellForItem(at: indexPath)?.frame {
-            return self.collectionView.convert(frame, to: UIApplication.shared.keyWindow)
+            // `nil` converts to the coordinates of the window that shows the stories.
+            return self.collectionView.convert(frame, to: nil)
         } else {
             return nil
         }

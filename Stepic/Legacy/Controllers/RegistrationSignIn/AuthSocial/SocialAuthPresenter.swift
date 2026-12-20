@@ -8,6 +8,7 @@
 
 import Foundation
 import PromiseKit
+import UIKit
 
 struct SocialProviderViewData {
     let image: UIImage!
@@ -99,6 +100,10 @@ final class SocialAuthPresenter {
         if let sdkProvider = sdkProvider as? VKSocialSDKProvider,
            let vkViewDelegate = self.view as? VKSocialSDKProviderDelegate {
             sdkProvider.delegate = vkViewDelegate
+        }
+
+        if let appleIDSDKProvider = sdkProvider as? AppleIDSocialSDKProvider {
+            appleIDSDKProvider.presentationSource = self.view as? UIViewController
         }
 
         if let googleSDKProvider = sdkProvider as? GoogleIDSocialSDKProvider,

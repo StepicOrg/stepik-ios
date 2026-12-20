@@ -20,8 +20,6 @@ import VK_ios_sdk
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
-    var window: UIWindow?
-
     private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate(
         responseHandler: self.notificationsService
     )

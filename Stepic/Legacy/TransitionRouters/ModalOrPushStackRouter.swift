@@ -20,7 +20,7 @@ final class ModalOrPushStackRouter: SourcelessRouter, RouterProtocol {
         embedInNavigation: Bool,
         fallbackPath: String
     ) {
-        super.init()
+        super.init(sceneSource: optionalSource)
 
         let possibleSource = self.currentNavigation?.topViewController
         guard let source = optionalSource ?? possibleSource else {
