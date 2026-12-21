@@ -1,29 +1,21 @@
-//
-//  OnboardingViewController.swift
-//  Stepic
-//
-//  Created by Vladislav Kiryukhin on 12.12.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import UIKit
 
 final class OnboardingViewController: UIViewController {
     @IBOutlet var closeButton: UIBarButtonItem!
-    @IBOutlet weak var animatedView: OnboardingAnimatedView!
-    @IBOutlet weak var mainStackView: UIStackView!
-    @IBOutlet weak var secondStackView: UIStackView!
-    @IBOutlet weak var containerView: UIView!
-    @IBOutlet weak var pageControl: UIPageControl!
-    @IBOutlet weak var bottomConstraint: NSLayoutConstraint!
-    @IBOutlet weak var topConstraint: NSLayoutConstraint!
-    @IBOutlet weak var rightParentView: UIView!
-    @IBOutlet weak var rightParentViewTopConstraint: NSLayoutConstraint!
-    @IBOutlet weak var rightParentViewBottomConstraint: NSLayoutConstraint!
+    @IBOutlet var animatedView: OnboardingAnimatedView!
+    @IBOutlet var mainStackView: UIStackView!
+    @IBOutlet var secondStackView: UIStackView!
+    @IBOutlet var containerView: UIView!
+    @IBOutlet var pageControl: UIPageControl!
+    @IBOutlet var bottomConstraint: NSLayoutConstraint!
+    @IBOutlet var topConstraint: NSLayoutConstraint!
+    @IBOutlet var rightParentView: UIView!
+    @IBOutlet var rightParentViewTopConstraint: NSLayoutConstraint!
+    @IBOutlet var rightParentViewBottomConstraint: NSLayoutConstraint!
 
     private var currentPageIndex = 0
 
-    private var scrollView: UIScrollView!
+    private let scrollView = UIScrollView()
     private var pages: [OnboardingPageView] = []
 
     /// Called once onboarding is over: after its dismissal, or after the authorization it presents
@@ -35,19 +27,33 @@ final class OnboardingViewController: UIViewController {
         SceneWindowProvider.mainWindow(for: self)?.rootViewController
     }
 
-    private var backgroundGradient = CAGradientLayer(colors: [UIColor(hex6: 0x3a3947), UIColor(hex6: 0x5d6780)], rotationAngle: -50.0)
+    private var backgroundGradient = CAGradientLayer(
+        colors: [UIColor(hex6: 0x3a3947), UIColor(hex6: 0x5d6780)],
+        rotationAngle: -50.0
+    )
 
-    private var titles = (1...4).map { NSLocalizedString("OnboardingTitle\($0)", comment: "") }
-    private var descriptions = (1...4).map { NSLocalizedString("OnboardingDescription\($0)", comment: "") }
+    private var titles = [
+        NSLocalizedString("OnboardingTitle1", comment: ""),
+        NSLocalizedString("OnboardingTitle2", comment: ""),
+        NSLocalizedString("OnboardingTitle3", comment: ""),
+        NSLocalizedString("OnboardingTitle4", comment: "")
+    ]
+    private var descriptions = [
+        NSLocalizedString("OnboardingDescription1", comment: ""),
+        NSLocalizedString("OnboardingDescription2", comment: ""),
+        NSLocalizedString("OnboardingDescription3", comment: ""),
+        NSLocalizedString("OnboardingDescription4", comment: "")
+    ]
 
     private var shouldUseLandscapeLayout: Bool {
         DeviceInfo.current.orientation.interface.isLandscape
     }
 
-    private let notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService(
-        presenter: NotificationsRequestOnlySettingsAlertPresenter(),
-        analytics: .init(source: .onboarding)
-    )
+    private let notificationsRegistrationService: NotificationsRegistrationServiceProtocol =
+        NotificationsRegistrationService(
+            presenter: NotificationsRequestOnlySettingsAlertPresenter(),
+            analytics: .init(source: .onboarding)
+        )
 
     private let analytics: Analytics = StepikAnalytics.shared
 
@@ -63,7 +69,6 @@ final class OnboardingViewController: UIViewController {
 
         mainStackView.axis = shouldUseLandscapeLayout ? .horizontal : .vertical
 
-        scrollView = UIScrollView()
         scrollView.delegate = self
         scrollView.contentSize.width = CGFloat(titles.count) * self.view.frame.width
         scrollView.isPagingEnabled = true
@@ -95,7 +100,9 @@ final class OnboardingViewController: UIViewController {
 
         mainStackView.axis = shouldUseLandscapeLayout ? .horizontal : .vertical
         topConstraint.constant = shouldUseLandscapeLayout ? 0.0 : 16.0
-        bottomConstraint.constant = shouldUseLandscapeLayout ? (navigationController?.navigationBar.frame.height ?? 40) : 16.0
+        bottomConstraint.constant = shouldUseLandscapeLayout
+            ? (navigationController?.navigationBar.frame.height ?? 40)
+            : 16.0
 
         backgroundGradient.frame = view.bounds
     }
@@ -124,7 +131,8 @@ final class OnboardingViewController: UIViewController {
         let rightParentViewConvertedFrame = view.convert(rightParentView.frame, from: mainStackView)
         scrollView.bounds.origin = CGPoint.zero
         scrollView.frame = shouldUseLandscapeLayout ? rightParentViewConvertedFrame : view.frame
-        scrollView.contentSize.width = CGFloat(titles.count) * (shouldUseLandscapeLayout ? rightParentViewConvertedFrame.width : view.frame.width)
+        let pageWidth = shouldUseLandscapeLayout ? rightParentViewConvertedFrame.width : view.frame.width
+        scrollView.contentSize.width = CGFloat(titles.count) * pageWidth
 
         if pages.isEmpty {
             for i in 0..<titles.count {
@@ -145,7 +153,12 @@ final class OnboardingViewController: UIViewController {
         // Change width, cause we should have resized pageView before text height calculation
         // containerView width is constant after rotation, so we can use it safely
         for i in 0..<pages.count {
-            pages[i].frame = CGRect(x: pages[i].frame.origin.x, y: pages[i].frame.origin.y, width: containerView.frame.width, height: containerView.frame.height)
+            pages[i].frame = CGRect(
+                x: pages[i].frame.origin.x,
+                y: pages[i].frame.origin.y,
+                width: containerView.frame.width,
+                height: containerView.frame.height
+            )
             pages[i].layoutIfNeeded()
         }
 
@@ -159,7 +172,9 @@ final class OnboardingViewController: UIViewController {
 
         if shouldUseLandscapeLayout {
             let maxPagesHeight = pages.map { $0.height }.max() ?? 0
-            rightParentViewTopConstraint.constant = (rightParentView.bounds.size.height - maxPagesHeight - pageControl.bounds.size.height - secondStackView.spacing) / 2
+            let freeHeight = rightParentView.bounds.size.height - maxPagesHeight
+                - pageControl.bounds.size.height - secondStackView.spacing
+            rightParentViewTopConstraint.constant = freeHeight / 2
             rightParentViewBottomConstraint.constant = rightParentViewTopConstraint.constant
         } else {
             rightParentViewTopConstraint.constant = 0
@@ -172,7 +187,12 @@ final class OnboardingViewController: UIViewController {
             let xPosition = convertedCoordinates.origin.x + CGFloat(i) * scrollView.frame.width
             let yPosition = convertedCoordinates.origin.y
 
-            pages[i].frame = CGRect(x: xPosition, y: yPosition, width: containerView.frame.width, height: containerView.frame.height)
+            pages[i].frame = CGRect(
+                x: xPosition,
+                y: yPosition,
+                width: containerView.frame.width,
+                height: containerView.frame.height
+            )
         }
 
         // Update alpha to add fade to scrolling
@@ -190,7 +210,10 @@ final class OnboardingViewController: UIViewController {
     private func nextButtonClick() {
         if currentPageIndex < pages.count - 1 {
             let newScrollViewContentOffsetX = CGFloat(currentPageIndex + 1) * scrollView.frame.width
-            scrollView.setContentOffset(CGPoint(x: newScrollViewContentOffsetX, y: scrollView.contentOffset.y), animated: true)
+            scrollView.setContentOffset(
+                CGPoint(x: newScrollViewContentOffsetX, y: scrollView.contentOffset.y),
+                animated: true
+            )
         } else {
             self.analytics.send(.onboardingCompleted)
 
@@ -225,7 +248,11 @@ extension OnboardingViewController: UIScrollViewDelegate {
         animatedView?.play()
     }
 
-    func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+    func scrollViewWillEndDragging(
+        _ scrollView: UIScrollView,
+        withVelocity velocity: CGPoint,
+        targetContentOffset: UnsafeMutablePointer<CGPoint>
+    ) {
         let offset = scrollView.contentOffset.x / scrollView.frame.width
         animatedView?.flip(percent: Double(offset), didInteractionFinished: true)
     }
