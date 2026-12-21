@@ -7,6 +7,12 @@ disable-model-invocation: true
 
 # iOS code review
 
+First action, before reading any file or fetching anything: take the PR number
+from the input and name the chat exactly `PR #<number>` (for example
+`PR #1192`), with no other words. Without a tool for that, print the line
+`Chat title: PR #1192 (rename with /rename PR #1192)` with the real number.
+On invalid input, skip this and ask for a corrected value.
+
 Review one pull request as an independent second engineer. Judge it against
 the original YouTrack issue and `AGENTS.md`, not against the author's
 explanation. Read `.agents/references/agent-context.md` before step 1. It
@@ -17,20 +23,29 @@ Input: `$ARGUMENTS`
 If the line above still shows a literal placeholder, take the input from the
 developer message that invoked the skill.
 
+If the developer's message has only the number or link, reply in Russian.
+Otherwise reply in the language of the message. Write everything posted
+to GitHub in English.
+
 ## Boundaries
 
-- Read-only toward the PR and the developer's work. Do not edit, stage,
+- Read-only toward the PR's code and the developer's work. Do not edit, stage,
   commit, stash, reset, switch branches or clean files in the developer's
   checkout.
-- Do not push, comment, request changes, approve or merge, and do not change
-  YouTrack, unless the developer asks for that in this session.
+- Running this skill covers only the GitHub writes in step 5: confirmed
+  findings as a regular comment, replies in existing threads, and resolving
+  verified P2 and P3 threads. Do not ask again for them, unless the developer
+  asked not to post.
+- Do not push, open a PR, request changes, approve or merge, do not post
+  unconfirmed findings, and do not change YouTrack, unless the developer asks
+  for that in this session.
 - Extra tests or experiments go into an isolated worktree under the
   scratch or temp directory, never into the PR branch.
 
 ## 1. Initialize
 
 1. Parse and validate the PR number. On invalid input stop and ask.
-2. Name the chat `PR #<number>`, or print the fallback line.
+2. Check that the chat is named as described above.
 3. Fetch the phase 1 facts from the reference: metadata without the
    description, commits, files, diff and check status. Use the GitHub
    source order from the reference: if `gh` fails, try a GitHub MCP server
@@ -85,7 +100,8 @@ author's explanation and existing discussion.
 
 - Requirements: every acceptance criterion is implemented, nothing out of
   scope is changed silently. Report unagreed out-of-scope changes as P2 and
-  suggest a separate linked issue. Report defects in the requirements
+  suggest a separate linked issue. A separate SwiftLint cleanup commit
+  in changed files is allowed by `AGENTS.md`. Report defects in the requirements
   themselves under "Requirement questions", apart from code findings.
 - Architecture: follows the touched module's pattern and `AGENTS.md`.
 - Regressions: callers of changed code, shared logic, previously accepted
@@ -120,8 +136,10 @@ comments. Compare them and the CI results with your findings.
 - Report as new findings only problems nobody raised yet.
 - For a re-review, focus on commits after the previous review and confirm
   each earlier finding as fixed, still open or no longer applicable.
-  Resolving confirmed threads is the reviewer's job (`AGENTS.md`), but do it
-  only when the developer asks in this session; otherwise list them.
+- Give all requests for extra verification in one pass: list the screens,
+  states and iOS versions together. Where a test is enough, ask for a test
+  instead of a manual check. On re-review, add a new request only if new
+  commits caused it.
 
 ## 4. Report
 
@@ -152,4 +170,32 @@ Verdict:
   or tooling prevented a full review. Say what is missing.
 
 End with: PR head SHA reviewed, linked issue, checks run with commands and
-results, CI status, areas not reviewed, and residual risks.
+results, CI status, areas not reviewed, residual risks, and what was posted
+or resolved on GitHub, with links.
+
+## 5. Publish
+
+Do this before the final report, without asking. Commands are in the reference,
+section GitHub.
+
+1. Read the PR head again. If it is not the commit you reviewed, review
+   the new commits first.
+2. Post the new confirmed findings as one review with the `COMMENT` event:
+   a line comment per finding, so that each gets its own thread. Put a finding
+   that has no line in the diff into the review body. Start each finding with
+   its priority (`P1.`). Post nothing if there are no new confirmed findings.
+3. Do not post findings marked as unverified. List them in the report and
+   let the developer decide.
+4. For each existing thread, check the fix on the current head:
+   - P2 or P3, fix verified: resolve the thread.
+   - P0 or P1, fix verified: reply `Fix verified on <sha>.` and leave
+     the thread open for the developer.
+   - The author replied, but the fix is missing or not verified: leave
+     the thread open and reply with what is still missing.
+   - The author has not replied and nothing changed: do nothing.
+   - No longer applicable, or you accept the author's disagreement: reply
+     with the reason and leave the thread open.
+
+   If a thread names no priority, rate it with the table above. When in doubt
+   between P1 and P2, treat it as P1. Do not repeat a reply that is already
+   in the thread.

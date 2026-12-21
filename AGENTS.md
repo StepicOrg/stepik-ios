@@ -33,7 +33,8 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   verified facts from assumptions, especially when documentation is stale.
   Ask only about material ambiguities the task and repository cannot resolve.
 - Keep changes small and independently verifiable. Avoid unrelated refactoring,
-  formatting, renames, and dependency updates.
+  formatting, renames, and dependency updates. The only exception is the
+  SwiftLint cleanup of changed files described in Project and build.
 - Keep to the issue's scope. When a request in the session goes beyond it
   (a UI change, a feature or a fix the issue does not ask for), say so
   before doing it and offer to draft a separate issue linked to the current
@@ -53,6 +54,17 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 - Require explicit authorization for external writes (including tracker updates,
   pushes, and opening or merging PRs), tags, access or signing changes,
   distribution, and store submissions.
+- Two requests already include the authorization for the writes listed here.
+  Do not ask again for them:
+  - A request to fix review findings covers the commits, a regular push
+    of the task branch, and replies in the review threads of its PR.
+  - Running `review-pr` covers publishing confirmed findings as a regular
+    comment (never an approval or a change request), replies in existing
+    threads about the verified state of a fix, and resolving P2 and P3
+    threads whose fix is verified on the current PR head.
+
+  Everything else still needs a direct request: publishing unconfirmed
+  findings, opening a PR, approving, merging, and YouTrack changes.
 - Publish builds (TestFlight and App Store) only with the Fastlane lanes from
   `docs/fastlane.md`. Do not upload, distribute or submit with Xcode, `altool`,
   Transporter, the App Store Connect website or API, or your own scripts unless
@@ -84,10 +96,11 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   prefix.
 - Use `.github/pull_request_template.txt` for PRs to the base branch. Include
   the issue key and description. Keep private links out of public PRs.
-- The reviewer resolves review threads. The author replies `Fixed in <sha>`
-  or explains a disagreement, and leaves the thread open. On re-review the
-  reviewer resolves threads whose fix is confirmed and replies to the rest.
-  Agents resolve threads or reply only when the developer asks in the session.
+- The author replies `Fixed in <sha>` in the review thread or explains
+  a disagreement, and leaves the thread open. On re-review the reviewing agent
+  resolves P2 and P3 threads whose fix it verified on the current PR head,
+  and replies to the rest. The developer resolves P0 and P1 threads: the agent
+  only replies there that the fix is verified, with the commit SHA.
 - Never commit or push directly to `dev` or `master`. For regular releases,
   open a PR from `dev` to `master` and tag the approved commit on `master`
   only when authorized. No `release/*` branch is required. Return released
@@ -152,8 +165,13 @@ If the Pods binary is missing, report pinned lint as skipped even when the scrip
 exits successfully. In that case, if system SwiftLint is available, run `swiftlint version` and
 `swiftlint lint --config .swiftlint.yml "$FILE"` for each changed Swift file.
 Report the version and label these diagnostics as supplemental.
-Resolve new warnings and errors. Leave unrelated violations alone. Never disable
-rules to pass lint or run bulk `autocorrect.sh` without explicit approval.
+Resolve new warnings and errors. In each Swift file you change, also fix
+the violations that were there before, if there are at most 10 of them in
+the file. Skip a fix that makes the code harder to read. Commit this cleanup
+separately, for example `style(lint): fix SwiftLint violations in <file>`.
+With more than 10, leave the old ones alone and mention the file in the report.
+Leave violations in files you do not change alone. Never disable rules to pass
+lint or run bulk `autocorrect.sh` without explicit approval.
 
 ## Migration status
 
