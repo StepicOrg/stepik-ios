@@ -614,7 +614,9 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
                 return
             }
 
-            let assembly = NewProfileSocialProfilesAssembly()
+            let assembly = NewProfileSocialProfilesAssembly(
+                output: self.interactor as? NewProfileSocialProfilesOutputProtocol
+            )
             let viewController = assembly.makeModule()
 
             let headerView = NewProfileBlockHeaderView()
@@ -764,6 +766,8 @@ extension NewProfileViewController: NewProfileViewControllerProtocol {
             self.refreshCreatedCoursesState(.hidden)
         case .certificates:
             self.refreshCertificatesState(.hidden)
+        case .socialProfiles:
+            self.refreshSocialProfilesState(.hidden)
         default:
             assertionFailure("Unsupported module type")
         }

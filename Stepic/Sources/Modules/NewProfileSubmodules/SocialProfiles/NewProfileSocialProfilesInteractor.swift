@@ -6,6 +6,8 @@ protocol NewProfileSocialProfilesInteractorProtocol {
 }
 
 final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteractorProtocol {
+    weak var moduleOutput: NewProfileSocialProfilesOutputProtocol?
+
     private let presenter: NewProfileSocialProfilesPresenterProtocol
     private let provider: NewProfileSocialProfilesProviderProtocol
 
@@ -58,8 +60,15 @@ final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteract
                 DispatchQueue.main.async {
                     print("NewProfileSocialProfilesInteractor :: finish fetching, isOnline = \(isOnline)")
                     switch response.result {
-                    case .success:
-                        strongSelf.presenter.presentSocialProfiles(response: response)
+                    case .success(let socialProfiles):
+                        let displayableSocialProfiles = socialProfiles.filter(\.isDisplayable)
+                        if displayableSocialProfiles.isEmpty {
+                            strongSelf.moduleOutput?.handleEmptySocialProfilesState()
+                        } else {
+                            strongSelf.presenter.presentSocialProfiles(
+                                response: .init(result: .success(displayableSocialProfiles))
+                            )
+                        }
                     case .failure:
                         break
                     }

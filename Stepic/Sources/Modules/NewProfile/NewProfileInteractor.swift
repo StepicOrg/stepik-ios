@@ -362,6 +362,14 @@ extension NewProfileInteractor: NewProfileCreatedCoursesOutputProtocol {
     }
 }
 
+// MARK: - NewProfileInteractor: NewProfileSocialProfilesOutputProtocol -
+
+extension NewProfileInteractor: NewProfileSocialProfilesOutputProtocol {
+    func handleEmptySocialProfilesState() {
+        self.presenter.presentSubmoduleEmptyState(response: .init(module: .socialProfiles))
+    }
+}
+
 // MARK: - NewProfileInteractor: SettingsOutputProtocol -
 
 extension NewProfileInteractor: SettingsOutputProtocol {
