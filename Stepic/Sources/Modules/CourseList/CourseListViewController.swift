@@ -293,7 +293,7 @@ final class VerticalCourseListViewController: CourseListViewController {
     }
 
     private func getTopNavigationBarHeight() -> CGFloat {
-        let statusBarHeight = UIApplication.shared.statusBarFrame.height
+        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
         let navigationBarHeight = self.navigationController?.navigationBar.frame.height ?? 0
         return statusBarHeight + navigationBarHeight
     }

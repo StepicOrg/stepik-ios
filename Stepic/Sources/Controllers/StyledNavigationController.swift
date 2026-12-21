@@ -45,7 +45,7 @@ class StyledNavigationController: UINavigationController {
         }
     }
 
-    override var delegate: UINavigationControllerDelegate? {
+    override weak var delegate: UINavigationControllerDelegate? {
         didSet {
             if self.delegate !== self {
                 fatalError("To set a delegate use `addDelegate(_:)`")
@@ -64,7 +64,7 @@ class StyledNavigationController: UINavigationController {
     }
 
     private lazy var statusBarView: UIView = {
-        let view = UIView(frame: UIApplication.shared.statusBarFrame)
+        let view = UIView()
         view.isUserInteractionEnabled = false
         return view
     }()
@@ -91,7 +91,7 @@ class StyledNavigationController: UINavigationController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        self.statusBarView.frame = UIApplication.shared.statusBarFrame
+        self.updateStatusBarViewFrame()
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -103,7 +103,7 @@ class StyledNavigationController: UINavigationController {
                     return
                 }
                 strongSelf.navigationBar.layoutIfNeeded()
-                strongSelf.statusBarView.frame = UIApplication.shared.statusBarFrame
+                strongSelf.updateStatusBarViewFrame()
             },
             completion: nil
         )
@@ -240,6 +240,15 @@ class StyledNavigationController: UINavigationController {
     }
 
     // MARK: Private API
+
+    private func updateStatusBarViewFrame() {
+        self.statusBarView.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: self.view.bounds.width,
+            height: SceneWindowProvider.statusBarHeight(for: self)
+        )
+    }
 
     private func changeBackgroundColor(_ color: UIColor) {
         self.navigationBar.isTranslucent = true

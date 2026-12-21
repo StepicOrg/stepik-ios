@@ -141,7 +141,7 @@ final class CourseInfoViewController: UIViewController {
     }
 
     override func loadView() {
-        let statusBarHeight = UIApplication.shared.statusBarFrame.height
+        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
         let navigationBarHeight = self.navigationController?.navigationBar.frame.height ?? 0
 
         let appearance = CourseInfoView.Appearance(headerTopOffset: statusBarHeight + navigationBarHeight)
@@ -405,10 +405,7 @@ final class CourseInfoViewController: UIViewController {
         }
 
         let navigationBarHeight = self.navigationController?.navigationBar.bounds.height
-        let statusBarHeight = min(
-            UIApplication.shared.statusBarFrame.size.width,
-            UIApplication.shared.statusBarFrame.size.height
-        )
+        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
         let topPadding = (navigationBarHeight ?? 0) + statusBarHeight
 
         let offsetWithHeader = scrollOffset

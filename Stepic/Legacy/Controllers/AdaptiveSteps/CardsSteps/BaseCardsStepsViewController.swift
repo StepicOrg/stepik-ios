@@ -48,9 +48,9 @@ final class BaseCardsStepsViewController: CardsStepsViewController {
         super.viewDidLayoutSubviews()
 
         self.statusBarPad?.frame = CGRect(
-            x: UIApplication.shared.statusBarFrame.origin.x,
-            y: UIApplication.shared.statusBarFrame.origin.y,
-            width: UIApplication.shared.statusBarFrame.width,
+            x: 0,
+            y: 0,
+            width: self.view.bounds.width,
             height: progressBar.frame.origin.y
         )
 
