@@ -11,9 +11,14 @@ final class StyledTabBarViewController: UITabBarController {
         )
     }
 
-    /// Called after each appearance that leaves the root uncovered, so not while the first launch onboarding is shown.
+    /// Called after each appearance that leaves the root uncovered, and once the first launch onboarding
+    /// and the authorization it presents are over.
     /// `SceneDelegate` uses it to deliver external inputs only after the interface is on screen.
     var didAppearHandler: (() -> Void)?
+
+    /// Onboarding presents authorization from the root after its own dismissal, so the root appears
+    /// uncovered in between. A transition started then fails, as the authorization presentation is under way.
+    private var isShowingFirstLaunchFlow = false
 
     private lazy var items: [TabBarItemInfo] = {
         var modulesTabs = StepikApplicationsInfo.Modules.tabs?.compactMap { uniqueIdentifier in
@@ -101,14 +106,19 @@ final class StyledTabBarViewController: UITabBarController {
             )
             onboardingViewController.modalPresentationStyle = .fullScreen
 
+            let onboarding = (onboardingViewController as? UINavigationController)?.viewControllers.first
+            if let onboarding = onboarding as? OnboardingViewController {
+                self.isShowingFirstLaunchFlow = true
+                onboarding.didFinishHandler = { [weak self] in
+                    self?.isShowingFirstLaunchFlow = false
+                    self?.reportAppearanceIfUncovered()
+                }
+            }
+
             self.present(onboardingViewController, animated: true)
         }
 
-        // While onboarding covers the root, a transition started from the root is lost or hidden under it.
-        // Onboarding is full screen, so the root appears again once it is dismissed.
-        if self.presentedViewController == nil {
-            self.didAppearHandler?()
-        }
+        self.reportAppearanceIfUncovered()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -124,6 +134,15 @@ final class StyledTabBarViewController: UITabBarController {
     }
 
     // MARK: Private API
+
+    /// A transition started from the root while something covers it is lost or hidden under it.
+    private func reportAppearanceIfUncovered() {
+        guard !self.isShowingFirstLaunchFlow, self.presentedViewController == nil else {
+            return
+        }
+
+        self.didAppearHandler?()
+    }
 
     // FIXME: Create SVProgressHUD configurator.
     private func updateSVProgressHUDDefaultStyle() {

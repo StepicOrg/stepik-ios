@@ -103,13 +103,64 @@ final class SceneDelegateTests: XCTestCase {
         window.rootViewController = root
         window.makeKeyAndVisible()
 
-        // First launch: the root presents onboarding as it appears, and inputs must wait for its dismissal.
-        expect((root.presentedViewController as? UINavigationController)?.viewControllers.first)
-            .toEventually(beAKindOf(OnboardingViewController.self), timeout: .seconds(5))
+        // First launch: the root presents onboarding as it appears, and inputs must wait until it is over.
+        let presentedOnboarding = { (root.presentedViewController as? UINavigationController)?.viewControllers.first }
+        expect(presentedOnboarding()).toEventually(beAKindOf(OnboardingViewController.self), timeout: .seconds(5))
+        let onboarding = try XCTUnwrap(presentedOnboarding() as? OnboardingViewController)
+        expect(root.presentedViewController?.transitionCoordinator).toEventually(beNil(), timeout: .seconds(5))
         expect(appearanceCount) == 0
 
+        // Start: onboarding is dismissed, and the root appears before authorization is presented from it.
         root.dismiss(animated: false)
-        expect(appearanceCount).toEventually(equal(1), timeout: .seconds(5))
+        expect(root.presentedViewController).toEventually(beNil(), timeout: .seconds(5))
+        expect(appearanceCount) == 0
+
+        // Authorization finished or cancelled.
+        onboarding.didFinishHandler?()
+        expect(appearanceCount) == 1
+    }
+
+    func testDeliversAuthorizationCallbacksBeforeInterfaceIsReady() throws {
+        let handler = SceneLifecycleHandlerSpy()
+        let sceneDelegate = SceneDelegate()
+        sceneDelegate.lifecycleHandler = handler
+
+        let callbackURL = try XCTUnwrap(URL(string: "stepic://stepik.org/?code=abc"))
+        let deepLinkURL = try XCTUnwrap(URL(string: "https://stepik.org/course/1"))
+        handler.inputHandler.authorizationCallbackURLs = [callbackURL]
+
+        // First launch: the gate waits for onboarding and authorization, which needs its callback meanwhile.
+        sceneDelegate.openURL(deepLinkURL, options: [:])
+        sceneDelegate.openURL(callbackURL, options: [:])
+        expect(handler.inputHandler.openedURLs) == [callbackURL]
+
+        handler.externalInputGate.rootDidAppear()
+        handler.externalInputGate.sceneDidBecomeActive()
+        expect(handler.inputHandler.openedURLs) == [callbackURL, deepLinkURL]
+    }
+
+    func testRecognizesAuthorizationCallbacks() throws {
+        let appDelegate = try XCTUnwrap(UIApplication.shared.delegate as? AppDelegate)
+        let handler = appDelegate.externalInputHandler
+
+        let callbacks = [
+            "stepic://stepik.org/?code=abc",
+            "stepic://stepik.org/?error=social_signup_with_existing_email&email=a%40b.c",
+            "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)://authorize#access_token=abc",
+            "com.googleusercontent.apps.123-abc:/oauth2redirect?state=abc"
+        ]
+        for callback in callbacks {
+            expect(handler.isAuthorizationCallback(try XCTUnwrap(URL(string: callback)))) == true
+        }
+
+        let otherURLs = [
+            "https://stepik.org/course/1",
+            "https://stepik.widget.link/catalog",
+            "stepic://stepik.org/catalog"
+        ]
+        for otherURL in otherURLs {
+            expect(handler.isAuthorizationCallback(try XCTUnwrap(URL(string: otherURL)))) == false
+        }
     }
 
     func testForwardsEachSceneEventOnce() throws {
@@ -156,10 +207,14 @@ private final class SceneLifecycleHandlerSpy: SceneLifecycleHandling {
 }
 
 private final class ExternalInputHandlerSpy: ExternalInputHandling {
+    var authorizationCallbackURLs: Set<URL> = []
+
     private(set) var events: [String] = []
     private(set) var openedURLs: [URL] = []
     private(set) var openedURLSourceApplications: [String?] = []
     private(set) var continuedURLs: [URL?] = []
+
+    func isAuthorizationCallback(_ url: URL) -> Bool { self.authorizationCallbackURLs.contains(url) }
 
     func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
         self.events.append("openURL")

@@ -8,6 +8,10 @@ import VK_ios_sdk
 /// With the scene lifecycle UIKit delivers them to the scene delegate, which passes them here
 /// through `ExternalInputGate` once the interface is ready.
 protocol ExternalInputHandling: AnyObject {
+    /// Whether the URL completes a sign-in started on the authorization screen.
+    /// Such URLs bypass `ExternalInputGate`: on first launch the gate waits for that screen to close.
+    func isAuthorizationCallback(_ url: URL) -> Bool
+
     @discardableResult
     func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool
 
@@ -41,6 +45,20 @@ final class ExternalInputHandler: ExternalInputHandling {
     }
 
     // MARK: Opening a URL-Specified Resource
+
+    /// Matches the authorization branches of `openURL(_:options:)`.
+    func isAuthorizationCallback(_ url: URL) -> Bool {
+        let socialSchemes = [
+            "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)",
+            "fb\(StepikApplicationsInfo.SocialInfo.AppIds.facebook)"
+        ]
+        if let scheme = url.scheme?.lowercased(),
+           socialSchemes.contains(scheme) || scheme.hasPrefix("com.googleusercontent.apps.") {
+            return true
+        }
+
+        return Parser.codeFromURL(url) != nil || url.getKeyVals()?["error"] == "social_signup_with_existing_email"
+    }
 
     @discardableResult
     func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {

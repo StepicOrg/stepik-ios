@@ -99,6 +99,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
 
+        if lifecycleHandler.externalInputHandler.isAuthorizationCallback(url) {
+            lifecycleHandler.externalInputHandler.openURL(url, options: options)
+            return
+        }
+
         lifecycleHandler.externalInputGate.enqueue(key: .url(url)) { [weak lifecycleHandler] in
             lifecycleHandler?.externalInputHandler.openURL(url, options: options)
         }

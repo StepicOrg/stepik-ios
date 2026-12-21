@@ -26,6 +26,10 @@ final class OnboardingViewController: UIViewController {
     private var scrollView: UIScrollView!
     private var pages: [OnboardingPageView] = []
 
+    /// Called once onboarding is over: after its dismissal, or after the authorization it presents
+    /// finishes or is cancelled.
+    var didFinishHandler: (() -> Void)?
+
     /// The root of the scene that shows onboarding, which presents authorization after onboarding is dismissed.
     var authSource: UIViewController? {
         SceneWindowProvider.mainWindow(for: self)?.rootViewController
@@ -112,6 +116,7 @@ final class OnboardingViewController: UIViewController {
         self.dismiss(animated: true) {
             self.analytics.send(.onboardingScreenClosed(index: self.currentPageIndex + 1))
             self.notificationsRegistrationService.registerForRemoteNotifications()
+            self.didFinishHandler?()
         }
     }
 
@@ -191,9 +196,14 @@ final class OnboardingViewController: UIViewController {
 
             // Resolved before the dismissal removes onboarding from its scene's window.
             let authSource = self.authSource
+            let didFinishHandler = self.didFinishHandler
 
             self.dismiss(animated: true, completion: {
                 self.notificationsRegistrationService.registerForRemoteNotifications()
+
+                if authSource == nil {
+                    didFinishHandler?()
+                }
             })
 
             if let authSource = authSource {
@@ -201,8 +211,9 @@ final class OnboardingViewController: UIViewController {
                     controller: authSource,
                     success: { [weak authSource] in
                         TabBarRouter(tab: .profile, sceneSource: authSource).route()
+                        didFinishHandler?()
                     },
-                    cancel: nil
+                    cancel: didFinishHandler
                 )
             }
         }
