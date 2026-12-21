@@ -11,6 +11,15 @@ final class StyledTabBarViewController: UITabBarController {
         )
     }
 
+    /// Called after each appearance that leaves the root uncovered, and once the first launch onboarding
+    /// and the authorization it presents are over.
+    /// `SceneDelegate` uses it to deliver external inputs only after the interface is on screen.
+    var didAppearHandler: (() -> Void)?
+
+    /// Onboarding presents authorization from the root after its own dismissal, so the root appears
+    /// uncovered in between. A transition started then fails, as the authorization presentation is under way.
+    private var isShowingFirstLaunchFlow = false
+
     private lazy var items: [TabBarItemInfo] = {
         var modulesTabs = StepikApplicationsInfo.Modules.tabs?.compactMap { uniqueIdentifier in
             TabController(rawValue: uniqueIdentifier)?.itemInfo
@@ -97,8 +106,19 @@ final class StyledTabBarViewController: UITabBarController {
             )
             onboardingViewController.modalPresentationStyle = .fullScreen
 
+            let onboarding = (onboardingViewController as? UINavigationController)?.viewControllers.first
+            if let onboarding = onboarding as? OnboardingViewController {
+                self.isShowingFirstLaunchFlow = true
+                onboarding.didFinishHandler = { [weak self] in
+                    self?.isShowingFirstLaunchFlow = false
+                    self?.reportAppearanceIfUncovered()
+                }
+            }
+
             self.present(onboardingViewController, animated: true)
         }
+
+        self.reportAppearanceIfUncovered()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -114,6 +134,15 @@ final class StyledTabBarViewController: UITabBarController {
     }
 
     // MARK: Private API
+
+    /// A transition started from the root while something covers it is lost or hidden under it.
+    private func reportAppearanceIfUncovered() {
+        guard !self.isShowingFirstLaunchFlow, self.presentedViewController == nil else {
+            return
+        }
+
+        self.didAppearHandler?()
+    }
 
     // FIXME: Create SVProgressHUD configurator.
     private func updateSVProgressHUDDefaultStyle() {
@@ -141,18 +170,17 @@ final class StyledTabBarViewController: UITabBarController {
         for i in 1...items.count {
             if i >= tabBar.subviews.count { break }
 
-            for badgeView in tabBar.subviews[i].subviews {
-                if NSStringFromClass(badgeView.classForCoder) == "_UIBadgeView" {
-                    badgeView.layer.transform = CATransform3DIdentity
+            for badgeView in tabBar.subviews[i].subviews
+                where NSStringFromClass(badgeView.classForCoder) == "_UIBadgeView" {
+                badgeView.layer.transform = CATransform3DIdentity
 
-                    if DeviceInfo.current.orientation.interface.isLandscape {
-                        badgeView.layer.transform = CATransform3DMakeTranslation(-2.0, 5.0, 1.0)
+                if DeviceInfo.current.orientation.interface.isLandscape {
+                    badgeView.layer.transform = CATransform3DMakeTranslation(-2.0, 5.0, 1.0)
+                } else {
+                    if DeviceInfo.current.isPad {
+                        badgeView.layer.transform = CATransform3DMakeTranslation(1.0, 3.0, 1.0)
                     } else {
-                        if DeviceInfo.current.isPad {
-                            badgeView.layer.transform = CATransform3DMakeTranslation(1.0, 3.0, 1.0)
-                        } else {
-                            badgeView.layer.transform = CATransform3DMakeTranslation(-6.0, -1.0, 1.0)
-                        }
+                        badgeView.layer.transform = CATransform3DMakeTranslation(-6.0, -1.0, 1.0)
                     }
                 }
             }

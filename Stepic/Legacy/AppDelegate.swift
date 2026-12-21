@@ -1,43 +1,43 @@
-//
-//  AppDelegate.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 25.08.15.
-//  Copyright (c) 2015 Alex Karpov. All rights reserved.
-//
-
-//import FBSDKCoreKit
 import FirebaseCore
 import FirebaseMessaging
-import GoogleSignIn
 import IQKeyboardManagerSwift
 import MediaPlayer
 import Presentr
 import PromiseKit
 import SVProgressHUD
 import UIKit
-import VK_ios_sdk
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
-    private lazy var userNotificationsCenterDelegate = UserNotificationsCenterDelegate(
+    private lazy var userNotificationsCenterHandler = UserNotificationsCenterDelegate(
         responseHandler: self.notificationsService
     )
-    lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol = NotificationsRegistrationService()
-    private lazy var notificationsService = NotificationsService()
+    lazy var notificationsRegistrationService: NotificationsRegistrationServiceProtocol =
+        NotificationsRegistrationService()
+    private lazy var notificationsService = NotificationsService(scheduleNavigation: self.scheduleNavigation)
     private lazy var notificationPermissionStatusSettingsObserver = NotificationPermissionStatusSettingsObserver()
-    private lazy var branchService = BranchService()
+    private lazy var branchService = BranchService(scheduleNavigation: self.scheduleNavigation)
     private lazy var coursePurchaseReminder: CoursePurchaseReminderProtocol = CoursePurchaseReminder.default
-    private lazy var spotlightContinueUserActivityService: SpotlightContinueUserActivityServiceProtocol = SpotlightContinueUserActivityService()
-    private lazy var applicationShortcutService: ApplicationShortcutServiceProtocol = ApplicationShortcutService()
     private lazy var userCoursesObserver: UserCoursesObserverProtocol = UserCoursesObserver()
     private lazy var visitedCoursesCleaner: VisitedCoursesCleanerProtocol = VisitedCoursesCleaner()
     private lazy var analyticsStorageManager: AnalyticsStorageManagerProtocol = AnalyticsStorageManager.default
     private lazy var analytics: Analytics = StepikAnalytics.shared
 
-    private lazy var siriShortcutsContinueUserActivityService: SiriShortcutsContinueUserActivityServiceProtocol = SiriShortcutsContinueUserActivityService()
-
     private lazy var widgetService = WidgetService()
+
+    let externalInputGate = ExternalInputGate()
+    lazy var externalInputHandler: ExternalInputHandling = ExternalInputHandler(
+        branchService: self.branchService,
+        widgetService: self.widgetService
+    )
+
+    /// Delivers navigation from inputs that reach the app delegate (notification taps, Branch sessions)
+    /// through `externalInputGate`, after the interface is ready.
+    private lazy var scheduleNavigation: (@escaping () -> Void) -> Void = { [externalInputGate] navigation in
+        Task { @MainActor in
+            externalInputGate.enqueue(navigation)
+        }
+    }
 
     private var applicationDidBecomeActiveAfterLaunch = true
     private let notificationsBadgeCountRefresher = NotificationsBadgeCountRefresher.default
@@ -52,7 +52,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         FLEXManager.setup()
 
         AnalyticsHelper.sharedHelper.setupAnalytics()
-        AnalyticsUserProperties.shared.setApplicationID(id: Bundle.main.bundleIdentifier!)
+        if let bundleIdentifier = Bundle.main.bundleIdentifier {
+            AnalyticsUserProperties.shared.setApplicationID(id: bundleIdentifier)
+        }
         AnalyticsUserProperties.shared.updateUserID()
         AnalyticsUserProperties.shared.updateIsDarkModeEnabled()
         AnalyticsUserProperties.shared.updateAccessibilityFontScale()
@@ -111,7 +113,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.notificationsRegistrationService.renewDeviceToken()
         LocalNotificationsMigrator().migrateIfNeeded()
         self.notificationsService.handleLaunchOptions(launchOptions)
-        self.userNotificationsCenterDelegate.attachNotificationDelegate()
+        self.userNotificationsCenterHandler.attachNotificationDelegate()
         self.notificationPermissionStatusSettingsObserver.observe()
 
         self.notificationsBadgeCountRefresher.refresh()
@@ -128,12 +130,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
         IAPService.shared.startObservingPayments()
 
-        // If app launched using a quick action, perform the requested quick action and return a value of false
-        // to prevent call the application:performActionForShortcutItem:completionHandler: method.
-        if self.applicationShortcutService.handleLaunchOptions(launchOptions) {
-            return false
-        }
-
+        // With the scene lifecycle the launch options contain no URL, user activity or quick action:
+        // `SceneDelegate` receives them in the scene connection options.
         return true
     }
 
@@ -259,109 +257,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
             } else if let token = token {
                 self?.notificationsRegistrationService.registerDevice(token)
             }
-        }
-    }
-
-    // MARK: - Continuing User Activity and Handling Quick Actions
-
-    // With the scene lifecycle UIKit calls the scene delegate instead. `SceneDelegate` forwards to these
-    // methods and to `application(_:open:options:)`, so they run once per input.
-
-    func application(
-        _ application: UIApplication,
-        continue userActivity: NSUserActivity,
-        restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
-    ) -> Bool {
-        if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
-            print("\(String(describing: userActivity.webpageURL?.absoluteString))")
-            if let url = userActivity.webpageURL {
-                if self.branchService.canOpenWithBranch(url: url) {
-                    self.branchService.continueUserActivity(userActivity)
-                } else {
-                    self.handleOpenedFromDeepLink(url)
-                }
-                return true
-            }
-        }
-
-        if self.siriShortcutsContinueUserActivityService.continueUserActivity(userActivity) {
-            return true
-        }
-        if self.spotlightContinueUserActivityService.continueUserActivity(userActivity) {
-            return true
-        }
-
-        return false
-    }
-
-    func application(
-        _ application: UIApplication,
-        performActionFor shortcutItem: UIApplicationShortcutItem,
-        completionHandler: @escaping (Bool) -> Void
-    ) {
-        completionHandler(self.applicationShortcutService.handleShortcutItem(shortcutItem))
-    }
-
-    // MARK: - Opening a URL-Specified Resource -
-
-    func application(
-        _ app: UIApplication,
-        open url: URL,
-        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-    ) -> Bool {
-        print("opened app via url \(url.absoluteString)")
-
-        let sourceApplicationOrNil = options[.sourceApplication] as? String
-
-        if VKSdk.processOpen(url, fromApplication: sourceApplicationOrNil) {
-            return true
-        }
-//        if ApplicationDelegate.shared.application(app, open: url, options: options) {
-//            return true
-//        }
-        if GIDSignIn.sharedInstance.handle(url) {
-            return true
-        }
-        if url.scheme == "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)"
-            || url.scheme == "fb\(StepikApplicationsInfo.SocialInfo.AppIds.facebook)" {
-            return true
-        }
-
-        if let code = Parser.codeFromURL(url) {
-            // Auth token
-            NotificationCenter.default.post(
-                name: Foundation.Notification.Name(rawValue: "ReceivedAuthorizationCodeNotification"),
-                object: self,
-                userInfo: ["code": code]
-            )
-        } else if let queryDict = url.getKeyVals(),
-                  let error = queryDict["error"], error == "social_signup_with_existing_email" {
-            // Auth redirect with registered email
-            let email = (queryDict["email"] ?? "").removingPercentEncoding
-            if let topViewController = ControllerHelper.getTopViewController() as? AuthNavigationViewController {
-                topViewController.route(from: .social, to: .email(email: email))
-            }
-        } else {
-            if self.branchService.canOpenWithBranch(url: url) {
-                self.branchService.openURL(app: app, open: url, options: options)
-            } else if #available(iOS 14.0, *), self.widgetService.canOpenRouteURL(url) {
-                self.widgetService.openRouteURL(url)
-            } else {
-                // Other actions
-                self.handleOpenedFromDeepLink(url)
-            }
-        }
-
-        return true
-    }
-
-    // MARK: Private Helpers
-
-    private func handleOpenedFromDeepLink(_ url: URL) {
-        let deepLinkRoutingService = DeepLinkRoutingService()
-
-        DispatchQueue.main.async {
-            deepLinkRoutingService.route(path: url.absoluteString)
         }
     }
 

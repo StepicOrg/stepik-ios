@@ -2,35 +2,27 @@ import UIKit
 
 /// App-wide reactions to the events of the only window scene (`UIApplicationSupportsMultipleScenes` is `false`).
 ///
-/// With a scene manifest UIKit no longer calls the app delegate's URL, user activity and quick action methods,
-/// so `SceneDelegate` bridges them to the existing `AppDelegate` handlers.
 /// The app delegate has no window: routers use the scene's window through `SceneWindowProvider`.
+@MainActor
 protocol SceneLifecycleHandling: AnyObject {
+    /// Delays navigation from external inputs until the scene's interface is ready.
+    var externalInputGate: ExternalInputGate { get }
+    /// Handles URLs, user activities and quick actions that UIKit delivers to the scene delegate.
+    var externalInputHandler: ExternalInputHandling { get }
+
     /// - Parameter notificationUserInfo: The payload of the notification whose tap connected the scene.
     func handleSceneDidConnect(notificationUserInfo: [AnyHashable: Any]?)
     func handleSceneWillEnterForeground()
     func handleSceneDidBecomeActive()
     func handleSceneWillResignActive()
-
-    func application(
-        _ app: UIApplication,
-        open url: URL,
-        options: [UIApplication.OpenURLOptionsKey: Any]
-    ) -> Bool
-
-    func application(
-        _ application: UIApplication,
-        continue userActivity: NSUserActivity,
-        restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
-    ) -> Bool
-
-    func application(
-        _ application: UIApplication,
-        performActionFor shortcutItem: UIApplicationShortcutItem,
-        completionHandler: @escaping (Bool) -> Void
-    )
 }
 
+/// Receives the scene's lifecycle events and its external inputs.
+///
+/// Inputs that launch the app come in the connection options, the others in the scene's input callbacks.
+/// Each one goes through `ExternalInputGate`, so it is handled once, after the root has appeared
+/// and while the scene is active. Notification taps are routed by `UserNotificationsCenterDelegate`
+/// through the same gate.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// Created by UIKit from `UISceneStoryboardFile`.
     var window: UIWindow?
@@ -45,6 +37,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.lifecycleHandler?.handleSceneDidConnect(
             notificationUserInfo: connectionOptions.notificationResponse?.notification.request.content.userInfo
         )
+        self.observeRootAppearance()
 
         // Inputs that launched the app arrive here instead of the scene's input callbacks.
         self.scene(scene, openURLContexts: connectionOptions.urlContexts)
@@ -56,15 +49,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
+    func sceneDidDisconnect(_ scene: UIScene) {
+        self.lifecycleHandler?.externalInputGate.sceneDidDisconnect()
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         self.lifecycleHandler?.handleSceneWillEnterForeground()
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         self.lifecycleHandler?.handleSceneDidBecomeActive()
+        self.lifecycleHandler?.externalInputGate.sceneDidBecomeActive()
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
+        self.lifecycleHandler?.externalInputGate.sceneWillResignActive()
         self.lifecycleHandler?.handleSceneWillResignActive()
     }
 
@@ -77,11 +76,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-        _ = self.lifecycleHandler?.application(
-            UIApplication.shared,
-            continue: userActivity,
-            restorationHandler: { _ in }
-        )
+        guard let lifecycleHandler = self.lifecycleHandler else {
+            return
+        }
+
+        let key = userActivity.webpageURL.map(ExternalInputGate.Key.url)
+        lifecycleHandler.externalInputGate.enqueue(key: key) { [weak lifecycleHandler] in
+            lifecycleHandler?.externalInputHandler.continueUserActivity(userActivity)
+        }
     }
 
     func windowScene(
@@ -93,19 +95,36 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) {
-        _ = self.lifecycleHandler?.application(UIApplication.shared, open: url, options: options)
+        guard let lifecycleHandler = self.lifecycleHandler else {
+            return
+        }
+
+        if lifecycleHandler.externalInputHandler.isAuthorizationCallback(url) {
+            lifecycleHandler.externalInputHandler.openURL(url, options: options)
+            return
+        }
+
+        lifecycleHandler.externalInputGate.enqueue(key: .url(url)) { [weak lifecycleHandler] in
+            lifecycleHandler?.externalInputHandler.openURL(url, options: options)
+        }
     }
 
+    /// `completionHandler` is called when the quick action is handled, or with `false` when it is dropped.
     func performShortcutItem(_ shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         guard let lifecycleHandler = self.lifecycleHandler else {
             return completionHandler(false)
         }
 
-        lifecycleHandler.application(
-            UIApplication.shared,
-            performActionFor: shortcutItem,
-            completionHandler: completionHandler
-        )
+        let isEnqueued = lifecycleHandler.externalInputGate.enqueue(
+            key: .shortcutItem(type: shortcutItem.type)
+        ) { [weak lifecycleHandler] in
+            completionHandler(lifecycleHandler?.externalInputHandler.performShortcutItem(shortcutItem) ?? false)
+        }
+
+        // The same quick action is already waiting.
+        if !isEnqueued {
+            completionHandler(false)
+        }
     }
 
     static func makeOpenURLOptions(
@@ -115,5 +134,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         result[.sourceApplication] = options.sourceApplication
         result[.annotation] = options.annotation
         return result
+    }
+
+    // MARK: Private API
+
+    /// External inputs wait for the first appearance of the root, which on the first launch presents
+    /// the onboarding. A root of another type (none is expected) does not delay them.
+    private func observeRootAppearance() {
+        guard let gate = self.lifecycleHandler?.externalInputGate else {
+            return
+        }
+
+        if let tabBarController = self.window?.rootViewController as? StyledTabBarViewController {
+            tabBarController.didAppearHandler = { [weak gate] in
+                gate?.rootDidAppear()
+            }
+        } else {
+            gate.rootDidAppear()
+        }
     }
 }

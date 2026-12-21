@@ -9,17 +9,22 @@ final class NotificationsService {
     private let localNotificationsService: LocalNotificationsService
     private let deepLinkRoutingService: DeepLinkRoutingService
     private let analytics: Analytics
+    private let scheduleNavigation: (@escaping () -> Void) -> Void
 
     private var didReportApplicationLaunch = false
 
+    /// - Parameter scheduleNavigation: Runs the routing to the screen of a tapped notification on the main queue.
+    ///   The app delegate delays it until the interface is ready, while analytics is sent at once.
     init(
         localNotificationsService: LocalNotificationsService = LocalNotificationsService(),
         deepLinkRoutingService: DeepLinkRoutingService = DeepLinkRoutingService(),
-        analytics: Analytics = StepikAnalytics.shared
+        analytics: Analytics = StepikAnalytics.shared,
+        scheduleNavigation: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }
     ) {
         self.localNotificationsService = localNotificationsService
         self.deepLinkRoutingService = deepLinkRoutingService
         self.analytics = analytics
+        self.scheduleNavigation = scheduleNavigation
         self.addObservers()
     }
 
@@ -110,7 +115,7 @@ extension NotificationsService {
 
     private func routeLocalNotification(with userInfo: NotificationUserInfo?) {
         func route(to route: DeepLinkRoute) {
-            DispatchQueue.main.async {
+            self.scheduleNavigation {
                 self.deepLinkRoutingService.route(route)
             }
         }
@@ -264,7 +269,7 @@ extension NotificationsService {
 
         CoreDataHelper.shared.save()
 
-        DispatchQueue.main.async {
+        self.scheduleNavigation {
             NotificationReactionHandler().handle(with: notification)
         }
     }
@@ -279,7 +284,7 @@ extension NotificationsService {
     }
 
     private func resolveRemoteAchievementNotification(_ userInfo: NotificationUserInfo) {
-        DispatchQueue.main.async {
+        self.scheduleNavigation {
             TabBarRouter(tab: .profile).route()
         }
     }
@@ -289,7 +294,7 @@ extension NotificationsService {
             return print("remote notification received: unable to parse notification: \(userInfo)")
         }
 
-        DispatchQueue.main.async {
+        self.scheduleNavigation {
             self.deepLinkRoutingService.route(path: storyURL)
         }
     }
