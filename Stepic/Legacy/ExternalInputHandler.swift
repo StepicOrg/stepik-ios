@@ -44,8 +44,6 @@ final class ExternalInputHandler: ExternalInputHandling {
 
     @discardableResult
     func openURL(_ url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
-        print("opened app via url \(url.absoluteString)")
-
         let sourceApplicationOrNil = options[.sourceApplication] as? String
 
         if VKSdk.processOpen(url, fromApplication: sourceApplicationOrNil) {
@@ -90,7 +88,6 @@ final class ExternalInputHandler: ExternalInputHandling {
     @discardableResult
     func continueUserActivity(_ userActivity: NSUserActivity) -> Bool {
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
-            print("\(String(describing: userActivity.webpageURL?.absoluteString))")
             if let url = userActivity.webpageURL {
                 if self.branchService.canOpenWithBranch(url: url) {
                     self.branchService.continueUserActivity(userActivity)
