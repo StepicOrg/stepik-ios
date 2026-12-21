@@ -121,7 +121,17 @@ extension NewProfileView: UIScrollViewDelegate {
             self.scrollableStackView.contentInsets
         }
         set {
+            let previousTopInset = self.scrollableStackView.contentInsets.top
+            let previousOffset = self.scrollableStackView.contentOffset
             self.scrollableStackView.contentInsets = newValue
+
+            // Content that rests at the top stays there when the inset changes, for example on rotation.
+            if previousOffset.y <= -previousTopInset && previousTopInset != newValue.top {
+                self.scrollableStackView.contentOffset = CGPoint(
+                    x: previousOffset.x,
+                    y: previousOffset.y + previousTopInset - newValue.top
+                )
+            }
         }
     }
 

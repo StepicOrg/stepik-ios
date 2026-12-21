@@ -118,15 +118,9 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
         }
     }
 
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-
-        coordinator.animate(
-            alongsideTransition: { _ in
-                self.updateContentInsets()
-            },
-            completion: nil
-        )
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        self.updateContentInsets()
     }
 
     // MARK: Private API
@@ -277,9 +271,10 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
     }
 
     private func updateContentInsets() {
+        // The safe area ends at the navigation bar's bottom edge. On rotation it is updated before the bar's frame.
         let contentInsets = self.isStretchyHeaderAvailable
             ? .zero
-            : UIEdgeInsets(top: self.getTopBarHeight(), left: 0, bottom: 0, right: 0)
+            : UIEdgeInsets(top: self.view.safeAreaInsets.top, left: 0, bottom: 0, right: 0)
         self.newProfileView?.contentInsets = contentInsets
 
         if self.isStretchyHeaderAvailable {
