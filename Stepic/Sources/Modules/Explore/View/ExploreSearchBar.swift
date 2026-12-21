@@ -14,7 +14,7 @@ final class ExploreSearchBar: UISearchBar {
 
     weak var searchBarDelegate: UISearchBarDelegate?
 
-    override var delegate: UISearchBarDelegate? {
+    override weak var delegate: UISearchBarDelegate? {
         willSet {
             if newValue !== self {
                 fatalError("Use property searchBarDelegate to set or get delegate")
