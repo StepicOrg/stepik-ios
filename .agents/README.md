@@ -42,7 +42,9 @@ Configure access locally and never commit tokens or connection secrets:
 - GitHub: `gh auth login`.
 - YouTrack MCP and REST need a permanent token with YouTrack scope from Profile,
   Account Security, Tokens. If New token is disabled, ask an administrator for
-  the Read Service permission. OAuth sign-in does not work on this server.
+  the Read Service permission or a group the YouTrack service is visible to.
+  OAuth sign-in does not work on this server
+  (`Dynamic client registration not supported`).
   Without a token, use a signed-in browser or paste the issue text.
 - YouTrack MCP (Claude Code), with the token:
   `claude mcp add --transport http --header "Authorization: Bearer <token>" youtrack https://youtrack.stepik.net/mcp`

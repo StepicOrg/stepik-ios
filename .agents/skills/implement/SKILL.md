@@ -20,17 +20,19 @@ developer message that invoked the skill.
 
 - Ask before changing dependencies, deployment targets, signing or
   the persisted data schema.
-- Push and open a PR, always as a draft, only when the developer asked for it
-  in this session.
+- `AGENTS.md`, section Working agreements, defines when pushes, PRs and other
+  external writes are allowed. Open PRs only as drafts.
 - If the working tree is dirty in files the task must touch, stop and ask.
 
 ## 1. Initialize
 
 1. Validate the issue key and name the chat.
-2. Fetch the issue. Without its text do not continue.
-3. Work out the goal, acceptance criteria, scope, constraints and blockers. If
-   the issue is resolved, or blocked by an unresolved one, say so and ask
-   whether to proceed.
+2. Fetch the issue. If it is not available, report the reason, ask for its text
+   and do not continue with guessed requirements.
+3. Work out the goal, acceptance criteria, state, priority, linked and blocking
+   issues, relevant comments and attachments. Define scope, out-of-scope items,
+   constraints and possible blockers. If the issue is resolved, or blocked by
+   an unresolved one, say so and ask whether to proceed.
 4. Check the repository state and look for branches with the whole key
    (`APPS-392` must not match `APPS-3925`):
 
@@ -53,7 +55,8 @@ developer message that invoked the skill.
 
    If the reused branch is ahead of its base, compare its commits with
    the acceptance criteria and plan only the remaining work.
-6. State your assumptions and keep going.
+6. Ask the developer only about material ambiguities. State any other reasonable
+   assumption you make and keep going.
 
 ## 2. Implement
 
@@ -65,9 +68,10 @@ developer message that invoked the skill.
       screen hierarchy in it (window, tab bar, navigation, the screen).
    3. Change the code.
 
-   Skip the test only if it needs a refactoring beyond the task, or the behavior
-   is out of reach of tests (for example system UI). Report the obstacle, what
-   you checked instead and the remaining risk. If a test can be written but not
+   Skip the regression test only if it cannot be written without a refactoring
+   beyond the task, or the behavior is out of reach of tests (for example system
+   UI). Then report the concrete obstacle, what you checked instead and
+   the remaining risk. If a test can be written but not
    run here, write it and report why it was not run.
 3. Make the smallest change that satisfies the acceptance criteria.
 4. Run the checks below. Record exact commands and results, and the reason
@@ -76,7 +80,8 @@ developer message that invoked the skill.
    concurrency, memory, API availability, localization, accessibility. Fix
    what you find, then commit.
 6. When asked to fix review findings, use new commits, push and reply in
-   the threads. If the branch has no PR, do not open one.
+   the threads: that request authorizes both. If the branch has no PR, do not
+   open one.
 7. When the developer says the PR is merged, or asks to clean up, delete
    the local task branch with `git branch -d`, never `-D`, if both hold:
    - after `git fetch origin`,
@@ -85,20 +90,24 @@ developer message that invoked the skill.
      checkout has it, first switch to the base branch and fast-forward it
      to `origin/<base>`. If Git refuses, keep the branch.
 
-   If the branch stays, say why (after a squash merge the first condition
-   always fails). Leave the remote branch alone.
+   If the branch stays, say why. After a squash merge the first condition
+   fails although the change is in the base: keep the branch and name
+   the squash merge as the reason. Leave the remote branch alone.
 
 ### Checks
 
 While the code is changing, use one simulator and run only the tests
 the change needs. When the code is ready, run these checks once:
 
-- App or extension code: the full `StepicTests` and a manual check.
-- `StepikModel` only: `swift test --package-path StepikModel`. If the API or
-  values the app uses change, add the full `StepicTests` and a manual check of
-  the screens that use them.
-- Only tests: the changed suites.
-- Docs, CI, scripts: checks that fit the change.
+| What changed | Tests | Manual check |
+| --- | --- | --- |
+| `StepikModel` | `swift test --package-path StepikModel` | No |
+| API or values of `StepikModel` that the app uses | the full `StepicTests` | Yes, of the screens that use them |
+| App or extension code | the full `StepicTests` | Yes |
+| Only tests | the changed suites | No |
+| Docs, CI, scripts | checks that fit the change | No |
+
+Apply every row that matches and combine their checks.
 
 Add `StepicUITests` if the change affects a journey they cover. If these
 checks or a review lead to another code change, repeat only the affected
@@ -108,17 +117,20 @@ Manual check:
 
 - Cover the minimum supported iOS, the latest, and the one where the behavior
   changed, if any. If a runtime is missing, use the closest one and report it.
-- A state is a screen with its visible data, orientation and the layout settings
-  that matter. For changed UI include those from `AGENTS.md`, section
-  Localization and accessibility. Take at most one screenshot per state and iOS
-  version. Only a code change that affects the state allows another.
+- A state is a screen with its visible data state, orientation and the layout
+  settings that matter for the task (text size, appearance, window size).
+  For changed UI include those from `AGENTS.md`, section Localization and
+  accessibility. Take at most one screenshot per state and iOS version.
+  A rebuild alone does not allow another one, a code change that affects
+  the state does.
 - Read coordinates and texts from the accessibility tree, not from screenshots.
 
 Stop, describe what is known and what you tried, and ask the developer how
 to proceed after either:
 
 - Two failed fixes of the same defect: code changes meant to remove it, after
-  which a check still shows it. Count all hypotheses about one defect together.
+  which a check still shows it. Count all hypotheses about one defect together,
+  and different defects separately.
 - More than 15 screenshots in the whole task, including rebuilds, retakes and
   new defects.
 

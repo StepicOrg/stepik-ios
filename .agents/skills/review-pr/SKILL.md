@@ -42,7 +42,8 @@ or link, reply in Russian.
    (`Refs:` footers), PR title, the phase 1 key query. With several distinct
    keys or none, ask the developer. Do a diff-only review only if they say so
    (the verdict then cannot exceed `Review blocked` for requirement coverage).
-4. Fetch the issue and its acceptance criteria.
+4. Fetch the issue and its acceptance criteria. If it is unavailable, say so
+   and ask for the text.
 5. Prepare an isolated checkout of the PR head. Set `REVIEW_DIR` to a new path
    outside the developer's working tree, such as your scratch directory:
 
@@ -51,7 +52,7 @@ or link, reply in Russian.
    git worktree add --detach "$REVIEW_DIR" FETCH_HEAD
    ```
 
-   If this fails or the checks need git-crypt files, follow
+   If this fails or the checks need git-crypt files, do not stop: follow
    `.agents/references/review-checkout.md`. Confirm
    `git -C "$REVIEW_DIR" rev-parse HEAD` equals `headRefOid`. If the developer's
    checkout is on that exact commit with a clean tree, you may read it there
@@ -60,7 +61,8 @@ or link, reply in Russian.
 
 ## 2. Independent assessment
 
-Form your own findings from the issue and the diff first.
+Form your own findings from the issue and the diff before reading the
+author's explanation and existing discussion.
 
 - Requirements: every acceptance criterion is implemented, nothing out of
   scope is changed silently. Report unagreed out-of-scope changes as P2 and
@@ -68,13 +70,13 @@ Form your own findings from the issue and the diff first.
   is allowed. Put defects in the requirements themselves under
   "Requirement questions", apart from code findings.
 - Architecture: the touched module's pattern and `AGENTS.md`.
-- Regressions: callers, shared logic, accepted and rejected inputs, migrations,
-  analytics, deep links, module contracts.
+- Regressions: callers of changed code, shared logic, previously accepted and
+  rejected inputs, migrations, analytics, deep links, module contracts.
 - Edge cases: empty, nil, error, offline, cancellation, repeated actions,
   large data, older iOS versions.
 - Concurrency and memory: main-thread UI, data races, Core Data queues,
   retain cycles, task and promise lifetimes.
-- API availability for every consuming target.
+- API availability for every consuming target, including widgets and extensions.
 - Security and privacy: secrets, logging of personal data, git-crypt files.
 - Localization (English and Russian) and accessibility.
 - Tests: do they cover the new behavior and fail without it? Name missing cases.
@@ -124,7 +126,7 @@ at least one of these:
 
 Mark the rest as unverified and say what would confirm it.
 
-Verdict (count new and existing findings):
+Verdict (count both new and existing findings):
 
 - `Ready to merge`: no open P0 or P1, requirements are covered, and the required
   verification passed.
@@ -172,5 +174,6 @@ Do this before the final report. Commands are in
    - No longer applicable, or you accept the author's disagreement: reply
      with the reason, leave the thread open.
 
-   In the report give an unlabeled thread your own priority. It counts for
-   the verdict but never allows resolving. Do not repeat replies.
+   In the report give an unlabeled thread the priority you would assign.
+   It counts for the verdict but never allows resolving the thread.
+   Do not repeat a reply that is already in the thread.

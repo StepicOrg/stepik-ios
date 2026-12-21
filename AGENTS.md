@@ -23,29 +23,33 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 - Before editing, check `git status -sb`, `git diff --name-status`, and
   `git diff --cached --name-status`. Investigate discrepancies without
   modifying unrelated files or exposing protected content.
-- Verify APIs, models, and services in the checkout. Never infer capabilities
-  from names alone. Separate verified facts from assumptions. Ask only about
-  material ambiguities the task and repository cannot resolve.
+- Verify APIs, models, and services in the checkout before proposing
+  integrations. Never infer capabilities from names alone. Separate verified
+  facts from assumptions, especially when documentation is stale. Ask only
+  about material ambiguities the task and repository cannot resolve.
 - Keep changes small and independently verifiable. Avoid unrelated refactoring,
   formatting, renames, and dependency updates, except the SwiftLint cleanup
   from Project and build.
-- Keep to the issue's scope. When a request goes beyond it, say so first and
-  offer to draft a separate linked issue. Do it on the current branch only if
-  the developer confirms after the warning, and mention it in the PR.
+- Keep to the issue's scope. When a request in the session goes beyond it
+  (a UI change, a feature or a fix the issue does not ask for), say so before
+  doing it and offer to draft a separate linked issue. Do it on the current
+  branch only if the developer confirms after the warning, and mention it
+  in the PR.
 - When requirements are contradictory, incomplete, or at odds with the design,
   the code, Apple guidelines or earlier decisions, do not pick an interpretation
-  or change them silently. Describe the options, recommend one, and ask
-  the developer to settle it with the issue author. Continue unaffected work.
-  The decision goes into the issue (written by the developer, or the agent on
-  request), the report and the PR.
+  or change them silently. Describe the problem and the options, recommend one,
+  and ask the developer to settle it with the issue author. Continue unaffected
+  work. The decision goes into the issue (written by the developer, or the agent
+  on request), the report and the PR.
 - You may create local branches, edit files, build, run local checks, and
   commit locally. Preserve user work, including staged changes. Never stash
   others' work, run `git reset --hard` or `git clean`, or force-push without
   explicit authorization.
-- Require explicit authorization for external writes (including tracker updates,
-  comments, pushes, and opening, editing, approving or merging PRs), tags,
-  access or signing changes, distribution, and store submissions. Two requests
-  already include authorization, so do not ask again for:
+- Require explicit authorization in the current session for external writes
+  (including tracker updates, comments, pushes, and opening, editing, approving
+  or merging PRs), tags, access or signing changes, distribution, and store
+  submissions. Authorization from an earlier session does not count. Two
+  requests already include authorization, so do not ask again for:
   - a request to fix review findings: commits, a regular push of the task
     branch, and replies in the review threads of its PR;
   - running `review-pr`: publishing confirmed findings as a regular comment
@@ -70,8 +74,8 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 - Name branches `<type>/<initial-and-surname>/<issue-key>` with the type
   feature, fix, hotfix, chore, refactor, docs, or test. Ask for missing
   identifiers only when creating a branch. Never invent a ticket.
-- Review the staged diff and commit only your task changes. Use Conventional
-  Commits, with the ticket key, if any, in a `Refs:` footer:
+- Stage and commit only your task changes. Review the staged diff first. Use
+  Conventional Commits, with the ticket key, if any, in a `Refs:` footer:
 
   ```text
   fix(filters): preserve selection on reopen
@@ -79,8 +83,9 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   Refs: APPS-1234
   ```
 
-- Title PRs `[<issue-key>] <type>(<scope>): <summary>` in the imperative mood,
-  at most 72 characters, without the prefix if there is no ticket. Use the type
+- Title PRs `[<issue-key>] <type>(<scope>): <summary>`, for example
+  `[APPS-1234] fix(filters): preserve selection on reopen`. Use the imperative
+  mood and at most 72 characters. Without a ticket, omit the prefix. Use the type
   of the main commit: `feat` on a `feature/` branch, `fix` on `hotfix/`,
   otherwise the branch type.
 - Use `.github/pull_request_template.txt` for PRs to the base branch. Include
@@ -109,20 +114,21 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   checks as skipped and continue independent work.
 - Give the developer complete, reproducible commands and explain how to obtain
   environment-specific values.
-- Lint every changed Swift file. Resolve new warnings and errors. If a file
-  had at most 10 violations before, fix those too, in a separate `style(lint)`
-  commit. You may skip an old violation, never a new one, if fixing it makes
-  the code harder to read: report the file, the rule and what would become
-  harder. With more than 10, leave the old ones and mention the file in
-  the report. Do not touch violations in files you do not change. Never disable
-  rules to pass lint or run bulk `autocorrect.sh` without explicit approval.
+- Lint every changed Swift file. Resolve new warnings and errors. If a file had
+  at most 10 violations before, fix those too, in a separate commit, for example
+  `style(lint): fix SwiftLint violations in <file>`. You may skip an old
+  violation, never a new one, if fixing it makes the code harder to read: report
+  the file, the rule and what would become harder. With more than 10, leave the
+  old ones and mention the file in the report. Do not touch violations in files
+  you do not change. Never disable rules to pass lint or run bulk
+  `autocorrect.sh` without explicit approval.
 
 ## Migration status
 
 - **Goal: iOS 17.0 and Swift 6.** Current build compatibility takes precedence.
-  Check the effective deployment target and Swift language mode of each
-  consuming target, including widgets and packages, in
-  `Stepic.xcodeproj/project.pbxproj`, `Podfile` or `StepikModel/Package.swift`.
+  Check the affected target's deployment target and Swift language mode in
+  `Stepic.xcodeproj/project.pbxproj`, plus `Podfile` or `StepikModel/Package.swift`
+  as applicable. Check effective settings for the selected configuration.
 - Apply modern API and concurrency guidance within those constraints. Guard
   newer APIs and preserve functionality on earlier supported versions. Change
   deployment targets or language modes only in a dedicated migration.
@@ -145,52 +151,71 @@ Choose the first applicable approach unless the task explicitly changes architec
 - Follow Apple's Human Interface Guidelines, and the App Review Guidelines when
   changing purchases, accounts, or privacy flows.
 - Group files by feature and follow local naming. Give substantial types their
-  own files, but keep nested types such as DataFlow requests together.
-  Document non-obvious constraints and public contracts.
+  own files, but keep related nested types together, including DataFlow requests
+  and responses. Document non-obvious constraints and public contracts.
 - Keep Assembly as the composition root for standalone modules and inject
-  dependencies there. Keep business logic testable outside views, complex or
-  reused rules in services or use cases. Avoid mandatory view models,
-  VIPER boilerplate, new global singletons, and redundant protocols.
+  dependencies there. Keep business logic testable outside views. Extract
+  complex or reused rules into services or use cases. Avoid mandatory view
+  models, VIPER boilerplate, new global singletons, and redundant protocols.
 - Reuse existing networking, authentication, analytics, and persistence services.
   Get agreement before adding dependencies or rewriting infrastructure.
 
-## Swift and SwiftUI
+## Swift
 
-Adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
+Swift and SwiftUI guidance adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
 
+- Check availability for each consuming target, including widgets and packages.
 - Avoid force unwraps, forced casts, and `try!`. Handle missing or invalid data
   explicitly and propagate recoverable errors.
-- Format user-facing numbers, dates, and measurements with `FormatStyle`, not
-  C-style strings. Preserve wire and storage formats (locale, precision, time
-  zone) and formatters needed for compatibility.
-- Search user-visible text with `localizedStandardContains(_:)`. Match
-  identifiers exactly.
-- Let state drive views and route actions back to the state owner. Use `@State`
-  for view-owned state, a `@MainActor @Observable` model for shared screen state,
-  and `@Environment` for dependencies shared across a subtree. Reserve
-  `ObservableObject` and its wrappers for existing code or older targets.
-- Extract substantial or reusable sections into `View` types. Avoid `AnyView`.
-  Use stable identities in `ForEach`.
-- Prefer modern Foundation and SwiftUI APIs, for example `appending(path:)`,
-  `foregroundStyle` and `scrollPosition(id:)`. Keep alternatives for APIs newer
-  than iOS 17, such as `ScrollPosition` and `Tab`.
-- Size views from their container, not `UIScreen.main.bounds`, preferably without
-  `GeometryReader`. Use existing theme, spacing and typography tokens.
-- Present SwiftUI from UIKit with `UIHostingController`. Keep UIKit in charge
-  of existing navigation, with one source of truth for state. In self-contained
-  SwiftUI flows use `NavigationStack` and `navigationDestination(for:)`.
-- Bridge UIKit theme colors at the theme boundary, keeping dynamic appearance.
+- Prefer Swift-native operations and modern Foundation APIs such as
+  `replacing(_:with:)`, `URL.documentsDirectory`, and `appending(path:)`.
+- For user-facing numbers, dates, and measurements prefer `FormatStyle`,
+  `formatted(...)`, or SwiftUI's `Text(_:format:)` over C-style format strings.
+  Preserve wire and storage formats, including locale, precision, and time zone.
+  Keep existing formatters where compatibility requires them.
+- For natural-language searches over user-visible text, prefer
+  `localizedStandardContains(_:)`. Preserve exact matching for identifiers.
 
 ## Swift concurrency
 
-- Design new code for strict concurrency. Prefer structured concurrency,
-  async/await and actor isolation over new GCD dispatches. Bridge PromiseKit
-  and callbacks at integration boundaries.
+- Design new code for strict concurrency. Prefer structured concurrency and
+  async/await. Bridge PromiseKit and callbacks at integration boundaries.
+  Prefer actor isolation over introducing new GCD dispatches.
 - Keep UI state on `@MainActor`. Respect `Sendable` boundaries. Never silence
   diagnostics with `@unchecked Sendable` or `nonisolated(unsafe)` without
   documenting and verifying the safety invariant.
 - Tie tasks to their owner's lifetime. Propagate cancellation and prevent stale
-  responses from overwriting newer state.
+  responses from overwriting newer state. Prefer `Task.sleep(for:)` for delays.
+
+## SwiftUI
+
+- Let state drive views and route actions back to the state owner. Use `@State`
+  for view-owned state. Prefer a `@MainActor @Observable` model for shared
+  screen state. Receive externally owned models as properties. Use `@Bindable`
+  for bindings and `@Environment` for dependencies shared across a view subtree.
+- Reserve `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`,
+  and `@EnvironmentObject` for compatibility with existing code or older targets.
+- Extract substantial or reusable sections into separate `View` types. Prefer
+  concrete view types over `AnyView`. Use stable item identities in `ForEach`.
+  Avoid copying enumerated sequences when the target supports direct iteration.
+- Prefer `foregroundStyle`, `clipShape(.rect(cornerRadius:))`, and the zero-
+  or two-parameter `onChange` closure on iOS 17. Use `.scrollIndicators(.hidden)`
+  to hide indicators. Prefer `ImageRenderer` for rendering SwiftUI content.
+- Size views from their container. Avoid `UIScreen.main.bounds` for layout.
+  Prefer `containerRelativeFrame` or `visualEffect` when they can replace
+  `GeometryReader`. Use existing spacing and typography tokens where available.
+- For programmatic scrolling on iOS 17, consider `scrollPosition(id:)` and
+  `defaultScrollAnchor(_:)`. Keep compatible alternatives for newer APIs
+  such as `ScrollPosition` and `Tab`.
+
+## UIKit interoperability
+
+- Use `UIHostingController` when presenting SwiftUI from UIKit. Keep UIKit
+  in charge of existing navigation and maintain one source of truth for state.
+- For self-contained SwiftUI flows, use `NavigationStack` over `NavigationView`
+  and prefer `navigationDestination(for:)` for value-based routing.
+- Reuse theme tokens. Bridge UIKit colors at the theme boundary and preserve
+  dynamic appearance when exposing them to SwiftUI.
 
 ## Persistence
 
@@ -211,9 +236,9 @@ Adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
 - Add stable keys to the affected target's English and Russian
   `Localizable.strings` files. Keep placeholders consistent. Avoid dynamically
   constructed keys. Leave string catalog migration to a separate task.
-- Prefer `Button` for actions. Reserve tap gestures for interactions requiring
-  details such as location or tap count. Give icon-only buttons a localized
-  title, e.g. with `.labelStyle(.iconOnly)`.
+- Use semantic controls. Prefer `Button` for actions. Reserve tap gestures for
+  interactions requiring details such as location or tap count. Give icon-only
+  buttons a localized title, e.g. with `.labelStyle(.iconOnly)`.
 - Use Dynamic Type and check affected UI with VoiceOver, larger text,
   dark mode, and resized iPad windows.
 
@@ -228,23 +253,26 @@ Adapted from [SwiftAgents](https://github.com/twostraws/SwiftAgents).
 
 ## Xcode MCP
 
-- When available, use it to verify Apple APIs (`DocumentationSearch`), for build
-  and file diagnostics, SwiftUI previews and target membership. Previews do not
-  replace tests.
-- Before using workspace tools, confirm the workspace path belongs to this
-  checkout and verify the scheme and destination. If they differ, use the CLI
-  here without disrupting another session.
+- When available, use `DocumentationSearch` to verify Apple API usage and
+  availability. Before using workspace tools, confirm the workspace path
+  belongs to this checkout and verify the scheme and destination. If they
+  differ, use the CLI here without disrupting another session.
+- Prefer `BuildProject` and `GetBuildLog` for build diagnostics, file diagnostics
+  for focused checks, and `RenderPreview` for SwiftUI visual checks. Use snippet
+  tools for isolated experiments and project-aware editing tools for changes
+  to target membership when supported. Previews do not replace tests.
 
 ## Verification
 
-- Before changing shared logic, characterize its behavior with tests. Verify
-  backward compatibility, including previously accepted or rejected inputs.
+- Before changing shared logic, characterize its existing behavior with tests.
+  Verify backward compatibility, including edge cases and previously accepted
+  or rejected inputs.
 - Match checks to the change. The `implement` skill lists the ones required
   on finished code. Extend existing suites in their local style (XCTest or
   Quick/Nimble, with Mockingjay for network stubs). Prefer Swift Testing for new
   unit suites when the toolchain and test target support it. Use XCTest UI tests
   for critical journeys and interactions unit tests cannot cover.
-- For migrated screens check initial state, interaction, cancellation, results,
-  navigation, and host integration.
+- For migrated screens check initial state, interaction, cancellation, result
+  delivery, navigation, and host integration.
 - Review the final diff. Briefly report changes, checks with results, skipped
   checks with reasons, and relevant residual risks and reproduction steps.
