@@ -45,7 +45,7 @@ class StyledNavigationController: UINavigationController {
         }
     }
 
-    override var delegate: UINavigationControllerDelegate? {
+    override weak var delegate: UINavigationControllerDelegate? {
         didSet {
             if self.delegate !== self {
                 fatalError("To set a delegate use `addDelegate(_:)`")
