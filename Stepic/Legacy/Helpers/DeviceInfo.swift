@@ -1,18 +1,10 @@
-//
-//  DeviceInfo.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 16.11.15.
-//  Copyright © 2015 Alex Karpov. All rights reserved.
-//
-
 import DeviceKit
 import Foundation
 
 final class DeviceInfo {
     static var current = DeviceInfo()
 
-    private var currentDevice: DeviceKit.Device = DeviceKit.Device.current
+    private var currentDevice = DeviceKit.Device.current
 
     private init() {}
 
@@ -53,6 +45,9 @@ final class DeviceInfo {
     var systemVersionString: String { self.currentDevice.systemVersion ?? "" }
 
     var orientation: (device: UIDeviceOrientation, interface: UIInterfaceOrientation) {
-        (device: UIDevice.current.orientation, interface: UIApplication.shared.statusBarOrientation)
+        (
+            device: UIDevice.current.orientation,
+            interface: SceneWindowProvider.interfaceOrientation(in: UIApplication.shared.connectedScenes)
+        )
     }
 }

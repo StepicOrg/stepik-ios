@@ -46,12 +46,22 @@ enum SceneWindowProvider {
         return window?.windowScene?.statusBarManager?.statusBarFrame.height ?? 0
     }
 
+    /// The interface orientation of the first scene in the same order as for the main window.
+    ///
+    /// Use it instead of `UIApplication.statusBarOrientation`, which is `.unknown` on iOS 27.
+    /// It is `.unknown` only before the scene connects, for example in `didFinishLaunchingWithOptions`.
+    ///
+    /// `effectiveGeometry.interfaceOrientation`, which replaces the scene's property since iOS 26, lags behind it:
+    /// it still has the previous value during layout on rotation on iOS 17, and when
+    /// `UIDevice.orientationDidChangeNotification` arrives on iOS 26 and 27.
+    static func interfaceOrientation(in scenes: Set<UIScene>) -> UIInterfaceOrientation {
+        self.sortedWindowScenes(in: scenes).first?.interfaceOrientation ?? .unknown
+    }
+
     /// The main window of the first scene in the order: foreground active, foreground inactive, background.
     static func mainWindow(in scenes: Set<UIScene>) -> UIWindow? {
-        scenes
-            .compactMap { $0 as? UIWindowScene }
+        self.sortedWindowScenes(in: scenes)
             .filter { $0.activationState != .unattached }
-            .sorted { self.priority(of: $0.activationState) < self.priority(of: $1.activationState) }
             .lazy
             .compactMap(self.mainWindow(of:))
             .first
@@ -66,6 +76,12 @@ enum SceneWindowProvider {
         }
 
         return windowScene.keyWindow ?? windowScene.windows.first { !$0.isHidden }
+    }
+
+    private static func sortedWindowScenes(in scenes: Set<UIScene>) -> [UIWindowScene] {
+        scenes
+            .compactMap { $0 as? UIWindowScene }
+            .sorted { self.priority(of: $0.activationState) < self.priority(of: $1.activationState) }
     }
 
     private static func priority(of activationState: UIScene.ActivationState) -> Int {

@@ -124,7 +124,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
             name: UIDevice.orientationDidChangeNotification,
             object: nil
         )
-        self.didChangeOrientation()
 
         self.branchService.setup(launchOptions: launchOptions)
 
@@ -141,6 +140,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.notificationsService.reportApplicationLaunch(notificationUserInfo: notificationUserInfo)
         // The theme is applied to the scene's windows, which do not exist in `didFinishLaunchingWithOptions`.
         ApplicationThemeService().registerDefaultTheme()
+        // The interface orientation comes from the scene, so it is unknown in `didFinishLaunchingWithOptions`.
+        self.didChangeOrientation()
     }
 
     func handleSceneWillEnterForeground() {
@@ -274,8 +275,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
     @objc
     private func didChangeOrientation() {
-        AnalyticsUserProperties.shared.setScreenOrientation(
-            isPortrait: DeviceInfo.current.orientation.interface.isPortrait
-        )
+        let interfaceOrientation = DeviceInfo.current.orientation.interface
+
+        // The first device orientation notification may arrive before the scene connects.
+        guard interfaceOrientation != .unknown else {
+            return
+        }
+
+        AnalyticsUserProperties.shared.setScreenOrientation(isPortrait: interfaceOrientation.isPortrait)
     }
 }
