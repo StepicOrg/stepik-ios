@@ -83,6 +83,23 @@ final class SceneWindowProviderTests: XCTestCase {
         expect(onboarding.authSource) === sceneWindow.rootViewController
     }
 
+    func testProfileContentStartsBelowNavigationBar() throws {
+        let profile = NewProfileViewController(
+            interactor: NewProfileInteractorStub(),
+            isCurrentUserProfile: true,
+            analytics: StepikAnalytics.shared
+        )
+        let navigationController = StyledNavigationController(rootViewController: profile)
+        _ = try self.makeScreenInOverlayWindow(rootViewController: navigationController)
+        navigationController.view.layoutIfNeeded()
+
+        let navigationBar = navigationController.navigationBar
+        let navigationBarBottom = navigationBar.convert(navigationBar.bounds, to: nil).maxY
+
+        // On iOS 18 devices with Dynamic Island the bar starts about 2 points below the status bar.
+        expect(profile.newProfileView?.contentInsets.top).to(beCloseTo(navigationBarBottom, within: 3))
+    }
+
     // MARK: Helpers
 
     private func sceneDelegateWindow() throws -> UIWindow {
@@ -105,4 +122,15 @@ final class SceneWindowProviderTests: XCTestCase {
         XCTAssertNotNil(viewController.view.window)
         return viewController
     }
+}
+
+private final class NewProfileInteractorStub: NewProfileInteractorProtocol {
+    func doProfileRefresh(request: NewProfile.ProfileLoad.Request) {}
+    func doProfileFetchUpdate(request: NewProfile.ProfileFetchUpdates.Request) {}
+    func doOnlineModeReset(request: NewProfile.OnlineModeReset.Request) {}
+    func doProfileShareAction(request: NewProfile.ProfileShareAction.Request) {}
+    func doProfileEditAction(request: NewProfile.ProfileEditAction.Request) {}
+    func doAchievementsListPresentation(request: NewProfile.AchievementsListPresentation.Request) {}
+    func doCertificatesListPresentation(request: NewProfile.CertificatesListPresentation.Request) {}
+    func doSubmodulesRegistration(request: NewProfile.SubmoduleRegistration.Request) {}
 }

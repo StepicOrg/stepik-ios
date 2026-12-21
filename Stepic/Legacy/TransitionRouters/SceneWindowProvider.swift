@@ -22,6 +22,21 @@ enum SceneWindowProvider {
         return self.mainWindow(in: UIApplication.shared.connectedScenes)
     }
 
+    /// The height above the navigation bar in the window that shows `viewController`.
+    ///
+    /// Use it instead of `UIApplication.statusBarFrame`, which can be empty under the UIScene lifecycle.
+    /// Since iOS 26 the navigation bar starts at the top safe area inset. Before that it starts at the status bar's
+    /// bottom edge, or up to 3 points below it on iOS 18 devices with Dynamic Island.
+    static func statusBarHeight(for viewController: UIViewController? = nil) -> CGFloat {
+        let window = self.window(for: viewController)
+
+        if #available(iOS 26.0, *) {
+            return window?.safeAreaInsets.top ?? 0
+        }
+
+        return window?.windowScene?.statusBarManager?.statusBarFrame.height ?? 0
+    }
+
     /// The main window of the first scene in the order: foreground active, foreground inactive, background.
     static func mainWindow(in scenes: Set<UIScene>) -> UIWindow? {
         scenes

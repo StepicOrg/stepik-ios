@@ -255,10 +255,7 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
 
     private func getTopBarHeight() -> CGFloat {
         let navigationBarHeight = self.navigationController?.navigationBar.bounds.height
-        let statusBarHeight = min(
-            UIApplication.shared.statusBarFrame.size.width,
-            UIApplication.shared.statusBarFrame.size.height
-        )
+        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
         return (navigationBarHeight ?? 0) + statusBarHeight
     }
 
