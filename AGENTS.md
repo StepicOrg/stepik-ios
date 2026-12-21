@@ -59,9 +59,9 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   - A request to fix review findings covers the commits, a regular push
     of the task branch, and replies in the review threads of its PR.
   - Running `review-pr` covers publishing confirmed findings as a regular
-    comment (never an approval or a change request), replies in existing
-    threads about the verified state of a fix, and resolving P2 and P3
-    threads whose fix is verified on the current PR head.
+    comment (never an approval or a change request), replies in open
+    threads, and resolving threads labeled P2 or P3 whose fix is verified
+    on the current PR head.
 
   Everything else still needs a direct request: publishing unconfirmed
   findings, opening a PR, approving, merging, and YouTrack changes.
@@ -98,9 +98,9 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
   the issue key and description. Keep private links out of public PRs.
 - The author replies `Fixed in <sha>` in the review thread or explains
   a disagreement, and leaves the thread open. On re-review the reviewing agent
-  resolves P2 and P3 threads whose fix it verified on the current PR head,
-  and replies to the rest. The developer resolves P0 and P1 threads: the agent
-  only replies there that the fix is verified, with the commit SHA.
+  resolves only threads labeled P2 or P3 whose fix it verified on the current
+  PR head. The developer resolves P0, P1 and unlabeled threads. Step 5
+  of `review-pr` defines the replies for each case.
 - Never commit or push directly to `dev` or `master`. For regular releases,
   open a PR from `dev` to `master` and tag the approved commit on `master`
   only when authorized. No `release/*` branch is required. Return released
@@ -134,6 +134,7 @@ xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' -showdestinati
 ```
 
 Set `SIMULATOR_ID` to an available iOS simulator UDID. Run only relevant checks.
+The `implement` skill defines which ones are required on finished code.
 UI tests launch in Russian (`ru_RU`) and may need network access. Some app unit
 tests need protected test configuration. Prefer focused Xcode checks. The
 Fastlane test lane clears DerivedData, runs CocoaPods and may notify Slack.
@@ -167,8 +168,10 @@ exits successfully. In that case, if system SwiftLint is available, run `swiftli
 Report the version and label these diagnostics as supplemental.
 Resolve new warnings and errors. In each Swift file you change, also fix
 the violations that were there before, if there are at most 10 of them in
-the file. Skip a fix that makes the code harder to read. Commit this cleanup
-separately, for example `style(lint): fix SwiftLint violations in <file>`.
+the file. You may skip an old violation, never a new one, if fixing it makes
+the code harder to read. For each one skipped, report the file, the rule and
+what exactly would become harder to read. Commit this cleanup separately,
+for example `style(lint): fix SwiftLint violations in <file>`.
 With more than 10, leave the old ones alone and mention the file in the report.
 Leave violations in files you do not change alone. Never disable rules to pass
 lint or run bulk `autocorrect.sh` without explicit approval.

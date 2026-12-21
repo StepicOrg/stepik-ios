@@ -79,7 +79,7 @@ to GitHub in English.
 
    ```sh
    KEY="$(git rev-parse --path-format=absolute --git-common-dir)/git-crypt/keys/default"
-   git clone --no-checkout . "$REVIEW_DIR"
+   git clone --no-checkout "$(git rev-parse --show-toplevel)" "$REVIEW_DIR"
    git -C "$REVIEW_DIR" remote set-url origin "$(git remote get-url origin)"
    git -C "$REVIEW_DIR" fetch origin "pull/$PR/head"
    git -C "$REVIEW_DIR" checkout --detach FETCH_HEAD
@@ -133,7 +133,8 @@ comments. Compare them and the CI results with your findings.
   briefly under "Open existing findings" with a link to the discussion
   instead of repeating the full write-up. Fixed or no longer applicable:
   list it as closed in one line.
-- Report as new findings only problems nobody raised yet.
+- Report as new findings only problems nobody raised yet, or ones that came
+  back after their thread was resolved.
 - For a re-review, focus on commits after the previous review and confirm
   each earlier finding as fixed, still open or no longer applicable.
 - Give all requests for extra verification in one pass: list the screens,
@@ -156,18 +157,39 @@ Sections: verdict, new findings, open existing findings, closed findings,
 requirement questions (if any), then the summary below.
 
 Each new finding has: priority, `file:line` at the PR head, problem,
-consequence, reproduction or reasoning, and a recommended fix. Mark findings
-you could not confirm by running code as unverified.
+consequence, evidence, and a recommended fix. A finding is confirmed if it has
+at least one of these:
+
+- a reproduction or a failing test;
+- static evidence that leaves no other reading, such as a call that cannot
+  compile or a code path traced from input to failure;
+- a direct conflict between the change and a requirement, a project rule
+  or another part of the same documentation, with both places cited.
+
+Mark everything else as unverified and say what would confirm it.
 
 Verdict:
 
-- `Ready to merge`: no open P0 or P1 finding, new or existing, and
-  requirements are covered.
+- `Ready to merge`: no open P0 or P1 finding, new or existing,
+  requirements are covered, and the required verification passed.
 - `Changes requested`: at least one open P0 or P1 finding, new or existing,
   or an unmet criterion. This wins even when the review is incomplete; then
   also list what could not be reviewed.
-- `Review blocked`: no open P0 or P1 finding, but missing access, context
-  or tooling prevented a full review. Say what is missing.
+- `Review blocked`: no open P0 or P1 finding, but missing access, context,
+  tooling or required verification prevented a full review. Say what
+  is missing.
+
+Required verification is the required CI checks plus the tests and manual
+checks without which an acceptance criterion or a changed behavior stays
+unproven. Handle gaps in it like this:
+
+- A check fails because of the PR: report a P1 finding.
+- A check fails for another reason (it also fails on the base branch, or
+  the infrastructure broke): report it apart from the findings. It does not
+  count against the PR, but what it was meant to prove is still unproven.
+- A check failed for an unknown reason, was skipped or has not finished,
+  or its result is unproven as above: run an equivalent check yourself.
+  If you cannot, the verdict is `Review blocked`.
 
 End with: PR head SHA reviewed, linked issue, checks run with commands and
 results, CI status, areas not reviewed, residual risks, and what was posted
@@ -186,16 +208,18 @@ section GitHub.
    its priority (`P1.`). Post nothing if there are no new confirmed findings.
 3. Do not post findings marked as unverified. List them in the report and
    let the developer decide.
-4. For each existing thread, check the fix on the current head:
-   - P2 or P3, fix verified: resolve the thread.
-   - P0 or P1, fix verified: reply `Fix verified on <sha>.` and leave
-     the thread open for the developer.
+4. Take only threads with `isResolved: false`. Never reply in or reopen
+   a resolved one. If its problem is back, report a new finding with a link
+   to that thread. For each open thread, check the fix on the current head:
+   - Labeled P2 or P3, fix verified: resolve the thread.
+   - Labeled P0 or P1, or without a label, fix verified: reply
+     `Fix verified on <sha>.` and leave the thread open for the developer.
    - The author replied, but the fix is missing or not verified: leave
      the thread open and reply with what is still missing.
    - The author has not replied and nothing changed: do nothing.
    - No longer applicable, or you accept the author's disagreement: reply
      with the reason and leave the thread open.
 
-   If a thread names no priority, rate it with the table above. When in doubt
-   between P1 and P2, treat it as P1. Do not repeat a reply that is already
-   in the thread.
+   For a thread without a label, give the priority you would assign in the
+   report. It counts for the verdict but never allows resolving the thread.
+   Do not repeat a reply that is already in the thread.

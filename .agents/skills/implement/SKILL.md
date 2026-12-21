@@ -24,8 +24,7 @@ developer message that invoked the skill.
   the task branch, edit files, build, test, lint, and make local commits.
 - Ask first: push, open or edit a PR, change YouTrack, comment anywhere,
   change dependencies, deployment targets, signing or persisted data schema.
-  A request to fix review findings already covers the push and the thread
-  replies in step 9 of "Implement".
+  A request to fix review findings already covers its push and replies.
 - Draft PR only when the developer asked for it in this session.
 - Preserve uncommitted work that is not yours. If the working tree is dirty
   in files the task must touch, stop and ask.
@@ -80,7 +79,11 @@ developer message that invoked the skill.
       screen hierarchy in it (window, tab bar, navigation, the screen).
    3. Change the code.
 
-   If a test is not practical, say why in the report.
+   Skip the regression test only if it cannot be written without a refactoring
+   beyond the task, or the behavior is out of reach of tests (for example
+   system UI). Then report the concrete obstacle, what you checked instead
+   and the remaining risk. If a test can be written but not run here, write it
+   anyway and report it as not run, with the reason.
 4. Make the smallest change that satisfies the acceptance criteria, in the
    local pattern of the touched module.
 5. Run the checks that match the change (`AGENTS.md`, sections Project and
@@ -96,10 +99,9 @@ developer message that invoked the skill.
    `.github/pull_request_template.txt` and the PR title format from
    `AGENTS.md`, for example
    `[APPS-3926] feat(course-info): add showcase placeholder`.
-9. When the developer asks you to fix review findings, do all of it without
-   asking again: fix them in new commits, push the task branch (never force),
-   and reply in each thread with `Fixed in <sha>` or the reason you disagree.
-   Do not resolve threads. If the branch has no PR, do not open one.
+9. When the developer asks you to fix review findings, fix them in new
+   commits, push, and reply in the threads by the `AGENTS.md` rules, without
+   asking again. If the branch has no PR, do not open one.
 10. When the developer says the PR is merged, or asks to clean up, delete
     the local task branch if both conditions hold:
     - it is fully merged: after `git fetch origin`,
@@ -108,29 +110,49 @@ developer message that invoked the skill.
       checkout has it, switch to the base branch first and fast-forward it
       to `origin/<base>`. If Git refuses, keep the branch.
 
-    Use `git branch -d`, never `-D`. If the branch stays, say why. Leave
-    the remote branch alone.
+    Use `git branch -d`, never `-D`. If the branch stays, say why. After
+    a squash merge the first condition fails even though the change is in
+    the base: keep the branch and name the squash merge as the reason.
+    Leave the remote branch alone.
 
 ### Checks
 
-These limits keep the cost of checks down. They apply to changes in app,
-widget or package code. For other changes, run only the checks that fit.
+While the code is changing, use one simulator and run only the tests
+the change needs. When the code is ready, run these checks once:
 
-- While the code is changing, use one simulator and run only the tests
-  the change needs.
-- When the code is ready, run the full `StepicTests` suite and the manual
-  check once. Add other suites (`StepikModel`, `StepicUITests`) if the change
-  affects them. If this or a review leads to another code change, repeat only
-  the affected tests and states.
-- One manual check of the finished code is required. Cover the minimum
-  supported iOS, the latest iOS, and the version where the behavior changed,
-  if there is one. If a runtime is not installed, use the closest one and
-  report it.
-- Take at most one screenshot per state and iOS version. Read coordinates
-  and texts from the accessibility tree, not from screenshots.
-- If the second fix did not help, or the task has taken more than
-  15 screenshots, stop. Describe what is known and what you tried, and ask
-  the developer how to proceed.
+| What changed | Tests | Manual check |
+| --- | --- | --- |
+| `StepikModel` only, and the app sees the same API and values | `swift test --package-path StepikModel` | No |
+| `StepikModel`, and the API or values the app uses change | the same, plus the full `StepicTests` | Yes, of the screens that use them |
+| App or extension code | the full `StepicTests` | Yes |
+| Only tests | the changed suites | No |
+| Docs, CI, scripts | checks that fit the change | No |
+
+Add `StepicUITests` if the change affects a journey they cover. If these
+checks or a review lead to another code change, repeat only the affected
+tests and states.
+
+Manual check:
+
+- Cover the minimum supported iOS, the latest iOS, and the version where
+  the behavior changed, if there is one. If a runtime is not installed, use
+  the closest one and report it.
+- A state is a screen with its visible data state, orientation and the layout
+  settings that matter for the task (text size, appearance, window size).
+  For changed UI these include the ones listed in `AGENTS.md`, section
+  Localization and accessibility.
+  Take at most one screenshot per state and iOS version. A rebuild alone does
+  not allow another one. A code change that affects the state does.
+- Read coordinates and texts from the accessibility tree, not from screenshots.
+
+Stop, describe what is known and what you tried, and ask the developer how
+to proceed when either limit is reached:
+
+- Two failed fixes of the same defect. A failed fix is a code change meant
+  to remove the defect, after which a check still shows it. Count all
+  hypotheses about one defect together, and different defects separately.
+- More than 15 screenshots in the whole task. Rebuilds, retakes and new
+  defects do not reset this count.
 
 ## 3. Report
 

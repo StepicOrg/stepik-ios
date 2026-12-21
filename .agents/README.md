@@ -58,8 +58,8 @@ Recommended flow:
    confirmed findings to the PR as a regular comment without asking.
 4. Ask the implementation session to fix the agreed findings. It commits,
    pushes and replies in the threads without asking again.
-5. Run `review-pr` again for a re-review. It resolves P2 and P3 threads whose
-   fix it verified. Resolve P0 and P1 threads yourself.
+5. Run `review-pr` again for a re-review. It resolves threads labeled P2
+   or P3 whose fix it verified. Resolve the other threads yourself.
 6. Check layout against the design in numbers (margins, widths, fonts),
    then decide on merging. For risky changes, run a second review.
 7. After the merge, tell the implementation session, and it deletes the local

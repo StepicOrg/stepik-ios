@@ -163,7 +163,7 @@ gh api graphql -f id="$THREAD_ID" -f query='
   }'
 ```
 
-Always set `event` to `COMMENT`. Without it GitHub keeps the review
+When publishing findings, always set `event` to `COMMENT`. Without it GitHub keeps the review
 as a pending draft that others cannot see.
 
 ## Simulator
