@@ -189,7 +189,8 @@ unproven. Handle gaps in it like this:
   count against the PR, but what it was meant to prove is still unproven.
 - A check failed for an unknown reason, was skipped or has not finished,
   or its result is unproven as above: run an equivalent check yourself.
-  If you cannot, the verdict is `Review blocked`.
+  If you cannot, `Ready to merge` is not possible: choose between the other
+  two verdicts by their definitions above.
 
 End with: PR head SHA reviewed, linked issue, checks run with commands and
 results, CI status, areas not reviewed, residual risks, and what was posted
