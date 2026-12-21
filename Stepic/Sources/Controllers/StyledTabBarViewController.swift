@@ -11,7 +11,7 @@ final class StyledTabBarViewController: UITabBarController {
         )
     }
 
-    /// Called after each appearance, once the onboarding presentation of the first launch has started.
+    /// Called after each appearance that leaves the root uncovered, so not while the first launch onboarding is shown.
     /// `SceneDelegate` uses it to deliver external inputs only after the interface is on screen.
     var didAppearHandler: (() -> Void)?
 
@@ -104,7 +104,11 @@ final class StyledTabBarViewController: UITabBarController {
             self.present(onboardingViewController, animated: true)
         }
 
-        self.didAppearHandler?()
+        // While onboarding covers the root, a transition started from the root is lost or hidden under it.
+        // Onboarding is full screen, so the root appears again once it is dismissed.
+        if self.presentedViewController == nil {
+            self.didAppearHandler?()
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

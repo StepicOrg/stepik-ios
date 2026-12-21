@@ -83,6 +83,35 @@ final class SceneDelegateTests: XCTestCase {
         expect(shortcutResult) == false
     }
 
+    func testRootReportsAppearanceOnlyAfterFirstLaunchOnboardingIsDismissed() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let mainWindow = try XCTUnwrap((scene.delegate as? SceneDelegate)?.window)
+        let previousDidLaunch = DefaultsContainer.launch.didLaunch
+        DefaultsContainer.launch.didLaunch = false
+
+        let window = UIWindow(windowScene: scene)
+        defer {
+            DefaultsContainer.launch.didLaunch = previousDidLaunch
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            mainWindow.makeKeyAndVisible()
+        }
+
+        let root = StyledTabBarViewController()
+        var appearanceCount = 0
+        root.didAppearHandler = { appearanceCount += 1 }
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+
+        // First launch: the root presents onboarding as it appears, and inputs must wait for its dismissal.
+        expect((root.presentedViewController as? UINavigationController)?.viewControllers.first)
+            .toEventually(beAKindOf(OnboardingViewController.self), timeout: .seconds(5))
+        expect(appearanceCount) == 0
+
+        root.dismiss(animated: false)
+        expect(appearanceCount).toEventually(equal(1), timeout: .seconds(5))
+    }
+
     func testForwardsEachSceneEventOnce() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first)
         let handler = SceneLifecycleHandlerSpy()
