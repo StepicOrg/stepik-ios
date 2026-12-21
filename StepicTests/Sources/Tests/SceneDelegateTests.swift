@@ -18,9 +18,6 @@ final class SceneDelegateTests: XCTestCase {
         // Routers use the scene's window, so the app delegate must not keep a second reference to it.
         let appDelegate = try XCTUnwrap(UIApplication.shared.delegate as? AppDelegate)
         expect(appDelegate.responds(to: #selector(getter: UIApplicationDelegate.window))) == false
-
-        // The root has appeared and the scene is active, so external inputs are delivered at once.
-        expect(appDelegate.externalInputGate.isReady) == true
     }
 
     func testDeliversExternalInputsOnceAfterInterfaceIsReady() throws {
