@@ -1,11 +1,3 @@
-//
-//  SocialAuthProviders.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 08.12.15.
-//  Copyright © 2015 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 enum SocialProvider: Int, CaseIterable {
@@ -29,7 +21,7 @@ enum SocialProvider: Int, CaseIterable {
                 name: self.name,
                 amplitudeName: self.amplitudeName,
                 image: UIImage(named: "siwa"),
-                registerURL: URL(string: StepikApplicationsInfo.stepikURL)!,
+                registerURL: URL(string: StepikApplicationsInfo.stepikURL),
                 socialSDKProvider: appleIDSocialSDKProvider
             )
         case .vk:
@@ -37,7 +29,7 @@ enum SocialProvider: Int, CaseIterable {
                 name: self.name,
                 amplitudeName: self.amplitudeName,
                 image: UIImage(named: "vk"),
-                registerURL: URL(string: "https://stepik.org/accounts/vk/login?next=%2Foauth2%2Fauthorize%2F%3Fclient_id%3D\(StepikApplicationsInfo.social!.clientId)%26response_type%3Dcode")!,
+                registerURL: self.makeRegisterURL(path: "vk"),
                 socialSDKProvider: VKSocialSDKProvider.instance
             )
         case .google:
@@ -45,7 +37,7 @@ enum SocialProvider: Int, CaseIterable {
                 name: self.name,
                 amplitudeName: self.amplitudeName,
                 image: UIImage(named: "google"),
-                registerURL: URL(string: "https://stepik.org/accounts/google/login?next=%2Foauth2%2Fauthorize%2F%3Fclient_id%3D\(StepikApplicationsInfo.social!.clientId)%26response_type%3Dcode")!,
+                registerURL: self.makeRegisterURL(path: "google"),
                 socialSDKProvider: GoogleIDSocialSDKProvider.instance
             )
         case .gitHub:
@@ -53,7 +45,7 @@ enum SocialProvider: Int, CaseIterable {
                 name: self.name,
                 amplitudeName: self.amplitudeName,
                 image: UIImage(named: "github-light"),
-                registerURL: URL(string: "https://stepik.org/accounts/github/login?next=%2Foauth2%2Fauthorize%2F%3Fclient_id%3D\(StepikApplicationsInfo.social!.clientId)%26response_type%3Dcode")!
+                registerURL: self.makeRegisterURL(path: "github")
             )
         }
     }
@@ -83,11 +75,20 @@ enum SocialProvider: Int, CaseIterable {
             return "github"
         }
     }
+
+    private func makeRegisterURL(path: String) -> URL? {
+        guard let clientID = StepikApplicationsInfo.social?.clientId else {
+            return nil
+        }
+
+        let authorizePath = "%2Foauth2%2Fauthorize%2F%3Fclient_id%3D\(clientID)%26response_type%3Dcode"
+        return URL(string: "https://stepik.org/accounts/\(path)/login?next=\(authorizePath)")
+    }
 }
 
 struct SocialProviderInfo {
     var image: UIImage?
-    var registerURL: URL
+    var registerURL: URL?
     var name: String
     var socialSDKProvider: SocialSDKProvider?
     var amplitudeName: String
@@ -96,7 +97,7 @@ struct SocialProviderInfo {
         name: String,
         amplitudeName: String,
         image: UIImage?,
-        registerURL: URL,
+        registerURL: URL?,
         socialSDKProvider: SocialSDKProvider? = nil
     ) {
         self.name = name

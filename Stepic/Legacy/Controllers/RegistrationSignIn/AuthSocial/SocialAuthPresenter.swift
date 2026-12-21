@@ -1,17 +1,9 @@
-//
-//  SocialAuthPresenter.swift
-//  Stepic
-//
-//  Created by Vladislav Kiryukhin on 14.09.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 import PromiseKit
 import UIKit
 
 struct SocialProviderViewData {
-    let image: UIImage!
+    let image: UIImage?
     let name: String
     let id: Int // id in SocialProvider
 }
@@ -93,7 +85,11 @@ final class SocialAuthPresenter {
         self.pendingAuthProviderInfo = providerInfo
 
         guard let sdkProvider = providerInfo.socialSDKProvider else {
-            self.view?.presentWebController(with: providerInfo.registerURL)
+            if let registerURL = providerInfo.registerURL {
+                self.view?.presentWebController(with: registerURL)
+            } else {
+                self.view?.update(with: .error)
+            }
             return
         }
 
@@ -155,7 +151,8 @@ final class SocialAuthPresenter {
         }
     }
 
-    @objc private func didAuthCodeReceive(_ notification: NSNotification) {
+    @objc
+    private func didAuthCodeReceive(_ notification: NSNotification) {
         print("social auth: auth code received")
 
         // TODO: async?

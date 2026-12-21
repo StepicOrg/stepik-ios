@@ -1,11 +1,3 @@
-//
-//  ApplicationInfo.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 14.03.16.
-//  Copyright © 2016 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 final class ApplicationInfo {

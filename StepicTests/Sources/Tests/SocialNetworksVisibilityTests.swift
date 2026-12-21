@@ -17,6 +17,13 @@ final class SocialNetworksVisibilityTests: XCTestCase {
         }
     }
 
+    func testBuildsWebSignInURL() throws {
+        let clientID = try XCTUnwrap(StepikApplicationsInfo.social?.clientId)
+
+        expect(SocialProvider.gitHub.info.registerURL?.absoluteString) == "https://stepik.org/accounts/github/login"
+            + "?next=%2Foauth2%2Fauthorize%2F%3Fclient_id%3D\(clientID)%26response_type%3Dcode"
+    }
+
     func testShowsEverySignInProviderInGrid() throws {
         let storyboard = UIStoryboard(name: "Auth", bundle: nil)
         let viewController = try XCTUnwrap(
