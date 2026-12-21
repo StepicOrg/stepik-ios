@@ -22,6 +22,11 @@ final class SocialProfile: NSManagedObject, ManagedObject, IDFetchable {
         SocialProfileProvider(rawValue: self.providerString)
     }
 
+    /// The API still returns links to social networks that the app must not show.
+    var isDisplayable: Bool {
+        !HiddenSocialNetwork.matches(provider: self.providerString, urlString: self.urlString)
+    }
+
     required convenience init(json: JSON) {
         self.init(entity: Self.entity, insertInto: CoreDataHelper.shared.context)
         self.update(json: json)

@@ -3,6 +3,12 @@ import UIKit
 final class NewProfileSocialProfilesAssembly: Assembly {
     var moduleInput: NewProfileSubmoduleProtocol?
 
+    private weak var moduleOutput: NewProfileSocialProfilesOutputProtocol?
+
+    init(output: NewProfileSocialProfilesOutputProtocol? = nil) {
+        self.moduleOutput = output
+    }
+
     func makeModule() -> UIViewController {
         let provider = NewProfileSocialProfilesProvider(
             socialProfilesNetworkService: SocialProfilesNetworkService(socialProfilesAPI: SocialProfilesAPI()),
@@ -15,6 +21,7 @@ final class NewProfileSocialProfilesAssembly: Assembly {
 
         presenter.viewController = viewController
         self.moduleInput = interactor
+        interactor.moduleOutput = self.moduleOutput
 
         return viewController
     }

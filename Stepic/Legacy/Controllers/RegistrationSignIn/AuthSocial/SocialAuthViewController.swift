@@ -210,11 +210,8 @@ extension SocialAuthViewController: UICollectionViewDelegate, UICollectionViewDa
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        if StepikApplicationsInfo.SocialInfo.isSignInWithAppleAvailable {
-            return section == 0 ? self.numberOfColumns : self.numberOfColumns - 1
-        } else {
-            return section == 0 ? self.numberOfColumns : self.numberOfColumns - 2
-        }
+        let remainingProvidersCount = self.providers.count - section * self.numberOfColumns
+        return min(max(remainingProvidersCount, 0), self.numberOfColumns)
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {

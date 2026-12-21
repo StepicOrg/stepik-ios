@@ -1,11 +1,3 @@
-//
-//  ApplicationInfo.swift
-//  Stepic
-//
-//  Created by Alexander Karpov on 14.03.16.
-//  Copyright © 2016 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 final class ApplicationInfo {
@@ -44,7 +36,6 @@ final class ApplicationInfo {
 
         enum SocialProviders {
             static let vkId = "socialProviders.vk"
-            static let facebookId = "socialProviders.facebook"
             static let googleId = "socialProviders.google"
         }
 

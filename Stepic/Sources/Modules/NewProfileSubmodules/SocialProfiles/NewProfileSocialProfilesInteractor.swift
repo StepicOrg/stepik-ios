@@ -6,11 +6,14 @@ protocol NewProfileSocialProfilesInteractorProtocol {
 }
 
 final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteractorProtocol {
+    weak var moduleOutput: NewProfileSocialProfilesOutputProtocol?
+
     private let presenter: NewProfileSocialProfilesPresenterProtocol
     private let provider: NewProfileSocialProfilesProviderProtocol
 
     private var currentUser: User?
     private var currentSocialProfilesIDs = Set<SocialProfile.IdType>()
+    private var hasPresentedSocialProfiles = false
 
     private var isOnline = false
     private var didLoadFromCache = false
@@ -48,18 +51,37 @@ final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteract
             }
 
             let isOnline = request.forceUpdate ? true : strongSelf.isOnline
+            let shouldFetchRemote = isOnline && strongSelf.didLoadFromCache
             print("NewProfileSocialProfilesInteractor :: start fetching social profile, isOnline = \(isOnline)")
 
             strongSelf.fetchSocialProfilesInAppropriateMode(
                 ids: user.socialProfilesArray,
                 userID: user.id,
-                isOnline: isOnline
+                shouldFetchRemote: shouldFetchRemote
             ).done { response in
                 DispatchQueue.main.async {
                     print("NewProfileSocialProfilesInteractor :: finish fetching, isOnline = \(isOnline)")
                     switch response.result {
-                    case .success:
-                        strongSelf.presenter.presentSocialProfiles(response: response)
+                    case .success(let socialProfiles):
+                        let displayableSocialProfiles = socialProfiles.filter(\.isDisplayable)
+                        if displayableSocialProfiles.isEmpty {
+                            // The parent removes the module on the empty state,
+                            // so wait for the remote result, it may contain displayable links.
+                            if shouldFetchRemote {
+                                strongSelf.hasPresentedSocialProfiles = false
+                                strongSelf.moduleOutput?.handleEmptySocialProfilesState()
+                            }
+                        } else {
+                            strongSelf.hasPresentedSocialProfiles = true
+                            strongSelf.presenter.presentSocialProfiles(
+                                response: .init(result: .success(displayableSocialProfiles))
+                            )
+                        }
+                    case .failure(Error.networkFetchFailed):
+                        // Only hidden links are cached and the remote ones are unavailable.
+                        if !strongSelf.hasPresentedSocialProfiles {
+                            strongSelf.moduleOutput?.handleEmptySocialProfilesState()
+                        }
                     case .failure:
                         break
                     }
@@ -68,7 +90,8 @@ final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteract
                 if !strongSelf.didLoadFromCache {
                     strongSelf.didLoadFromCache = true
                     strongSelf.isOnline = true
-                    strongSelf.doSocialProfilesLoad(request: .init())
+                    // Always follow the cache with a remote fetch, even if `isOnline` is updated in between.
+                    strongSelf.doSocialProfilesLoad(request: .init(forceUpdate: true))
                 }
                 strongSelf.fetchSemaphore.signal()
             }.catch { error in
@@ -82,10 +105,9 @@ final class NewProfileSocialProfilesInteractor: NewProfileSocialProfilesInteract
     private func fetchSocialProfilesInAppropriateMode(
         ids: [SocialProfile.IdType],
         userID: User.IdType,
-        isOnline: Bool
+        shouldFetchRemote: Bool
     ) -> Promise<NewProfileSocialProfiles.SocialProfilesLoad.Response> {
         Promise { seal in
-            let shouldFetchRemote = isOnline && self.didLoadFromCache
             firstly {
                 shouldFetchRemote
                     ? self.provider.fetchRemote(ids: ids, userID: userID)

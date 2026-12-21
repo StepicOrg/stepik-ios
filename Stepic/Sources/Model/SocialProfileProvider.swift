@@ -1,11 +1,8 @@
 import Foundation
 
 enum SocialProfileProvider: String {
-    case facebook
     case github
     case vk
-    case twitter
-    case instagram
     case skype
     case telegram
     case website

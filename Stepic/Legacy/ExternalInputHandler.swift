@@ -48,12 +48,8 @@ final class ExternalInputHandler: ExternalInputHandling {
 
     /// Matches the authorization branches of `openURL(_:options:)`.
     func isAuthorizationCallback(_ url: URL) -> Bool {
-        let socialSchemes = [
-            "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)",
-            "fb\(StepikApplicationsInfo.SocialInfo.AppIds.facebook)"
-        ]
         if let scheme = url.scheme?.lowercased(),
-           socialSchemes.contains(scheme) || scheme.hasPrefix("com.googleusercontent.apps.") {
+           scheme == "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)" || scheme.hasPrefix("com.googleusercontent.apps.") {
             return true
         }
 
@@ -70,8 +66,7 @@ final class ExternalInputHandler: ExternalInputHandling {
         if GIDSignIn.sharedInstance.handle(url) {
             return true
         }
-        if url.scheme == "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)"
-            || url.scheme == "fb\(StepikApplicationsInfo.SocialInfo.AppIds.facebook)" {
+        if url.scheme == "vk\(StepikApplicationsInfo.SocialInfo.AppIds.vk)" {
             return true
         }
 
