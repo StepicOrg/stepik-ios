@@ -53,6 +53,9 @@ final class DeviceInfo {
     var systemVersionString: String { self.currentDevice.systemVersion ?? "" }
 
     var orientation: (device: UIDeviceOrientation, interface: UIInterfaceOrientation) {
-        (device: UIDevice.current.orientation, interface: UIApplication.shared.statusBarOrientation)
+        (
+            device: UIDevice.current.orientation,
+            interface: SceneWindowProvider.interfaceOrientation(in: UIApplication.shared.connectedScenes)
+        )
     }
 }

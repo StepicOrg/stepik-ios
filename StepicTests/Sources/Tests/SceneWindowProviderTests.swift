@@ -108,6 +108,34 @@ final class SceneWindowProviderTests: XCTestCase {
         try self.expectHeader(of: profile, username: "Updated", below: navigationController.navigationBar)
     }
 
+    func testInterfaceOrientationIsUnknownWithoutScenes() {
+        expect(SceneWindowProvider.interfaceOrientation(in: [])) == .unknown
+    }
+
+    func testInterfaceOrientationIsCurrentDuringRotation() throws {
+        let screen = OrientationRecordingViewController()
+        // As in the app: the order of layout callbacks on rotation depends on the tab bar controller.
+        let tabBarController = UITabBarController()
+        tabBarController.viewControllers = [UINavigationController(rootViewController: screen)]
+        _ = try self.makeScreenInOverlayWindow(rootViewController: tabBarController)
+        try self.rotate(to: .portrait)
+        expect(DeviceInfo.current.orientation.interface) == .portrait
+
+        for (mask, orientation) in [
+            (UIInterfaceOrientationMask.landscapeRight, UIInterfaceOrientation.landscapeRight),
+            (.portrait, .portrait)
+        ] {
+            screen.reset()
+            try self.rotate(to: mask)
+
+            expect(DeviceInfo.current.orientation.interface) == orientation
+            // The screens choose their layout in these callbacks, so a previous orientation breaks it.
+            expect(screen.layoutOrientations).toNot(beEmpty())
+            expect(screen.layoutOrientations).to(allPass(equal(orientation)))
+            expect(screen.transitionOrientations) == [orientation]
+        }
+    }
+
     // MARK: Helpers
 
     /// Checks that the header rests right below the bar: neither hidden under it nor shifted down.
@@ -204,6 +232,32 @@ final class SceneWindowProviderTests: XCTestCase {
 
         XCTAssertNotNil(viewController.view.window)
         return viewController
+    }
+}
+
+/// Records the interface orientation that a screen reads while it rotates.
+private final class OrientationRecordingViewController: UIViewController {
+    private(set) var layoutOrientations: [UIInterfaceOrientation] = []
+    private(set) var transitionOrientations: [UIInterfaceOrientation] = []
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        self.layoutOrientations.append(DeviceInfo.current.orientation.interface)
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+
+        coordinator.animate(
+            alongsideTransition: { _ in
+                self.transitionOrientations.append(DeviceInfo.current.orientation.interface)
+            }
+        )
+    }
+
+    func reset() {
+        self.layoutOrientations = []
+        self.transitionOrientations = []
     }
 }
 
