@@ -5,7 +5,7 @@ Project skills shared by Codex and Claude Code. General project rules live in
 
 | Skill | Input | Purpose |
 | --- | --- | --- |
-| `implement` | YouTrack issue key or URL | Implement an issue on a task branch and report results |
+| `implement` | YouTrack issue key, number or URL | Implement an issue on a task branch and report results |
 | `review-pr` | PR number, `#number` or URL | Independently review a PR against its issue and report findings |
 
 ## Layout
@@ -42,7 +42,8 @@ Requirements:
 - Verified on Codex CLI 0.154.0 (`codex exec` from the root and from
   `Stepic/`) and Claude Code CLI 2.1.345, each in a fresh session.
 
-Links work too: `/implement https://youtrack.stepik.net/issue/APPS-3908`,
+A number without the prefix is an `APPS` issue: `/implement 3908` means
+`APPS-3908`. Links work too: `/implement https://youtrack.stepik.net/issue/APPS-3908`,
 `$review-pr https://github.com/StepicOrg/stepik-ios/pull/1192`.
 
 Recommended flow:
@@ -53,11 +54,16 @@ Recommended flow:
    screenshots of the linked frames at the start.
 2. Ask the agent to push and open a Draft PR when the report looks right.
 3. Start a clean session with the other agent and run `review-pr`
-   with the PR number, in a separate clone (see the review skill).
-4. Pass agreed findings back to the implementation session to fix.
-5. Run `review-pr` again for a re-review.
+   with the PR number, in a separate clone (see the review skill). It posts
+   confirmed findings to the PR as a regular comment without asking.
+4. Ask the implementation session to fix the agreed findings. It commits,
+   pushes and replies in the threads without asking again.
+5. Run `review-pr` again for a re-review. It resolves threads labeled P2
+   or P3 whose fix it verified. Resolve the other threads yourself.
 6. Check layout against the design in numbers (margins, widths, fonts),
    then decide on merging. For risky changes, run a second review.
+7. After the merge, tell the implementation session, and it deletes the local
+   branch if nothing in it is unmerged.
 
 ## Access
 
