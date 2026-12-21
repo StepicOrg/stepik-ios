@@ -62,7 +62,9 @@ final class SocialNetworksVisibilityTests: XCTestCase {
             ("website", "https://x.com/stepik"),
             ("website", "https://mobile.twitter.com/stepik"),
             ("website", "http://WWW.Facebook.com/stepik"),
-            ("website", "instagram.com/stepik")
+            ("website", "instagram.com/stepik"),
+            ("website", "https://x.com./abc"),
+            ("website", "https://instagram.com./a")
         ]
         for (provider, urlString) in hidden {
             expect(HiddenSocialNetwork.matches(provider: provider, urlString: urlString))
@@ -103,8 +105,56 @@ final class SocialNetworksVisibilityTests: XCTestCase {
 
         context.interactor.update(with: context.user, isCurrentUserProfile: false, isOnline: true)
 
-        expect(context.output.emptyStatesCount).toEventually(equal(2))
+        expect(context.output.emptyStatesCount).toEventually(equal(1))
+        // Let a repeated report arrive, if there is one.
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+        expect(context.output.emptyStatesCount) == 1
         expect(context.presenter.presentedIDs).to(beEmpty())
+    }
+
+    func testProfileReportsEmptyStateWhenOnlyHiddenProfilesAreCachedAndNetworkFails() {
+        let hidden = self.makeSocialProfile(id: 1, provider: "twitter", url: "https://twitter.com/stepik")
+        let context = self.makeInteractor(cached: [hidden], remote: nil)
+
+        context.interactor.update(with: context.user, isCurrentUserProfile: false, isOnline: false)
+
+        expect(context.output.emptyStatesCount).toEventually(equal(1))
+        expect(context.presenter.presentedIDs).to(beEmpty())
+    }
+
+    /// The parent removes the block on the empty state, so a hidden-only cache must not trigger it
+    /// before the server returns links that can be shown.
+    func testProfileKeepsBlockAttachedUntilRemoteSocialProfilesAreLoaded() {
+        let hidden = self.makeSocialProfile(id: 1, provider: "twitter", url: "https://twitter.com/stepik")
+        let displayable = self.makeSocialProfile(id: 2, provider: "vk", url: "https://vk.com/rustepik")
+
+        let presenter = NewProfileSocialProfilesPresenter()
+        let interactor = NewProfileSocialProfilesInteractor(
+            presenter: presenter,
+            provider: ProviderStub(cached: [hidden], remote: [hidden, displayable])
+        )
+        let viewController = NewProfileSocialProfilesViewController(interactor: interactor)
+        presenter.viewController = viewController
+
+        let parent = UIViewController()
+        parent.addChild(viewController)
+        parent.view.addSubview(viewController.view)
+
+        let output = OutputSpy()
+        output.onEmptyState = {
+            viewController.view.removeFromSuperview()
+            viewController.removeFromParent()
+        }
+        interactor.moduleOutput = output
+
+        let user = User(entity: User.entity, insertInto: nil)
+        user.socialProfilesArray = [1, 2]
+        interactor.update(with: user, isCurrentUserProfile: false, isOnline: true)
+
+        expect(self.displayedLinks(in: viewController.view)).toEventually(equal(["https://vk.com/rustepik"]))
+        expect(output.emptyStatesCount) == 0
+        XCTAssertTrue(viewController.parent === parent)
+        XCTAssertTrue(viewController.view.superview === parent.view)
     }
 
     // MARK: Helpers
@@ -117,18 +167,30 @@ final class SocialNetworksVisibilityTests: XCTestCase {
     }
 
     private func makeInteractor(profiles: [SocialProfile]) -> InteractorContext {
+        self.makeInteractor(cached: profiles, remote: profiles)
+    }
+
+    /// Pass `nil` as `remote` to simulate a failed request.
+    private func makeInteractor(cached: [SocialProfile], remote: [SocialProfile]?) -> InteractorContext {
         let presenter = PresenterSpy()
         let output = OutputSpy()
         let interactor = NewProfileSocialProfilesInteractor(
             presenter: presenter,
-            provider: ProviderStub(profiles: profiles)
+            provider: ProviderStub(cached: cached, remote: remote)
         )
         interactor.moduleOutput = output
 
         let user = User(entity: User.entity, insertInto: nil)
-        user.socialProfilesArray = profiles.map(\.id)
+        user.socialProfilesArray = cached.map(\.id)
 
         return InteractorContext(interactor: interactor, presenter: presenter, output: output, user: user)
+    }
+
+    private func displayedLinks(in view: UIView) -> [String] {
+        if let itemView = view as? NewProfileSocialProfilesItemView {
+            return [itemView.link?.absoluteString ?? ""]
+        }
+        return view.subviews.flatMap { self.displayedLinks(in: $0) }
     }
 
     private func makeSocialProfile(id: Int, provider: String, url: String) -> SocialProfile {
@@ -152,20 +214,26 @@ private final class PresenterSpy: NewProfileSocialProfilesPresenterProtocol {
 
 private final class OutputSpy: NewProfileSocialProfilesOutputProtocol {
     private(set) var emptyStatesCount = 0
+    var onEmptyState: (() -> Void)?
 
     func handleEmptySocialProfilesState() {
         self.emptyStatesCount += 1
+        self.onEmptyState?()
     }
 }
 
 private struct ProviderStub: NewProfileSocialProfilesProviderProtocol {
-    let profiles: [SocialProfile]
+    let cached: [SocialProfile]
+    let remote: [SocialProfile]?
 
     func fetchRemote(ids: [SocialProfile.IdType], userID: User.IdType) -> Promise<[SocialProfile]> {
-        .value(self.profiles)
+        if let remote = self.remote {
+            return .value(remote)
+        }
+        return Promise(error: NewProfileSocialProfilesProvider.Error.networkFetchFailed)
     }
 
     func fetchCached(ids: [SocialProfile.IdType], userID: User.IdType) -> Promise<[SocialProfile]> {
-        .value(self.profiles)
+        .value(self.cached)
     }
 }

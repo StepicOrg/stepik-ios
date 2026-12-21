@@ -38,6 +38,11 @@ enum HiddenSocialNetwork: String, CaseIterable {
     private static func host(of urlString: String) -> String? {
         let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         let absolute = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
-        return URLComponents(string: absolute)?.host?.lowercased()
+        guard let host = URLComponents(string: absolute)?.host?.lowercased() else {
+            return nil
+        }
+
+        // A fully qualified domain name may end with a dot: `x.com.` is the same host as `x.com`.
+        return host.hasSuffix(".") ? String(host.dropLast()) : host
     }
 }
