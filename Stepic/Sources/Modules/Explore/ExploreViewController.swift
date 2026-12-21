@@ -39,7 +39,10 @@ final class ExploreViewController: BaseExploreViewController {
     // SearchResults
     private var searchResultsModuleInput: SearchResultsModuleInputProtocol?
     private var searchResultsController: UIViewController?
-    private lazy var searchBar = ExploreSearchBar()
+    private let searchBar: UISearchBar
+    /// iPadOS 18 and later show the tabs in place of the title, so there the search bar goes to a row below them.
+    private let stackedSearchController: UISearchController?
+    private var shouldFocusSearchBarOnAppear = false
     private lazy var ipadCancelSearchBarButtonItem = UIBarButtonItem(
         barButtonSystemItem: .cancel,
         target: self,
@@ -73,9 +76,17 @@ final class ExploreViewController: BaseExploreViewController {
     ) {
         self.state = initialState
 
+        if #available(iOS 18.0, *), DeviceInfo.current.isPad {
+            let searchController = UISearchController(searchResultsController: nil)
+            self.searchBar = searchController.searchBar
+            self.stackedSearchController = searchController
+        } else {
+            self.searchBar = ExploreSearchBar()
+            self.stackedSearchController = nil
+        }
+
         super.init(interactor: interactor, analytics: analytics)
 
-        self.searchBar.searchBarDelegate = self
         self.buildSubmodulesOrderMap()
     }
 
@@ -90,7 +101,7 @@ final class ExploreViewController: BaseExploreViewController {
         super.viewDidLoad()
 
         self.exploreView?.delegate = self
-        self.navigationItem.titleView = self.searchBar
+        self.setupSearchBar()
         self.exploreInteractor?.doLanguageSwitchBlockLoad(request: .init())
 
         self.searchBar.showsFilterButton = true
@@ -104,6 +115,11 @@ final class ExploreViewController: BaseExploreViewController {
         super.viewDidAppear(animated)
 
         self.analytics.send(.catalogScreenOpened)
+
+        if self.shouldFocusSearchBarOnAppear {
+            self.shouldFocusSearchBarOnAppear = false
+            self.searchBar.becomeFirstResponder()
+        }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + Animation.modulesRefreshDelay) { [weak self] in
             guard let strongSelf = self else {
@@ -322,6 +338,28 @@ final class ExploreViewController: BaseExploreViewController {
 
     // MARK: - Search
 
+    private func setupSearchBar() {
+        guard let searchController = self.stackedSearchController else {
+            (self.searchBar as? ExploreSearchBar)?.searchBarDelegate = self
+            self.navigationItem.titleView = self.searchBar
+            return
+        }
+
+        self.searchBar.delegate = self
+        self.searchBar.placeholder = ExploreSearchBar.Appearance.placeholderText
+        self.searchBar.searchTextField.textColor = ExploreSearchBar.Appearance.textColor
+
+        searchController.obscuresBackgroundDuringPresentation = false
+        searchController.hidesNavigationBarDuringPresentation = false
+        // iPadOS 26 and later do not draw this button in the stacked bar, `ipadCancelSearchBarButtonItem` replaces it.
+        searchController.automaticallyShowsCancelButton = false
+
+        self.definesPresentationContext = true
+        self.navigationItem.searchController = searchController
+        self.navigationItem.preferredSearchBarPlacement = .stacked
+        self.navigationItem.hidesSearchBarWhenScrolling = false
+    }
+
     private func initSearchResults() {
         // Search result controller
         let searchResultAssembly = SearchResultsAssembly(
@@ -344,12 +382,26 @@ final class ExploreViewController: BaseExploreViewController {
 
     private func hideSearchResults() {
         self.searchResultsController?.view.isHidden = true
+        self.updateIpadCancelButton()
         self.exploreInteractor?.doSearchResultsCourseListFiltersUpdate(request: .init(filters: []))
     }
 
     private func showSearchResults() {
         self.searchResultsController?.view.isHidden = false
         self.searchBar.showsFilterButton = true
+        self.updateIpadCancelButton()
+    }
+
+    /// The button stays while the results cover the catalog: without it there is no way back.
+    private func updateIpadCancelButton() {
+        guard DeviceInfo.current.isPad else {
+            return
+        }
+
+        let item = self.isSearchResultsHidden ? nil : self.ipadCancelSearchBarButtonItem
+        if self.navigationItem.rightBarButtonItem !== item {
+            self.navigationItem.setRightBarButton(item, animated: true)
+        }
     }
 
     @objc
@@ -470,7 +522,8 @@ extension ExploreViewController: ExploreViewControllerProtocol {
     }
 
     func displaySearchCourses(viewModel: Explore.SearchCourses.ViewModel) {
-        self.searchBar.becomeFirstResponder()
+        // Right after a tab switch the stacked search bar may be not on screen yet.
+        self.shouldFocusSearchBarOnAppear = !self.searchBar.becomeFirstResponder()
         self.searchBarTextDidBeginEditing(self.searchBar)
     }
 
@@ -502,14 +555,10 @@ extension ExploreViewController: ExploreViewControllerProtocol {
     }
 }
 
-// MARK: - ExploreViewController: ExploreSearchBarDelegate -
+// MARK: - ExploreViewController: UISearchBarDelegate -
 
-extension ExploreViewController: ExploreSearchBarDelegate {
+extension ExploreViewController: UISearchBarDelegate {
     func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
-        if DeviceInfo.current.isPad {
-            self.navigationItem.setRightBarButton(self.ipadCancelSearchBarButtonItem, animated: true)
-        }
-
         self.showSearchResults()
         // Strange hack to hide search results (courses)
         self.searchResultsModuleInput?.searchStarted()
@@ -517,17 +566,16 @@ extension ExploreViewController: ExploreSearchBarDelegate {
         self.analytics.send(.courseSearchStarted)
     }
 
-    func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
-        if DeviceInfo.current.isPad {
-            self.navigationItem.setRightBarButton(nil, animated: true)
-        }
-    }
-
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
-        if DeviceInfo.current.isPad {
-            self.searchBar.cancel()
+        if let searchController = self.stackedSearchController {
+            searchBar.resignFirstResponder()
+            searchBar.text = nil
+            searchController.isActive = false
+        } else if DeviceInfo.current.isPad {
+            (self.searchBar as? ExploreSearchBar)?.cancel()
         }
 
+        self.shouldFocusSearchBarOnAppear = false
         self.hideSearchResults()
         self.searchResultsModuleInput?.searchCancelled()
 
@@ -535,10 +583,20 @@ extension ExploreViewController: ExploreSearchBarDelegate {
     }
 
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        // The clear button may take the focus away, and empty suggestions would cover the catalog.
+        if searchText.isEmpty && !searchBar.searchTextField.isFirstResponder {
+            if !self.isSearchResultsHidden {
+                self.searchBarCancelButtonClicked(searchBar)
+            }
+            return
+        }
+
         self.searchResultsModuleInput?.queryChanged(to: searchText)
     }
 
     func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        searchBar.resignFirstResponder()
+
         // FIXME: should be incapsulated
         if let text = searchBar.text, !text.isEmpty {
             self.searchResultsModuleInput?.search(query: text)
@@ -547,7 +605,7 @@ extension ExploreViewController: ExploreSearchBarDelegate {
         }
     }
 
-    func exploreSearchBarFilterButtonClicked(_ searchBar: ExploreSearchBar) {
+    func searchBarBookmarkButtonClicked(_ searchBar: UISearchBar) {
         if self.isSearchResultsHidden {
             self.exploreInteractor?.doExploreCourseListFilterPresentation(request: .init())
         } else {
