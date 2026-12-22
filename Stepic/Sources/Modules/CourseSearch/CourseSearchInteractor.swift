@@ -26,8 +26,7 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
     private var currentCourse: Course?
     private var currentSuggestions: [SearchQueryResult]?
     private var currentSelectedSuggestion: SearchQueryResult?
-    @Trimmed
-    private var currentQuery = ""
+    @Trimmed private var currentQuery = ""
 
     private var currentSearchResults: [SearchResultPlainObject]?
     private var paginationState = PaginationState(page: 1, hasNext: false)
