@@ -357,6 +357,10 @@ extension NewProfileInteractor: NewProfileCertificatesOutputProtocol {
 // MARK: - NewProfileInteractor: NewProfileCreatedCoursesOutputProtocol -
 
 extension NewProfileInteractor: NewProfileCreatedCoursesOutputProtocol {
+    func handleCreatedCoursesLoadedState() {
+        self.presenter.presentSubmoduleLoadedState(response: .init(module: .createdCourses))
+    }
+
     func handleCreatedCoursesEmptyState() {
         self.presenter.presentSubmoduleEmptyState(response: .init(module: .createdCourses))
     }

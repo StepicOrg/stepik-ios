@@ -86,6 +86,17 @@ enum NewProfile {
         }
     }
 
+    /// Present submodule that has loaded its content
+    enum SubmoduleLoadedStatePresentation {
+        struct Response {
+            let module: Submodule
+        }
+
+        struct ViewModel {
+            let module: Submodule
+        }
+    }
+
     /// Present empty state for submodule
     enum SubmoduleEmptyStatePresentation {
         struct Response {

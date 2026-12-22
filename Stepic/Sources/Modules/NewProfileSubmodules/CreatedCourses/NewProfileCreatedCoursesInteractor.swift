@@ -83,5 +83,7 @@ extension NewProfileCreatedCoursesInteractor: CourseListOutputProtocol {
         self.presenter.presentError(response: .init())
     }
 
-    func presentLoadedState(sourceModule: CourseListInputProtocol) {}
+    func presentLoadedState(sourceModule: CourseListInputProtocol) {
+        self.moduleOutput?.handleCreatedCoursesLoadedState()
+    }
 }

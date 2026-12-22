@@ -3,6 +3,7 @@ import UIKit
 protocol NewProfilePresenterProtocol {
     func presentProfile(response: NewProfile.ProfileLoad.Response)
     func presentNavigationControls(response: NewProfile.NavigationControlsPresentation.Response)
+    func presentSubmoduleLoadedState(response: NewProfile.SubmoduleLoadedStatePresentation.Response)
     func presentSubmoduleEmptyState(response: NewProfile.SubmoduleEmptyStatePresentation.Response)
     func presentAuthorization(response: NewProfile.AuthorizationPresentation.Response)
     func presentProfileSharing(response: NewProfile.ProfileShareAction.Response)
@@ -43,6 +44,10 @@ final class NewProfilePresenter: NewProfilePresenterProtocol {
                 isShareProfileAvailable: response.shouldPresentShareProfile
             )
         )
+    }
+
+    func presentSubmoduleLoadedState(response: NewProfile.SubmoduleLoadedStatePresentation.Response) {
+        self.viewController?.displaySubmoduleLoadedState(viewModel: .init(module: response.module))
     }
 
     func presentSubmoduleEmptyState(response: NewProfile.SubmoduleEmptyStatePresentation.Response) {
