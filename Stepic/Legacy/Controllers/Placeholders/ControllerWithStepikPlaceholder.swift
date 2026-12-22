@@ -131,5 +131,7 @@ extension ControllerWithStepikPlaceholder where Self: UIViewController {
             self.placeholderContainer.placeholderView.layoutIfNeeded()
         }
         view.bringSubviewToFront(self.placeholderContainer.placeholderView)
+        // The search row belongs to the navigation bar, not to the content that the placeholder covers.
+        view.subviews.filter { $0 is NavigationSearchBarRowView }.forEach(view.bringSubviewToFront(_:))
     }
 }

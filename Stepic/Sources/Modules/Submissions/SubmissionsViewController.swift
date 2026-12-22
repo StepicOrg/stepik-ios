@@ -35,7 +35,14 @@ final class SubmissionsViewController: UIViewController, ControllerWithStepikPla
         target: self,
         action: #selector(self.closeButtonClicked)
     )
-    private lazy var searchBar = SubmissionsSearchBar()
+    private var searchBar: UISearchBar { self.searchBarController.searchBar }
+    private(set) lazy var searchBarController = NavigationSearchBarController(
+        viewController: self,
+        searchBar: StepikSearchBar(
+            placeholder: NSLocalizedString("SubmissionsSearchBarPlaceholderText", comment: ""),
+            textColor: .stepikSystemPrimaryText
+        )
+    )
     private lazy var filterBarButtonItem = CourseListFilterBarButtonItem(
         target: self,
         action: #selector(self.filterBarButtonItemClicked)
@@ -77,6 +84,7 @@ final class SubmissionsViewController: UIViewController, ControllerWithStepikPla
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        self.searchBarController.delegate = self
         self.updateNavigationItem(shouldShowFilter: self.initialIsSubmissionsFilterAvailable)
         self.registerPlaceholders()
 
@@ -88,6 +96,8 @@ final class SubmissionsViewController: UIViewController, ControllerWithStepikPla
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+
+        self.searchBarController.viewDidAppear()
 
         self.styledNavigationController?.setNeedsNavigationBarAppearanceUpdate(sender: self)
         self.styledNavigationController?.setDefaultNavigationBarAppearance(self.appearance.navigationBarAppearance)
@@ -168,28 +178,33 @@ final class SubmissionsViewController: UIViewController, ControllerWithStepikPla
         let shouldShowCloseItem = self.navigationController?.navigationBar.backItem == nil
 
         if shouldShowFilter {
-            self.navigationItem.titleView = self.searchBar
-            self.searchBar.searchBarDelegate = self
-
             if shouldShowCloseItem {
                 self.navigationItem.leftBarButtonItem = self.closeBarButtonItem
             } else {
                 self.styledNavigationController?.removeBackButtonTitleForTopController()
             }
 
-            self.navigationItem.rightBarButtonItem = self.filterBarButtonItem
+            let rightBarButtonItems = self.navigationItem.rightBarButtonItems ?? []
+            if !rightBarButtonItems.contains(self.filterBarButtonItem) {
+                self.navigationItem.rightBarButtonItem = self.filterBarButtonItem
+            }
+            self.searchBarController.showSearchBar()
         } else {
-            self.navigationItem.titleView = nil
+            self.searchBarController.hideSearchBar()
             self.title = self.isSelectionEnabled
                 ? NSLocalizedString("SubmissionsTitleSelectSubmission", comment: "")
                 : NSLocalizedString("SubmissionsTitle", comment: "")
 
             self.navigationItem.leftBarButtonItem = nil
 
-            if shouldShowCloseItem {
-                self.navigationItem.rightBarButtonItem = self.closeBarButtonItem
-            }
+            self.navigationItem.rightBarButtonItem = shouldShowCloseItem ? self.closeBarButtonItem : nil
         }
+    }
+
+    private func updateSearchText(_ searchText: String) {
+        self.searchBar.text = searchText
+        self.searchBarController.isCancelButtonVisible = !searchText.isEmpty
+            || self.searchBar.searchTextField.isFirstResponder
     }
 
     @objc
@@ -273,7 +288,7 @@ extension SubmissionsViewController: SubmissionsViewControllerProtocol {
     }
 
     func displaySearchTextUpdate(viewModel: Submissions.SearchTextUpdate.ViewModel) {
-        self.searchBar.text = viewModel.searchText
+        self.updateSearchText(viewModel.searchText)
     }
 }
 
@@ -334,7 +349,7 @@ extension SubmissionsViewController: SubmissionsTableViewDataSourceDelegate {
 
                     let searchText = "id:\(viewModel.userID)"
 
-                    strongSelf.searchBar.text = searchText
+                    strongSelf.updateSearchText(searchText)
                     strongSelf.interactor.doSearchSubmissions(request: .init(text: searchText))
 
                     strongSelf.view.endEditing(true)
@@ -366,9 +381,23 @@ extension SubmissionsViewController: SubmissionsTableViewDataSourceDelegate {
     }
 }
 
-// MARK: - SubmissionsViewController: SubmissionsSearchBarDelegate -
+// MARK: - SubmissionsViewController: UISearchBarDelegate -
 
-extension SubmissionsViewController: SubmissionsSearchBarDelegate {
+extension SubmissionsViewController: UISearchBarDelegate {
+    func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
+        self.searchBarController.isCancelButtonVisible = true
+    }
+
+    func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
+        // Without a query and the focus the search is closed already.
+        self.searchBarController.isCancelButtonVisible = !(searchBar.text?.isEmpty ?? true)
+    }
+
+    func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
+        self.searchBarController.isCancelButtonVisible = false
+        self.interactor.doSearchSubmissions(request: .init(text: ""))
+    }
+
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
         self.interactor.doSearchSubmissions(request: .init(text: searchText))
     }
@@ -382,6 +411,10 @@ extension SubmissionsViewController: SubmissionsSearchBarDelegate {
 
 extension SubmissionsViewController: StyledNavigationControllerPresentable {
     var navigationBarAppearanceOnFirstPresentation: StyledNavigationController.NavigationBarAppearanceState {
-        self.appearance.navigationBarAppearance
+        var appearance = self.appearance.navigationBarAppearance
+        if self.searchBarController.hasSeparateRow && self.searchBarController.isSearchBarShown {
+            appearance.shadowViewAlpha = 0
+        }
+        return appearance
     }
 }
