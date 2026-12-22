@@ -310,11 +310,11 @@ final class ExploreSearchTests: XCTestCase {
     }
 
     private func searchBar() throws -> UISearchBar {
-        try self.catalog().searchBar
+        try self.catalog().searchBarController.searchBar
     }
 
     private func isCancelButtonVisible() throws -> Bool {
-        try self.catalog().searchNavigationItem.rightBarButtonItem != nil
+        try self.catalog().searchBarController.searchNavigationItem?.rightBarButtonItem != nil
     }
 
     private func enter(_ text: String) throws {
@@ -335,7 +335,7 @@ final class ExploreSearchTests: XCTestCase {
     }
 
     private func cancel() throws {
-        let item = try XCTUnwrap(self.catalog().searchNavigationItem.rightBarButtonItem)
+        let item = try XCTUnwrap(self.catalog().searchBarController.searchNavigationItem?.rightBarButtonItem)
         let action = try XCTUnwrap(item.action)
         UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
     }
@@ -377,7 +377,7 @@ final class ExploreSearchTests: XCTestCase {
 
     private func expectCancelButtonInSearchFieldRow(line: UInt = #line) throws {
         let searchField = try self.searchBar().searchTextField
-        let item = try XCTUnwrap(self.catalog().searchNavigationItem.rightBarButtonItem)
+        let item = try XCTUnwrap(self.catalog().searchBarController.searchNavigationItem?.rightBarButtonItem)
         let searchFieldFrame = { searchField.convert(searchField.bounds, to: nil) }
         // `UIBarButtonItem` has no public access to its view.
         let buttonFrame = { () -> CGRect in

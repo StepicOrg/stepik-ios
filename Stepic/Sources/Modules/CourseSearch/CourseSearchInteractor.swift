@@ -26,8 +26,9 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
     private var currentCourse: Course?
     private var currentSuggestions: [SearchQueryResult]?
     private var currentSelectedSuggestion: SearchQueryResult?
-    @Trimmed
-    private var currentQuery = ""
+    @Trimmed private var currentQuery = ""
+    /// Changes with every new query and search, so responses to earlier requests can be recognized and ignored.
+    private var currentSearchID = UUID()
 
     private var currentSearchResults: [SearchResultPlainObject]?
     private var paginationState = PaginationState(page: 1, hasNext: false)
@@ -79,6 +80,7 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
 
     func doSearchQueryUpdate(request: CourseSearch.SearchQueryUpdate.Request) {
         self.currentQuery = request.query
+        self.currentSearchID = UUID()
 
         guard let currentSuggestions = self.currentSuggestions else {
             return
@@ -118,13 +120,25 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
 
             self.presenter.presentLoadingState(response: .init())
 
+            let searchID = UUID()
+            self.currentSearchID = searchID
+
             self.searchInCourse(query: self.currentQuery, page: 1).done { data in
+                guard searchID == self.currentSearchID else {
+                    return
+                }
+
                 self.currentSearchResults = data.searchResults
                 self.paginationState = PaginationState(page: 1, hasNext: data.hasNextPage)
 
                 self.presenter.presentSearchResults(response: .init(result: .success(data)))
             }.catch { error in
                 print("CourseSearchInteractor :: failed search with error = \(error)")
+
+                guard searchID == self.currentSearchID else {
+                    return
+                }
+
                 self.presenter.presentSearchResults(response: .init(result: .failure(error)))
             }
         case .suggestion(let viewModelUniqueIdentifier):
@@ -135,6 +149,7 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
             }
 
             self.currentSelectedSuggestion = targetSearchQueryResult
+            self.currentSearchID = UUID()
 
             let data = CourseSearch.SearchResponseData(
                 course: self.currentCourse,
@@ -157,13 +172,24 @@ final class CourseSearchInteractor: CourseSearchInteractorProtocol {
         let nextPageIndex = self.paginationState.page + 1
         print("CourseSearchInteractor :: load next page, page = \(nextPageIndex)")
 
+        let searchID = self.currentSearchID
+
         self.searchInCourse(query: self.currentQuery, page: nextPageIndex).done { data in
+            guard searchID == self.currentSearchID else {
+                return
+            }
+
             self.currentSearchResults?.append(contentsOf: data.searchResults)
             self.paginationState = PaginationState(page: nextPageIndex, hasNext: data.hasNextPage)
 
             self.presenter.presentNextSearchResults(response: .init(result: .success(data)))
         }.catch { error in
             print("CourseSearchInteractor :: failed load next page with error = \(error)")
+
+            guard searchID == self.currentSearchID else {
+                return
+            }
+
             self.presenter.presentNextSearchResults(response: .init(result: .failure(error)))
         }
     }
