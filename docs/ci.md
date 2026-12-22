@@ -1,8 +1,9 @@
 # CI
 
 GitHub Actions workflows from [`.github/workflows/`](../.github/workflows/) and
-their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners with
-Xcode 26.6. Standard runners are free for public repositories.
+their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners: `xcode-27`
+with Xcode 27.2 for builds and app or package tests, Ubuntu for the rest. Standard
+runners are free for public repositories.
 
 | Workflow | Starts | Secrets | What it does |
 | --- | --- | --- | --- |
@@ -173,7 +174,7 @@ require an approval in the branch protection.
 
 ## Changing the Xcode version
 
-Change `DEVELOPER_DIR` and `runs-on` in all workflows together. The version must
+Change `DEVELOPER_DIR` and `runs-on` of the macOS jobs in all workflows together. The version must
 be in the [runner image](https://github.com/actions/runner-images) and support the
 deployment target of the project.
 
