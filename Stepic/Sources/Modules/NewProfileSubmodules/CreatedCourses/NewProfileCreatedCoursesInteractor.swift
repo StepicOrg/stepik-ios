@@ -13,6 +13,8 @@ final class NewProfileCreatedCoursesInteractor: NewProfileCreatedCoursesInteract
     private let networkReachabilityService: NetworkReachabilityServiceProtocol
 
     private var currentUserID: User.IdType?
+    /// A refresh replaces the list while the requests of the previous one go on, so their results are ignored.
+    private weak var currentCourseList: CourseListInputProtocol?
 
     init(
         presenter: NewProfileCreatedCoursesPresenterProtocol,
@@ -29,6 +31,8 @@ final class NewProfileCreatedCoursesInteractor: NewProfileCreatedCoursesInteract
     }
 
     func doOnlineModeReset(request: NewProfileCreatedCourses.OnlineModeReset.Request) {
+        self.currentCourseList = request.module
+
         if self.networkReachabilityService.isReachable {
             request.module.setOnlineStatus()
         }
@@ -76,14 +80,26 @@ extension NewProfileCreatedCoursesInteractor: CourseListOutputProtocol {
     }
 
     func presentEmptyState(sourceModule: CourseListInputProtocol) {
+        guard sourceModule === self.currentCourseList else {
+            return
+        }
+
         self.moduleOutput?.handleCreatedCoursesEmptyState()
     }
 
     func presentError(sourceModule: CourseListInputProtocol) {
+        guard sourceModule === self.currentCourseList else {
+            return
+        }
+
         self.presenter.presentError(response: .init())
     }
 
     func presentLoadedState(sourceModule: CourseListInputProtocol) {
+        guard sourceModule === self.currentCourseList else {
+            return
+        }
+
         self.moduleOutput?.handleCreatedCoursesLoadedState()
     }
 }
