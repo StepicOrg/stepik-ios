@@ -1701,6 +1701,10 @@
 		3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000005 /* NotificationLaunchTests.swift */; };
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
 		3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */; };
+		3859A0012F00000000000002 /* AgreementDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000001 /* AgreementDocument.swift */; };
+		3859A0012F00000000000004 /* AgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000003 /* AgreementView.swift */; };
+		3859A0012F00000000000006 /* AgreementModalViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000005 /* AgreementModalViewController.swift */; };
+		3859A0012F00000000000008 /* AgreementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000007 /* AgreementTests.swift */; };
 		3933A0012F00000000000002 /* ExploreSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3933A0012F00000000000001 /* ExploreSearchTests.swift */; };
 		3879A0012F00000000000006 /* NotificationsBadgeCountRefresher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000005 /* NotificationsBadgeCountRefresher.swift */; };
 		3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */; };
@@ -3865,6 +3869,10 @@
 		3875A0012F00000000000005 /* NotificationLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationLaunchTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
 		3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SocialNetworksVisibilityTests.swift; sourceTree = "<group>"; };
+		3859A0012F00000000000001 /* AgreementDocument.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementDocument.swift; sourceTree = "<group>"; };
+		3859A0012F00000000000003 /* AgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementView.swift; sourceTree = "<group>"; };
+		3859A0012F00000000000005 /* AgreementModalViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementModalViewController.swift; sourceTree = "<group>"; };
+		3859A0012F00000000000007 /* AgreementTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementTests.swift; sourceTree = "<group>"; };
 		3933A0012F00000000000001 /* ExploreSearchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExploreSearchTests.swift; sourceTree = "<group>"; };
 		62E98DB0F875E5E0312B379A /* StepAssembly.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StepAssembly.swift; sourceTree = "<group>"; };
 		62E98DB15E6BEF400E42399B /* CodeDetailsLimitItemView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CodeDetailsLimitItemView.swift; sourceTree = "<group>"; };
@@ -6472,11 +6480,22 @@
 			path = StringQuiz;
 			sourceTree = "<group>";
 		};
+		3859A0012F00000000000009 /* Agreement */ = {
+			isa = PBXGroup;
+			children = (
+				3859A0012F00000000000001 /* AgreementDocument.swift */,
+				3859A0012F00000000000003 /* AgreementView.swift */,
+				3859A0012F00000000000005 /* AgreementModalViewController.swift */,
+			);
+			path = Agreement;
+			sourceTree = "<group>";
+		};
 		2CA4CF91242A17A0008BC4E8 /* RegistrationSignIn */ = {
 			isa = PBXGroup;
 			children = (
 				08D674921D78B46900B60963 /* AuthNavigationViewController.swift */,
 				2CC351841F6827BE004255B6 /* Auth.storyboard */,
+				3859A0012F00000000000009 /* Agreement */,
 				2CA4CF92242A17B0008BC4E8 /* AuthEmail */,
 				2CA4CF93242A17BB008BC4E8 /* AuthSocial */,
 				2CA4CF96242A17E8008BC4E8 /* Registration */,
@@ -7245,6 +7264,7 @@
 				3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */,
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
+				3859A0012F00000000000007 /* AgreementTests.swift */,
 				3933A0012F00000000000001 /* ExploreSearchTests.swift */,
 				3934A0012F00000000000005 /* SubmissionsSearchTests.swift */,
 				3934A0012F00000000000003 /* CourseSearchTests.swift */,
@@ -11370,6 +11390,7 @@
 				3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */,
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
+				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
 				3933A0012F00000000000002 /* ExploreSearchTests.swift in Sources */,
 				3934A0012F00000000000006 /* SubmissionsSearchTests.swift in Sources */,
 				3934A0012F00000000000004 /* CourseSearchTests.swift in Sources */,
@@ -11978,6 +11999,9 @@
 				08DF78B91F5E0C9000AEEA85 /* StringHelper.swift in Sources */,
 				2C6BBBBF22B26DB200889A45 /* SubmissionsNetworkService.swift in Sources */,
 				2C23C5DE1F6AB10800FC2B7C /* SocialAuthPresenter.swift in Sources */,
+				3859A0012F00000000000002 /* AgreementDocument.swift in Sources */,
+				3859A0012F00000000000004 /* AgreementView.swift in Sources */,
+				3859A0012F00000000000006 /* AgreementModalViewController.swift in Sources */,
 				2C85EC0E25599E9C0059EF97 /* CatalogBlockKind.swift in Sources */,
 				08E43EA7214C2F0200E3CB50 /* UIBarButtonItem+ActionClosure.swift in Sources */,
 				085DF8D81C99C49E006809D9 /* VideoRate.swift in Sources */,

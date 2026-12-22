@@ -30,6 +30,7 @@ enum CommonActions {
             profileScreen.clickSingIn()
             authScreen.clickRegister()
             registerScreen.fillUserInfo(name: name, email: email, password: password)
+            registerScreen.acceptAgreement()
             registerScreen.clickRegister()
 
             self.logOut()

@@ -5,6 +5,7 @@ final class RegisterScreen: BaseScreen {
     private lazy var nameTextField = self.app.textFields[AccessibilityIdentifiers.Registration.nameTextField]
     private lazy var emailTextField = self.app.textFields[AccessibilityIdentifiers.Registration.emailTextField]
     private lazy var registerButton = self.app.buttons[AccessibilityIdentifiers.Registration.registerButton]
+    private lazy var agreementCheckbox = self.app.buttons[AccessibilityIdentifiers.Agreement.checkbox]
     private lazy var passwordTextField
         = self.app.secureTextFields[AccessibilityIdentifiers.Registration.passwordTextField]
 
@@ -12,6 +13,11 @@ final class RegisterScreen: BaseScreen {
         self.typeText(element: self.nameTextField, value: name)
         self.typeText(element: self.emailTextField, value: email)
         self.typeText(element: self.passwordTextField, value: password)
+    }
+
+    func acceptAgreement() {
+        XCTAssertTrue(self.agreementCheckbox.waitForExistence(timeout: Self.defaultTimeout), "No agreement checkbox")
+        self.agreementCheckbox.tap()
     }
 
     func clickRegister() {
