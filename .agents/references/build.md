@@ -7,7 +7,7 @@ Run everything from the repository root.
 ```sh
 bundle install
 bundle exec pod install
-xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' -showdestinations
+xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Release' -showdestinations
 ```
 
 ## Build and test
@@ -15,7 +15,7 @@ xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' -showdestinati
 Set `SIMULATOR_ID` to an available iOS simulator UDID. Run only relevant checks.
 
 ```sh
-xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Develop' \
+xcodebuild -workspace Stepic.xcworkspace -scheme 'Stepic Release' \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" build
 ```
 
