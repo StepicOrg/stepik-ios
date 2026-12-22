@@ -84,6 +84,8 @@ final class NewProfileCreatedCoursesViewController: UIViewController, Controller
 extension NewProfileCreatedCoursesViewController: NewProfileCreatedCoursesViewControllerProtocol {
     func displayCourses(viewModel: NewProfileCreatedCourses.CoursesLoad.ViewModel) {
         self.teacherID = viewModel.teacherID
+        // The block stays hidden after a failed first load, so the placeholder's retry button is out of reach.
+        self.isPlaceholderShown = false
         self.refreshSubmodule()
     }
 

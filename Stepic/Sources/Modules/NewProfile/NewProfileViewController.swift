@@ -4,6 +4,7 @@ import UIKit
 protocol NewProfileViewControllerProtocol: AnyObject {
     func displayProfile(viewModel: NewProfile.ProfileLoad.ViewModel)
     func displayNavigationControls(viewModel: NewProfile.NavigationControlsPresentation.ViewModel)
+    func displaySubmoduleLoadedState(viewModel: NewProfile.SubmoduleLoadedStatePresentation.ViewModel)
     func displaySubmoduleEmptyState(viewModel: NewProfile.SubmoduleEmptyStatePresentation.ViewModel)
     func displayAuthorization(viewModel: NewProfile.AuthorizationPresentation.ViewModel)
     func displayProfileSharing(viewModel: NewProfile.ProfileShareAction.ViewModel)
@@ -38,6 +39,7 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
     private let analytics: Analytics
 
     private var submodules: [Submodule] = []
+    private var createdCoursesTeacherID: User.IdType?
 
     private lazy var settingsButton = UIBarButtonItem.stepikSettingsBarButtonItem(
         target: self,
@@ -226,7 +228,7 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
             self.updateContentOffset(scrollOffset: self.lastKnownScrollOffset)
             self.updateContentInsets()
 
-            self.refreshCreatedCoursesState(.visible(teacherID: viewModel.userID))
+            self.refreshCreatedCoursesState(.loading(teacherID: viewModel.userID))
 
             let shouldShowStreakNotifications = viewModel.isCurrentUserProfile
             self.refreshStreakNotificationsState(shouldShowStreakNotifications ? .visible : .hidden)
@@ -390,16 +392,24 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
     // MARK: Created Courses
 
     private enum CreatedCoursesState {
-        case visible(teacherID: User.IdType)
+        /// Loads the courses in a hidden block: only the list itself tells whether the teacher has any.
+        /// `User.createdCoursesCount` does not fit, it is zero for co-instructors whose list is not empty.
+        case loading(teacherID: User.IdType)
+        case visible
         case hidden
     }
 
     private func refreshCreatedCoursesState(_ state: CreatedCoursesState) {
         switch state {
-        case .visible(let teacherID):
-            guard self.getSubmodule(type: NewProfile.Submodule.createdCourses) == nil else {
-                return
+        case .loading(let teacherID):
+            if let submodule = self.getSubmodule(type: NewProfile.Submodule.createdCourses) {
+                guard self.createdCoursesTeacherID != teacherID else {
+                    return
+                }
+                // Another account has signed in, its courses are not known yet.
+                self.removeSubmodule(submodule)
             }
+            self.createdCoursesTeacherID = teacherID
 
             let assembly = NewProfileCreatedCoursesAssembly(
                 output: self.interactor as? NewProfileCreatedCoursesOutputProtocol
@@ -431,6 +441,7 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
                 contentView: viewController.view,
                 appearance: appearance
             )
+            containerView.isHidden = true
 
             self.registerSubmodule(
                 .init(
@@ -445,6 +456,8 @@ final class NewProfileViewController: UIViewController, ControllerWithStepikPlac
                     request: .init(submodules: [NewProfile.Submodule.createdCourses.uniqueIdentifier: moduleInput])
                 )
             }
+        case .visible:
+            self.getSubmodule(type: NewProfile.Submodule.createdCourses)?.view?.isHidden = false
         case .hidden:
             if let submodule = self.getSubmodule(type: NewProfile.Submodule.createdCourses) {
                 self.removeSubmodule(submodule)
@@ -758,6 +771,15 @@ extension NewProfileViewController: NewProfileViewControllerProtocol {
 
         self.navigationItem.leftBarButtonItems = leftBarButtonItems
         self.navigationItem.rightBarButtonItems = rightBarButtonItems
+    }
+
+    func displaySubmoduleLoadedState(viewModel: NewProfile.SubmoduleLoadedStatePresentation.ViewModel) {
+        switch viewModel.module {
+        case .createdCourses:
+            self.refreshCreatedCoursesState(.visible)
+        default:
+            assertionFailure("Unsupported module type")
+        }
     }
 
     func displaySubmoduleEmptyState(viewModel: NewProfile.SubmoduleEmptyStatePresentation.ViewModel) {

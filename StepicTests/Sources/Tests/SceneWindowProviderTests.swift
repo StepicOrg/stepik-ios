@@ -108,6 +108,85 @@ final class SceneWindowProviderTests: XCTestCase {
         try self.expectHeader(of: profile, username: "Updated", below: navigationController.navigationBar)
     }
 
+    func testProfileHidesCreatedCoursesUntilTheyAreKnownToExist() throws {
+        let (profile, interactor) = try self.makeProfileScreen()
+
+        // The opening and every later refresh add the block again after an empty list has removed it.
+        for registrationsCount in 1...2 {
+            self.display(username: "Loaded", in: profile)
+            expect(interactor.createdCoursesRegistrationsCount)
+                .toEventually(equal(registrationsCount), timeout: .seconds(5))
+            expect(self.isCreatedCoursesBlockVisible(in: profile)) == false
+
+            let createdCourses = try XCTUnwrap(interactor.createdCourses)
+            createdCourses.presentEmptyState(sourceModule: self.installCourseList(in: createdCourses))
+            expect(self.isCreatedCoursesBlockVisible(in: profile)) == false
+        }
+    }
+
+    func testProfileShowsCreatedCoursesOnceTheyAreLoaded() throws {
+        let (profile, interactor) = try self.makeProfileScreen()
+
+        self.display(username: "Loaded", in: profile)
+        expect(interactor.createdCoursesRegistrationsCount).toEventually(equal(1), timeout: .seconds(5))
+        let createdCourses = try XCTUnwrap(interactor.createdCourses)
+
+        let courseList = self.installCourseList(in: createdCourses)
+
+        // A failed first load tells nothing about the courses.
+        createdCourses.presentError(sourceModule: courseList)
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == false
+
+        createdCourses.presentLoadedState(sourceModule: courseList)
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == true
+
+        // A refresh keeps the block on screen.
+        self.display(username: "Updated", in: profile)
+        try self.expectUsername("Updated", in: profile)
+        expect(interactor.createdCoursesRegistrationsCount) == 1
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == true
+    }
+
+    /// A refresh replaces the course list, but the requests of the previous one go on.
+    func testProfileIgnoresReplacedCreatedCoursesList() throws {
+        let (profile, interactor) = try self.makeProfileScreen()
+
+        self.display(username: "Loaded", in: profile)
+        expect(interactor.createdCoursesRegistrationsCount).toEventually(equal(1), timeout: .seconds(5))
+        let createdCourses = try XCTUnwrap(interactor.createdCourses)
+        let viewController = try XCTUnwrap(
+            profile.children.compactMap { $0 as? NewProfileCreatedCoursesViewController }.first
+        )
+        let replacedList = self.installCourseList(in: createdCourses)
+        let currentList = self.installCourseList(in: createdCourses)
+
+        createdCourses.presentLoadedState(sourceModule: replacedList)
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == false
+
+        createdCourses.presentLoadedState(sourceModule: currentList)
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == true
+
+        createdCourses.presentError(sourceModule: replacedList)
+        expect(viewController.isPlaceholderShown) == false
+
+        createdCourses.presentEmptyState(sourceModule: replacedList)
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == true
+    }
+
+    func testProfileHidesCreatedCoursesOfPreviousAccount() throws {
+        let (profile, interactor) = try self.makeProfileScreen()
+
+        self.display(username: "First", userID: 1, in: profile)
+        expect(interactor.createdCoursesRegistrationsCount).toEventually(equal(1), timeout: .seconds(5))
+        let createdCourses = try XCTUnwrap(interactor.createdCourses)
+        createdCourses.presentLoadedState(sourceModule: self.installCourseList(in: createdCourses))
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == true
+
+        self.display(username: "Second", userID: 2, in: profile)
+        expect(interactor.createdCoursesRegistrationsCount).toEventually(equal(2), timeout: .seconds(5))
+        expect(self.isCreatedCoursesBlockVisible(in: profile)) == false
+    }
+
     func testInterfaceOrientationIsUnknownWithoutScenes() {
         expect(SceneWindowProvider.interfaceOrientation(in: [])) == .unknown
     }
@@ -138,6 +217,46 @@ final class SceneWindowProviderTests: XCTestCase {
 
     // MARK: Helpers
 
+    private func makeProfileScreen() throws -> (NewProfileViewController, NewProfileInteractorStub) {
+        let interactor = NewProfileInteractorStub()
+        let profile = NewProfileViewController(
+            interactor: interactor,
+            isCurrentUserProfile: true,
+            analytics: StepikAnalytics.shared
+        )
+        interactor.profile = profile
+        _ = try self.makeScreenInOverlayWindow(
+            rootViewController: StyledNavigationController(rootViewController: profile)
+        )
+        return (profile, interactor)
+    }
+
+    private func expectUsername(
+        _ username: String,
+        in profile: NewProfileViewController,
+        line: UInt = #line
+    ) throws {
+        let profileView = try XCTUnwrap(profile.newProfileView)
+        expect(line: line, self.subview(UILabel.self, of: profileView) { $0.text == username })
+            .toEventuallyNot(beNil(), timeout: .seconds(5))
+    }
+
+    /// Does what the block does after it has created a course list.
+    private func installCourseList(in createdCourses: NewProfileCreatedCoursesInteractor) -> CourseListInputStub {
+        let courseList = CourseListInputStub()
+        createdCourses.doOnlineModeReset(request: .init(module: courseList))
+        return courseList
+    }
+
+    private func isCreatedCoursesBlockVisible(in profile: NewProfileViewController) -> Bool {
+        let title = NSLocalizedString("NewProfileBlockTitleCreatedCourses", comment: "")
+        guard let profileView = profile.newProfileView,
+              let label = self.subview(UILabel.self, of: profileView, where: { $0.text == title }) else {
+            return false
+        }
+        return sequence(first: label as UIView, next: { $0.superview }).allSatisfy { !$0.isHidden }
+    }
+
     /// Checks that the header rests right below the bar: neither hidden under it nor shifted down.
     private func expectHeader(
         of profile: NewProfileViewController,
@@ -145,9 +264,8 @@ final class SceneWindowProviderTests: XCTestCase {
         below navigationBar: UINavigationBar,
         line: UInt = #line
     ) throws {
+        try self.expectUsername(username, in: profile, line: line)
         let profileView = try XCTUnwrap(profile.newProfileView)
-        expect(line: line, self.subview(UILabel.self, of: profileView) { $0.text == username })
-            .toEventuallyNot(beNil(), timeout: .seconds(5))
         profileView.layoutIfNeeded()
 
         let label = try XCTUnwrap(self.subview(UILabel.self, of: profileView) { $0.text == username })
@@ -192,7 +310,7 @@ final class SceneWindowProviderTests: XCTestCase {
     }
 
     /// Delivers a loaded profile without a cover.
-    private func display(username: String, in profile: NewProfileViewController) {
+    private func display(username: String, userID: User.IdType = 1, in profile: NewProfileViewController) {
         let data = NewProfileViewModel(
             headerViewModel: NewProfileHeaderViewModel(
                 avatarURL: nil,
@@ -205,7 +323,7 @@ final class SceneWindowProviderTests: XCTestCase {
                 createdCoursesCount: 0,
                 isOrganization: false
             ),
-            userID: 1,
+            userID: userID,
             userDetails: "",
             isCurrentUserProfile: true,
             socialProfilesCount: 0
@@ -262,6 +380,11 @@ private final class OrientationRecordingViewController: UIViewController {
 }
 
 private final class NewProfileInteractorStub: NewProfileInteractorProtocol {
+    weak var profile: NewProfileViewController?
+
+    private(set) var createdCoursesRegistrationsCount = 0
+    private(set) var createdCourses: NewProfileCreatedCoursesInteractor?
+
     func doProfileRefresh(request: NewProfile.ProfileLoad.Request) {}
     func doProfileFetchUpdate(request: NewProfile.ProfileFetchUpdates.Request) {}
     func doOnlineModeReset(request: NewProfile.OnlineModeReset.Request) {}
@@ -269,5 +392,29 @@ private final class NewProfileInteractorStub: NewProfileInteractorProtocol {
     func doProfileEditAction(request: NewProfile.ProfileEditAction.Request) {}
     func doAchievementsListPresentation(request: NewProfile.AchievementsListPresentation.Request) {}
     func doCertificatesListPresentation(request: NewProfile.CertificatesListPresentation.Request) {}
-    func doSubmodulesRegistration(request: NewProfile.SubmoduleRegistration.Request) {}
+
+    func doSubmodulesRegistration(request: NewProfile.SubmoduleRegistration.Request) {
+        if let module = request.submodules[NewProfile.Submodule.createdCourses.uniqueIdentifier] {
+            self.createdCoursesRegistrationsCount += 1
+            self.createdCourses = module as? NewProfileCreatedCoursesInteractor
+        }
+    }
+}
+
+extension NewProfileInteractorStub: NewProfileCreatedCoursesOutputProtocol {
+    func handleCreatedCoursesLoadedState() {
+        self.profile?.displaySubmoduleLoadedState(viewModel: .init(module: .createdCourses))
+    }
+
+    func handleCreatedCoursesEmptyState() {
+        self.profile?.displaySubmoduleEmptyState(viewModel: .init(module: .createdCourses))
+    }
+}
+
+private final class CourseListInputStub: CourseListInputProtocol {
+    var moduleIdentifier: UniqueIdentifierType?
+
+    func setOnlineStatus() {}
+    func loadAllCourses() {}
+    func applyFilters(_ filters: [CourseListFilter.Filter]) {}
 }
