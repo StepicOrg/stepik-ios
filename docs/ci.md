@@ -2,8 +2,12 @@
 
 GitHub Actions workflows from [`.github/workflows/`](../.github/workflows/) and
 their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners: `xcode-27`
-with Xcode 27.2 for builds and app or package tests, Ubuntu for the rest. Standard
-runners are free for public repositories.
+with Xcode 27.2 for App tests and TestFlight, Ubuntu for the rest. Standard runners
+are free for public repositories.
+
+Checks are required for merging, so they must not wait for macOS runners, which are
+often unavailable. `StepikModel` tests use Foundation for Linux there. App tests
+build the package for iOS.
 
 | Workflow | Starts | Secrets | What it does |
 | --- | --- | --- | --- |
@@ -78,7 +82,7 @@ Store Connect with `fastlane/metadata/Stepic/`.
 
 | Result | Where | Kept for |
 | --- | --- | --- |
-| Cleaned logs, `StepikModel` xcresult | Artifacts of the run, **public** | 30 days |
+| Cleaned logs, `StepikModel` test results | Artifacts of the run, **public** | 30 days |
 | App tests xcresult and full log | Private storage, release `tests-<run>-<attempt>` | 30 days |
 | dSYM, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
 

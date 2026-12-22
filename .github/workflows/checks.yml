@@ -86,10 +86,8 @@ jobs:
 
   model-tests:
     name: StepikModel tests
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,13 +95,12 @@ jobs:
       - name: Test
         working-directory: StepikModel
         run: |
-          xcodebuild test -scheme StepikModel -destination platform=macOS \
-            -resultBundlePath "$RUNNER_TEMP/results/StepikModel.xcresult" | tee "$RUNNER_TEMP/StepikModel.log"
+          swift test --xunit-output "$RUNNER_TEMP/StepikModel.xml" 2>&1 | tee "$RUNNER_TEMP/StepikModel.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: StepikModel-results-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/results
+            ${{ runner.temp }}/StepikModel*.xml
             ${{ runner.temp }}/StepikModel.log
           retention-days: 30
