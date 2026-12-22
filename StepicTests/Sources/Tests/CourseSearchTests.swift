@@ -2,6 +2,7 @@
 
 import IQKeyboardManagerSwift
 import Nimble
+import PromiseKit
 import UIKit
 import XCTest
 
@@ -139,6 +140,62 @@ final class CourseSearchTests: XCTestCase {
         expect(try host.isFocused()) == false
     }
 
+    // MARK: Late responses
+
+    func testLateErrorDoesNotReplaceCancelledSearch() throws {
+        let search = try self.showWithRequests()
+        try search.host.enter("Python")
+        try search.host.submit()
+        try search.host.cancel()
+        try self.expectClosedSearch()
+        let texts = try self.placeholderTexts()
+
+        search.provider.reject(at: 0)
+        try self.expectClosedSearch()
+        expect(try self.placeholderTexts()) == texts
+    }
+
+    func testLateResultsDoNotReplaceCancelledSearch() throws {
+        let search = try self.showWithRequests()
+        try search.host.enter("Python")
+        try search.host.submit()
+        try search.host.cancel()
+
+        search.provider.fulfill(at: 0)
+        try self.expectClosedSearch()
+    }
+
+    func testLateResultsDoNotReplaceNewSearch() throws {
+        let search = try self.showWithRequests()
+        try search.host.enter("Python")
+        try search.host.submit()
+        try search.host.cancel()
+        try search.host.enter("Swift")
+        try search.host.submit()
+        expect(search.provider.queries) == ["Python", "Swift"]
+
+        search.provider.fulfill(at: 1)
+        search.host.waitForLateCallbacks()
+        expect(try self.screen().isPlaceholderShown) == false
+        search.provider.reject(at: 0)
+        search.host.waitForLateCallbacks()
+        expect(try self.screen().isPlaceholderShown) == false
+    }
+
+    func testErrorOfActiveSearchCanBeRetried() throws {
+        let search = try self.showWithRequests()
+        try search.host.enter("Python")
+        try search.host.submit()
+        search.provider.reject(at: 0)
+        search.host.waitForLateCallbacks()
+        expect(try self.screen().isPlaceholderShown) == true
+
+        search.interactor.doSearchResultsLoad(request: .init(source: .searchQuery))
+        search.provider.fulfill(at: 1)
+        search.host.waitForLateCallbacks()
+        expect(try self.screen().isPlaceholderShown) == false
+    }
+
     // MARK: Layout
 
     func testTabBarDoesNotCoverSearchFieldOnPad() throws {
@@ -203,6 +260,34 @@ final class CourseSearchTests: XCTestCase {
         return host
     }
 
+    /// Uses the real interactor and presenter, the test decides when the requests finish.
+    private func showWithRequests() throws -> (
+        host: SearchScreenHost,
+        provider: CourseSearchProviderStub,
+        interactor: CourseSearchInteractor
+    ) {
+        let provider = CourseSearchProviderStub()
+        let presenter = CourseSearchPresenter()
+        let interactor = CourseSearchInteractor(
+            presenter: presenter,
+            provider: provider,
+            courseID: 1,
+            analytics: AnalyticsStub()
+        )
+        let screen = CourseSearchViewController(interactor: interactor)
+        presenter.viewController = screen
+        let host = try SearchScreenHost(screen: screen, presentation: .tab)
+        self.host = host
+        return (host, provider, interactor)
+    }
+
+    private func placeholderTexts() throws -> [String] {
+        let host = try XCTUnwrap(self.host)
+        return host.subviews(of: try self.screen().placeholderContainer.placeholderView).compactMap { view in
+            (view as? UILabel)?.text
+        }
+    }
+
     private func screen() throws -> CourseSearchViewController {
         try XCTUnwrap(self.host?.screen as? CourseSearchViewController)
     }
@@ -265,4 +350,54 @@ private final class CourseSearchInteractorStub: CourseSearchInteractorProtocol {
     func doCommentDiscussionPresentation(request: CourseSearch.CommentDiscussionPresentation.Request) {}
 
     func doSearchResultPresentation(request: CourseSearch.SearchResultPresentation.Request) {}
+}
+
+private final class CourseSearchProviderStub: CourseSearchProviderProtocol {
+    private(set) var queries: [String] = []
+    private var requests: [Resolver<([SearchResultPlainObject], Meta)>] = []
+
+    func fetchCourse() -> Promise<Course?> { .value(nil) }
+
+    func fetchSuggestions(fetchLimit: Int) -> Guarantee<[SearchQueryResult]> { .value([]) }
+
+    func searchInCourse(query: String, page: Int) -> Promise<([SearchResultPlainObject], Meta)> {
+        let (promise, resolver) = Promise<([SearchResultPlainObject], Meta)>.pending()
+        self.queries.append(query)
+        self.requests.append(resolver)
+        return promise
+    }
+
+    func fulfill(at index: Int) {
+        let result = SearchResultPlainObject(
+            id: 1,
+            position: 1,
+            score: 1,
+            targetID: 1,
+            targetTypeString: "lesson",
+            courseID: 1,
+            courseOwnerID: nil,
+            courseAuthorsIDs: nil,
+            courseTitle: nil,
+            courseCoverURL: nil,
+            lessonID: 1,
+            lessonOwnerID: nil,
+            lessonTitle: "Lesson",
+            lessonCoverURL: nil,
+            stepID: nil,
+            stepPosition: nil,
+            commentID: nil,
+            commentParentID: nil,
+            commentUserID: nil,
+            commentText: nil
+        )
+        self.requests[index].fulfill(([result], .oneAndOnlyPage))
+    }
+
+    func reject(at index: Int) {
+        self.requests[index].reject(URLError(.timedOut))
+    }
+}
+
+private final class AnalyticsStub: Analytics {
+    func send(_ event: AnalyticsEvent, forceSend: Bool) {}
 }
