@@ -102,7 +102,7 @@ Edit shared instructions here. `CLAUDE.md` imports this file.
 
 - Read `.agents/references/build.md` before the first setup, build, test or lint
   in a session, and when git-crypt fails.
-- Use `Stepic.xcworkspace` and the `Stepic Develop` scheme by default.
+- Use `Stepic.xcworkspace` and the `Stepic Release` scheme by default.
   `Stepic Develop` is never distributed. `Stepic Release` goes only to internal
   TestFlight. `Stepic Production` goes to internal and external TestFlight and
   the App Store.
