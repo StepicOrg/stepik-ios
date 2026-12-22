@@ -600,7 +600,7 @@ extension ExploreViewController: UISearchBarDelegate {
     }
 
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
-        // IQKeyboardManager takes the focus away on a tap on the clear button, but the search goes on.
+        // Clearing a submitted query starts a new one.
         if searchText.isEmpty && !searchBar.searchTextField.isFirstResponder {
             guard !self.isSearchResultsHidden else {
                 return

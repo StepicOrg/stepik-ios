@@ -130,6 +130,11 @@ extension ExploreSearchBar: UISearchBarDelegate {
     }
 
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
+        // On iPad the system also reports a tap on the clear button here, because the bar has no cancel button itself.
+        guard searchBar.text?.isEmpty ?? true else {
+            return
+        }
+
         self.searchBarDelegate?.searchBarCancelButtonClicked?(searchBar)
     }
 

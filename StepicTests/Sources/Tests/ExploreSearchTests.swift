@@ -84,13 +84,9 @@ final class ExploreSearchTests: XCTestCase {
         expect(try self.results().presenter?.query) == "Swift"
     }
 
-    /// A tap on the clear button takes the focus away before the text gets empty.
-    func testClearingQueryWithoutFocusKeepsSearch() throws {
+    func testClearButtonKeepsSearch() throws {
         try self.enter("Python")
-        let searchBar = try self.searchBar()
-        searchBar.resignFirstResponder()
-        searchBar.text = ""
-        searchBar.delegate?.searchBar?(searchBar, textDidChange: "")
+        try self.tapClearButton()
 
         try self.expectEmptySearch()
         expect(self.analytics.names) == ["Course search started"]
@@ -98,12 +94,10 @@ final class ExploreSearchTests: XCTestCase {
         try self.expectCatalog()
     }
 
-    func testClearingSubmittedQueryKeepsSearch() throws {
+    func testClearButtonKeepsSearchAfterSubmitting() throws {
         try self.enter("Python")
         try self.submit()
-        let searchBar = try self.searchBar()
-        searchBar.text = ""
-        searchBar.delegate?.searchBar?(searchBar, textDidChange: "")
+        try self.tapClearButton()
 
         try self.expectEmptySearch()
         expect(try self.results().state) == .suggestions
@@ -316,6 +310,12 @@ final class ExploreSearchTests: XCTestCase {
     private func submit() throws {
         let searchBar = try self.searchBar()
         searchBar.delegate?.searchBarSearchButtonClicked?(searchBar)
+    }
+
+    /// Taps the button itself: the system calls different delegate methods for it on iPad and iPhone.
+    private func tapClearButton() throws {
+        let clearButton = try self.searchBar().searchTextField.value(forKey: "clearButton") as? UIButton
+        try XCTUnwrap(clearButton).sendActions(for: .touchUpInside)
     }
 
     private func cancel() throws {
