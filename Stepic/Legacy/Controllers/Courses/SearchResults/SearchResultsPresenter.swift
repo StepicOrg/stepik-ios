@@ -1,11 +1,3 @@
-//
-//  SearchResultsPresenter.swift
-//  Stepic
-//
-//  Created by Ostrenkiy on 13.11.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 protocol SearchResultsView: AnyObject {
@@ -36,9 +28,10 @@ final class SearchResultsPresenter: SearchResultsModuleInputProtocol {
         self.query = query
 
         if suggestionsVC == nil {
-            suggestionsVC = SearchQueriesViewController()
-            suggestionsVC?.delegate = self
-            self.view?.set(controller: suggestionsVC!, forState: .suggestions)
+            let suggestionsVC = SearchQueriesViewController()
+            suggestionsVC.delegate = self
+            self.suggestionsVC = suggestionsVC
+            self.view?.set(controller: suggestionsVC, forState: .suggestions)
         }
         suggestionsVC?.query = query
         view?.set(state: .suggestions)
