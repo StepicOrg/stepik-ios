@@ -56,9 +56,15 @@ final class StepikPlaceholderControllerContainer: StepikPlaceholderViewDelegate 
         }
 
         static func == (lhs: PlaceholderState, rhs: PlaceholderState) -> Bool {
-            if lhs === rhs { return true }
-            if type(of: lhs) != type(of: rhs) { return false }
-            if lhs.id != rhs.id { return false }
+            if lhs === rhs {
+                return true
+            }
+            if type(of: lhs) != type(of: rhs) {
+                return false
+            }
+            if lhs.id != rhs.id {
+                return false
+            }
             return true
         }
     }
@@ -76,12 +82,12 @@ protocol ControllerWithStepikPlaceholder: AnyObject {
 
 extension ControllerWithStepikPlaceholder where Self: UIViewController {
     var isPlaceholderShown: Bool {
+        get {
+            self.placeholderContainer.isPlaceholderShown
+        }
         set {
             self.placeholderContainer.placeholderView.isHidden = !newValue
             self.placeholderContainer.isPlaceholderShown = newValue
-        }
-        get {
-            self.placeholderContainer.isPlaceholderShown
         }
     }
 
@@ -117,7 +123,7 @@ extension ControllerWithStepikPlaceholder where Self: UIViewController {
                     make.center.equalTo(view)
                     make.edges.equalTo(view.safeAreaLayoutGuide)
                 }
-            }  else {
+            } else {
                 self.placeholderContainer.placeholderView.snp.makeConstraints { $0.center.edges.equalTo(view) }
             }
 
@@ -125,5 +131,7 @@ extension ControllerWithStepikPlaceholder where Self: UIViewController {
             self.placeholderContainer.placeholderView.layoutIfNeeded()
         }
         view.bringSubviewToFront(self.placeholderContainer.placeholderView)
+        // The search row belongs to the navigation bar, not to the content that the placeholder covers.
+        view.subviews.filter { $0 is NavigationSearchBarRowView }.forEach(view.bringSubviewToFront(_:))
     }
 }

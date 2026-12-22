@@ -23,7 +23,17 @@ final class CourseSearchViewController: UIViewController, ControllerWithStepikPl
 
     private var courseSearchView: CourseSearchView? { self.view as? CourseSearchView }
 
-    private lazy var searchBar = CourseSearchBar()
+    private var searchBar: UISearchBar { self.searchBarController.searchBar }
+    private(set) lazy var searchBarController = NavigationSearchBarController(
+        viewController: self,
+        searchBar: StepikSearchBar(
+            placeholder: String(
+                format: NSLocalizedString("CourseSearchBarPlaceholder", comment: ""),
+                arguments: [""]
+            ).trimmed(),
+            autocapitalizationType: UITextAutocapitalizationType.none
+        )
+    )
 
     private lazy var suggestionsTableViewAdapter = CourseSearchSuggestionsTableViewAdapter(delegate: self)
     private lazy var searchResultsTableViewAdapter = CourseSearchResultsTableViewAdapter(delegate: self)
@@ -47,8 +57,6 @@ final class CourseSearchViewController: UIViewController, ControllerWithStepikPl
         self.state = initialState
 
         super.init(nibName: nil, bundle: nil)
-
-        self.searchBar.searchBarDelegate = self
     }
 
     @available(*, unavailable)
@@ -65,7 +73,8 @@ final class CourseSearchViewController: UIViewController, ControllerWithStepikPl
         super.viewDidLoad()
 
         self.styledNavigationController?.removeBackButtonTitleForTopController()
-        self.navigationItem.titleView = self.searchBar
+        self.searchBarController.delegate = self
+        self.searchBarController.showSearchBar()
 
         self.registerPlaceholders()
 
@@ -83,9 +92,11 @@ final class CourseSearchViewController: UIViewController, ControllerWithStepikPl
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
+        self.searchBarController.viewDidAppear()
+
         if self.isFirstTimeViewDidAppear {
             self.isFirstTimeViewDidAppear = false
-            _ = self.searchBar.becomeFirstResponder()
+            self.searchBarController.focus()
         }
     }
 
@@ -251,14 +262,17 @@ extension CourseSearchViewController: CourseSearchViewControllerProtocol {
     }
 }
 
-// MARK: - CourseSearchViewController: CourseSearchBarDelegate -
+// MARK: - CourseSearchViewController: UISearchBarDelegate -
 
-extension CourseSearchViewController: CourseSearchBarDelegate {
+extension CourseSearchViewController: UISearchBarDelegate {
     func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
+        self.searchBarController.isCancelButtonVisible = true
         self.showSuggestions()
     }
 
     func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
+        // Without a query and the focus the search is closed already.
+        self.searchBarController.isCancelButtonVisible = !(searchBar.text?.isEmpty ?? true)
         self.hideSuggestions()
     }
 
@@ -267,6 +281,7 @@ extension CourseSearchViewController: CourseSearchBarDelegate {
     }
 
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
+        self.searchBarController.isCancelButtonVisible = false
         self.handleSearchTextChanged(searchBar.text)
         self.hideSuggestions()
     }
@@ -377,6 +392,14 @@ extension CourseSearchViewController: CourseSearchResultsTableViewAdapterDelegat
         self.interactor.doCommentUserPresentation(
             request: .init(viewModelUniqueIdentifier: searchResult.uniqueIdentifier)
         )
+    }
+}
+
+// MARK: - CourseSearchViewController: StyledNavigationControllerPresentable -
+
+extension CourseSearchViewController: StyledNavigationControllerPresentable {
+    var navigationBarAppearanceOnFirstPresentation: StyledNavigationController.NavigationBarAppearanceState {
+        .init(shadowViewAlpha: self.searchBarController.hasSeparateRow ? 0 : 1)
     }
 }
 

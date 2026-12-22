@@ -21,18 +21,17 @@ defaults:
     shell: bash
 
 env:
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-  LC_ALL: en_US.UTF-8
+  LC_ALL: C.UTF-8
 
 jobs:
   lint:
     name: Lint
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       SWIFTLINT_VERSION: 0.57.0
-      # Checksum of the binary, the same as in Pods/SwiftLint
-      SWIFTLINT_SHA256: 492df985c55bfe3d559e09a4934fd56faeb6f1e79502818ea7d29317e83cdbcf
+      # Checksum of the Linux binary, Pods/SwiftLint has the macOS one
+      SWIFTLINT_SHA256: 849f0aea0b8350056310e5d713d41b24d4c4eedf02a1939fe8771418e57bffa0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +44,7 @@ jobs:
             exit 1
           }
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/swiftlint.zip" \
-            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux.zip"
           unzip -q "$RUNNER_TEMP/swiftlint.zip" swiftlint -d "$RUNNER_TEMP"
           echo "$SWIFTLINT_SHA256  $RUNNER_TEMP/swiftlint" | shasum -a 256 -c -
       - name: Lint changed files
@@ -55,11 +54,11 @@ jobs:
 
   configuration:
     name: Configuration
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       ACTIONLINT_VERSION: 1.7.12
-      ACTIONLINT_SHA256: aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +69,7 @@ jobs:
       - name: Check workflows and scripts
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tar.gz" \
-            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_darwin_arm64.tar.gz"
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | shasum -a 256 -c -
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
@@ -87,7 +86,7 @@ jobs:
 
   model-tests:
     name: StepikModel tests
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,13 +95,12 @@ jobs:
       - name: Test
         working-directory: StepikModel
         run: |
-          xcodebuild test -scheme StepikModel -destination platform=macOS \
-            -resultBundlePath "$RUNNER_TEMP/results/StepikModel.xcresult" | tee "$RUNNER_TEMP/StepikModel.log"
+          swift test --xunit-output "$RUNNER_TEMP/StepikModel.xml" 2>&1 | tee "$RUNNER_TEMP/StepikModel.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: StepikModel-results-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/results
+            ${{ runner.temp }}/StepikModel*.xml
             ${{ runner.temp }}/StepikModel.log
           retention-days: 30

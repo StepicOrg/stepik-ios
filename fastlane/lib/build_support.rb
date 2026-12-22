@@ -1,3 +1,4 @@
+require "cfpropertylist"
 require "digest"
 require "fileutils"
 require "json"
@@ -473,10 +474,16 @@ module BuildSupport
     raise Error, "#{File.basename(path)} has no symbols"
   end
 
+  # Empty for a missing key, a value of another type or an unreadable file.
   def plist_string(bundle, key, type: nil)
-    expect = type ? ["-expect", type] : []
-    output, status = Open3.capture2("plutil", "-extract", key, "raw", *expect, "-o", "-", File.join(bundle, "Info.plist"), err: File::NULL)
-    status.success? ? output.strip : ""
+    # Built apps have binary property lists, Xcodeproj::Plist does not read them.
+    plist = CFPropertyList::List.new(file: File.join(bundle, "Info.plist"))
+    value = CFPropertyList.native_types(plist.value)[key]
+    return "" if type == "bool" && ![true, false].include?(value)
+
+    value.to_s.strip
+  rescue StandardError
+    ""
   end
 
   # Digest of a file, or of all names and contents in a directory.
