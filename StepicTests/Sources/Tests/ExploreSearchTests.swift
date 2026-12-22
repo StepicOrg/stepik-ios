@@ -206,6 +206,21 @@ final class ExploreSearchTests: XCTestCase {
         expect(try self.isCancelButtonVisible()) == true
         try self.cancel()
         try self.expectCatalog()
+        expect(try self.isCancelButtonVisible()) == false
+    }
+
+    func testCancellingFilteredResultsReturnsToCatalog() throws {
+        try self.enter("Python")
+        try self.submit()
+        self.interactor.doSearchResultsCourseListFiltersUpdate(request: .init(filters: [.isPaid(false)]))
+        expect(try self.results().state) == .courses
+        // The check of an empty search that follows the submit must not close the results instead of the button.
+        self.waitForLateCallbacks()
+        try self.cancel()
+
+        try self.expectCatalog()
+        expect(try self.isCancelButtonVisible()) == false
+        expect(self.analytics.names) == ["Course search started", "search_cancelled"]
     }
 
     // MARK: Navigation
@@ -262,6 +277,7 @@ final class ExploreSearchTests: XCTestCase {
 
     private func showCatalog() throws {
         let explore = ExploreViewController(interactor: self.interactor, analytics: self.analytics)
+        self.interactor.presenter.viewController = explore
         let tabBarController = UITabBarController()
         tabBarController.viewControllers = ["Home", "Catalog", "Profile", "Notifications"].map { title in
             let screen = title == "Catalog" ? explore : UIViewController()
@@ -409,6 +425,8 @@ private final class ExploreInteractorStub: ExploreInteractorProtocol {
         case searchResults
     }
 
+    /// The real presenter passes the filters back to the screen, and they may start a new search there.
+    let presenter = ExplorePresenter(urlFactory: StepikURLFactory())
     var updatedFilters: [[CourseListFilter.Filter]] = []
     private(set) var filterPresentations: [FilterPresentation] = []
 
@@ -418,6 +436,9 @@ private final class ExploreInteractorStub: ExploreInteractorProtocol {
 
     func doSearchResultsCourseListFiltersUpdate(request: Explore.SearchResultsCourseListFiltersUpdate.Request) {
         self.updatedFilters.append(request.filters)
+        self.presenter.presentSearchResultsCourseListFiltersUpdateResult(
+            response: .init(filters: request.filters.isEmpty ? [.courseLanguage(.any)] : request.filters)
+        )
     }
 
     func doSearchResultsCourseListFilterPresentation(

@@ -593,8 +593,9 @@ extension ExploreViewController: UISearchBarDelegate {
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
         self.searchBar.cancel()
         self.shouldFocusSearchBarOnAppear = false
-        self.hideSearchResults()
+        // Goes first: hiding the results resets the filters, and that would repeat an active search.
         self.searchResultsModuleInput?.searchCancelled()
+        self.hideSearchResults()
 
         self.analytics.send(.courseSearchCancelled)
     }

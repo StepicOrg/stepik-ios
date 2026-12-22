@@ -83,6 +83,7 @@ final class SearchResultsPresenter: SearchResultsModuleInputProtocol {
 
     func searchCancelled() {
         query = ""
+        resultsVC = nil
     }
 }
 
