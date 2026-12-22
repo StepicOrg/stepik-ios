@@ -359,6 +359,17 @@ class BuildSupportTest < Minitest::Test
     BuildSupport.validate_ipa!(ipa, plan)
   end
 
+  def test_ipa_with_binary_info_plist_is_valid
+    path = ipa
+    directory = File.dirname(path)
+    plist = CFPropertyList::List.new(file: File.join(directory, "Payload/Stepic.app/Info.plist"))
+    plist.save(File.join(directory, "Payload/Stepic.app/Info.plist"), CFPropertyList::List::FORMAT_BINARY)
+    assert_equal "bplist", File.binread(File.join(directory, "Payload/Stepic.app/Info.plist"), 6)
+    Dir.chdir(directory) { system("zip", "-qr", "Stepic.ipa", "Payload") }
+
+    BuildSupport.validate_ipa!(path, plan)
+  end
+
   def test_ipa_requires_encryption_declaration
     [{ "ITSAppUsesNonExemptEncryption" => nil }, { "ITSAppUsesNonExemptEncryption" => true },
      { "ITSAppUsesNonExemptEncryption" => "false" }].each do |info|

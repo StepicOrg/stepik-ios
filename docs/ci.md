@@ -1,8 +1,13 @@
 # CI
 
 GitHub Actions workflows from [`.github/workflows/`](../.github/workflows/) and
-their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners with
-Xcode 26.6. Standard runners are free for public repositories.
+their scripts from [`ci/`](../ci/). Jobs run on clean GitHub-hosted runners: `xcode-27`
+with Xcode 27.2 for App tests and TestFlight, Ubuntu for the rest. Standard runners
+are free for public repositories.
+
+Checks are required for merging, so they must not wait for macOS runners, which are
+often unavailable. `StepikModel` tests use Foundation for Linux there. App tests
+build the package for iOS.
 
 | Workflow | Starts | Secrets | What it does |
 | --- | --- | --- | --- |
@@ -77,7 +82,7 @@ Store Connect with `fastlane/metadata/Stepic/`.
 
 | Result | Where | Kept for |
 | --- | --- | --- |
-| Cleaned logs, `StepikModel` xcresult | Artifacts of the run, **public** | 30 days |
+| Cleaned logs, `StepikModel` test results | Artifacts of the run, **public** | 30 days |
 | App tests xcresult and full log | Private storage, release `tests-<run>-<attempt>` | 30 days |
 | dSYM, full Xcode log | Private storage, release `build-<scheme>-<version>-<build>-<run>-<attempt>` | 180 days |
 
@@ -173,7 +178,7 @@ require an approval in the branch protection.
 
 ## Changing the Xcode version
 
-Change `DEVELOPER_DIR` and `runs-on` in all workflows together. The version must
+Change `DEVELOPER_DIR` and `runs-on` of the macOS jobs in all workflows together. The version must
 be in the [runner image](https://github.com/actions/runner-images) and support the
 deployment target of the project.
 
