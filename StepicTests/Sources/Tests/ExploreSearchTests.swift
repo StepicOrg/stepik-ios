@@ -84,16 +84,49 @@ final class ExploreSearchTests: XCTestCase {
         expect(try self.results().presenter?.query) == "Swift"
     }
 
-    /// The clear button may take the focus away. Without this, empty suggestions cover the catalog.
-    func testClearingQueryWithoutFocusReturnsToCatalog() throws {
+    /// A tap on the clear button takes the focus away before the text gets empty.
+    func testClearingQueryWithoutFocusKeepsSearch() throws {
         try self.enter("Python")
         let searchBar = try self.searchBar()
         searchBar.resignFirstResponder()
         searchBar.text = ""
         searchBar.delegate?.searchBar?(searchBar, textDidChange: "")
 
+        try self.expectEmptySearch()
+        expect(self.analytics.names) == ["Course search started"]
+        try self.cancel()
+        try self.expectCatalog()
+    }
+
+    func testClearingSubmittedQueryKeepsSearch() throws {
+        try self.enter("Python")
+        try self.submit()
+        let searchBar = try self.searchBar()
+        searchBar.text = ""
+        searchBar.delegate?.searchBar?(searchBar, textDidChange: "")
+
+        try self.expectEmptySearch()
+        expect(try self.results().state) == .suggestions
+    }
+
+    func testLosingFocusWithEmptyQueryReturnsToCatalog() throws {
+        expect(try self.searchBar().becomeFirstResponder()) == true
+        expect(try self.results().view.isHidden) == false
+        try self.searchBar().resignFirstResponder()
+
         try self.expectCatalog()
         expect(self.analytics.names) == ["Course search started", "search_cancelled"]
+    }
+
+    func testLosingFocusWithQueryKeepsSuggestions() throws {
+        try self.enter("Python")
+        try self.searchBar().resignFirstResponder()
+        self.waitForLateCallbacks()
+
+        expect(try self.results().view.isHidden) == false
+        expect(try self.results().state) == .suggestions
+        expect(try self.searchBar().text) == "Python"
+        expect(try self.isCancelButtonVisible()) == true
     }
 
     func testDeletingQueryWhileTypingKeepsSearch() throws {
@@ -152,6 +185,16 @@ final class ExploreSearchTests: XCTestCase {
         try self.expectFiltersOnScreen()
     }
 
+    func testOpeningFiltersKeepsEmptySearch() throws {
+        let searchBar = try self.searchBar()
+        expect(searchBar.becomeFirstResponder()) == true
+        searchBar.resignFirstResponder()
+        try self.catalog().displaySearchResultsCourseListFilter(viewModel: self.makeFilterViewModel())
+
+        try self.expectFiltersOnScreen()
+        expect(try self.results().view.isHidden) == false
+    }
+
     func testFiltersAppliedInCatalogShowResultsThatCanBeCancelled() throws {
         try self.catalog().displayExploreCourseListFilter(
             viewModel: .init(presentationDescription: self.makeFilterViewModel().presentationDescription)
@@ -166,9 +209,7 @@ final class ExploreSearchTests: XCTestCase {
         expect(try self.results().state) == .courses
 
         filters.dismiss(animated: false)
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            expect(try self.isCancelButtonVisible()) == true
-        }
+        expect(try self.isCancelButtonVisible()) == true
         try self.cancel()
         try self.expectCatalog()
     }
@@ -192,10 +233,9 @@ final class ExploreSearchTests: XCTestCase {
         try self.expectCatalog()
     }
 
-    // MARK: iPad
+    // MARK: Layout
 
-    func testCancelButtonStaysWhileResultsAreVisibleOnPad() throws {
-        try self.skipUnlessPad()
+    func testCancelButtonStaysWhileResultsAreVisible() throws {
         expect(try self.isCancelButtonVisible()) == false
 
         try self.enter("Python")
@@ -203,6 +243,7 @@ final class ExploreSearchTests: XCTestCase {
 
         try self.submit()
         expect(try self.isCancelButtonVisible()) == true
+        try self.expectCancelButtonInSearchFieldRow()
 
         try self.cancel()
         expect(try self.isCancelButtonVisible()) == false
@@ -259,20 +300,17 @@ final class ExploreSearchTests: XCTestCase {
     }
 
     private func searchBar() throws -> UISearchBar {
-        let navigationItem = try self.catalog().navigationItem
-        return try XCTUnwrap(navigationItem.searchController?.searchBar ?? navigationItem.titleView as? UISearchBar)
+        try self.catalog().searchBar
     }
 
     private func isCancelButtonVisible() throws -> Bool {
-        try self.catalog().navigationItem.rightBarButtonItem != nil
+        try self.catalog().searchNavigationItem.rightBarButtonItem != nil
     }
 
     private func enter(_ text: String) throws {
         let searchBar = try self.searchBar()
         expect(searchBar.becomeFirstResponder()) == true
         searchBar.searchTextField.insertText(text)
-        // An active search controller is presented with an animation.
-        expect(self.explore?.presentedViewController?.transitionCoordinator).toEventually(beNil(), timeout: .seconds(5))
     }
 
     private func submit() throws {
@@ -281,20 +319,29 @@ final class ExploreSearchTests: XCTestCase {
     }
 
     private func cancel() throws {
-        if let item = try self.catalog().navigationItem.rightBarButtonItem, let action = item.action {
-            UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
-        } else {
-            let searchBar = try self.searchBar()
-            searchBar.delegate?.searchBarCancelButtonClicked?(searchBar)
-        }
+        let item = try XCTUnwrap(self.catalog().searchNavigationItem.rightBarButtonItem)
+        let action = try XCTUnwrap(item.action)
+        UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
     }
 
     private func expectCatalog(line: UInt = #line) throws {
-        // Let late callbacks of the search field arrive: they must not cover the catalog again.
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+        // They must not cover the catalog again.
+        self.waitForLateCallbacks()
         expect(line: line, try self.results().view.isHidden) == true
         expect(line: line, try self.searchBar().text ?? "").to(beEmpty())
         expect(line: line, try self.searchBar().searchTextField.isFirstResponder) == false
+    }
+
+    private func expectEmptySearch(line: UInt = #line) throws {
+        self.waitForLateCallbacks()
+        expect(line: line, try self.results().view.isHidden) == false
+        expect(line: line, try self.searchBar().text ?? "").to(beEmpty())
+        expect(line: line, try self.searchBar().searchTextField.isFirstResponder) == true
+        expect(line: line, try self.isCancelButtonVisible()) == true
+    }
+
+    private func waitForLateCallbacks() {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
     }
 
     private func makeFilterViewModel() -> Explore.SearchResultsCourseListFilterPresentation.ViewModel {
@@ -304,15 +351,29 @@ final class ExploreSearchTests: XCTestCase {
     @discardableResult
     private func expectFiltersOnScreen(line: UInt = #line) throws -> CourseListFilterViewController {
         let filters = { () -> CourseListFilterViewController? in
-            // An active search controller is presented too, so the filters may open from any of these screens.
-            [self.window?.rootViewController, self.explore, self.explore?.presentedViewController]
-                .compactMap { ($0?.presentedViewController as? UINavigationController)?.viewControllers.first }
-                .compactMap { $0 as? CourseListFilterViewController }
-                .first
+            let presented = self.window?.rootViewController?.presentedViewController as? UINavigationController
+            return presented?.viewControllers.first as? CourseListFilterViewController
         }
         expect(line: line, filters()?.viewIfLoaded?.window).toEventuallyNot(beNil(), timeout: .seconds(5))
         expect(line: line, filters()?.transitionCoordinator).toEventually(beNil(), timeout: .seconds(5))
         return try XCTUnwrap(filters())
+    }
+
+    private func expectCancelButtonInSearchFieldRow(line: UInt = #line) throws {
+        let searchField = try self.searchBar().searchTextField
+        let item = try XCTUnwrap(self.catalog().searchNavigationItem.rightBarButtonItem)
+        let searchFieldFrame = { searchField.convert(searchField.bounds, to: nil) }
+        // `UIBarButtonItem` has no public access to its view.
+        let buttonFrame = { () -> CGRect in
+            guard let view = item.value(forKey: "view") as? UIView, view.window != nil else {
+                return .null
+            }
+            return view.convert(view.bounds, to: nil)
+        }
+        expect(line: line, buttonFrame().minX >= searchFieldFrame().maxX)
+            .toEventually(beTrue(), timeout: .seconds(2))
+        expect(line: line, abs(buttonFrame().midY - searchFieldFrame().midY))
+            .toEventually(beLessThan(1), timeout: .seconds(2))
     }
 
     private func skipUnlessPad() throws {
