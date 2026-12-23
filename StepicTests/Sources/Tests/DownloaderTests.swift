@@ -210,13 +210,16 @@ class DownloaderSpec: QuickSpec {
                     it("pauses given task") {
                         var didPauseCall = false
                         var states = [DownloaderTaskState]()
-                        let didPauseOrFail = DispatchSemaphore(value: 0)
+                        var statesOnCompletion = [DownloaderTaskState]()
+                        // Signaled by the pause, or by the end of a download that was never paused
+                        let didPauseOrFinish = DispatchSemaphore(value: 0)
+                        let didFinish = DispatchSemaphore(value: 0)
                         task.progressReporter = { _ in
                             // Some trick: pause task from first call of progress reporter
                             if !didPauseCall {
                                 expect { try self.downloader.pause(task: task) }.notTo(throwError())
                                 didPauseCall = true
-                                didPauseOrFail.signal()
+                                didPauseOrFinish.signal()
                             }
                         }
                         task.stateReporter = { newState in
@@ -224,29 +227,33 @@ class DownloaderSpec: QuickSpec {
                         }
                         task.failureReporter = { _ in
                             fail("task should finish correctly")
-                            didPauseOrFail.signal()
+                            didPauseOrFinish.signal()
+                            didFinish.signal()
+                        }
+                        task.completionReporter = { _ in
+                            // The downloader detaches the task right after this call
+                            statesOnCompletion = states
+                            didPauseOrFinish.signal()
+                            didFinish.signal()
                         }
 
-                        waitUntil { done in
-                            task.completionReporter = { _ in
-                                // Check states history
-                                expect(states) == [.attached, .active, .paused, .active]
-                                done()
-                            }
+                        expect { try self.downloader.add(task: task) }.notTo(throwError())
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
 
-                            expect { try self.downloader.add(task: task) }.notTo(throwError())
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
-
-                            // Without a limit a missing progress report hangs the whole run
-                            guard didPauseOrFail.wait(timeout: .now() + 30) == .success, didPauseCall else {
-                                fail("task should be paused after the first progress report")
-                                task.completionReporter = nil
-                                done()
-                                return
-                            }
-
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                        guard didPauseOrFinish.wait(timeout: .now() + 30) == .success, didPauseCall else {
+                            fail("task should be paused after the first progress report")
+                            return
                         }
+
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
+
+                        guard didFinish.wait(timeout: .now() + 30) == .success else {
+                            fail("task should finish after it is resumed")
+                            return
+                        }
+
+                        // Check states history
+                        expect(statesOnCompletion) == [.attached, .active, .paused, .active]
                     }
                 }
 
