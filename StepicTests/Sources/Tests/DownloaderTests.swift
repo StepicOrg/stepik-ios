@@ -210,13 +210,13 @@ class DownloaderSpec: QuickSpec {
                     it("pauses given task") {
                         var didPauseCall = false
                         var states = [DownloaderTaskState]()
-                        let lock = NSLock()
+                        let didPauseOrFail = DispatchSemaphore(value: 0)
                         task.progressReporter = { _ in
                             // Some trick: pause task from first call of progress reporter
                             if !didPauseCall {
                                 expect { try self.downloader.pause(task: task) }.notTo(throwError())
                                 didPauseCall = true
-                                lock.unlock()
+                                didPauseOrFail.signal()
                             }
                         }
                         task.stateReporter = { newState in
@@ -224,7 +224,7 @@ class DownloaderSpec: QuickSpec {
                         }
                         task.failureReporter = { _ in
                             fail("task should finish correctly")
-                            lock.unlock()
+                            didPauseOrFail.signal()
                         }
 
                         waitUntil { done in
@@ -234,11 +234,17 @@ class DownloaderSpec: QuickSpec {
                                 done()
                             }
 
-                            lock.lock()
                             expect { try self.downloader.add(task: task) }.notTo(throwError())
                             expect { try self.downloader.resume(task: task) }.notTo(throwError())
+
                             // Without a limit a missing progress report hangs the whole run
-                            expect(lock.lock(before: Date(timeIntervalSinceNow: 30))) == true
+                            guard didPauseOrFail.wait(timeout: .now() + 30) == .success, didPauseCall else {
+                                fail("task should be paused after the first progress report")
+                                task.completionReporter = nil
+                                done()
+                                return
+                            }
+
                             expect { try self.downloader.resume(task: task) }.notTo(throwError())
                         }
                     }
