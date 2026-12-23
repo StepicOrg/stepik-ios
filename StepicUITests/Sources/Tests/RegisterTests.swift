@@ -39,6 +39,7 @@ final class RegisterTests: BaseTest {
         self.authScreen.clickRegister()
 
         self.registerScreen.fillUserInfo(name: name, email: email, password: cts)
+        self.registerScreen.acceptAgreement()
         self.registerScreen.clickRegister()
 
         self.profileScreen.shouldBeUserProfile(name: name)

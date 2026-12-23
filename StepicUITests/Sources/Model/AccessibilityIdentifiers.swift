@@ -45,6 +45,16 @@ enum AccessibilityIdentifiers {
         static let registerButton = "registerButton"
     }
 
+    // MARK: - Agreement -
+
+    enum Agreement {
+        static let checkbox = "agreementCheckbox"
+
+        static let continueButton = "agreementContinueButton"
+
+        static let closeButton = "agreementCloseButton"
+    }
+
     // MARK: - TabBar -
 
     enum TabBar {

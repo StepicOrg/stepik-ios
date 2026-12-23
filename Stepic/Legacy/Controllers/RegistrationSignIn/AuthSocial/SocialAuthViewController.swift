@@ -236,7 +236,11 @@ extension SocialAuthViewController: UICollectionViewDelegate, UICollectionViewDa
         let provider = providers[providerIndex]
         self.analytics.send(.socialAuthProviderTapped(providerName: provider.name))
 
-        presenter?.logIn(with: provider.id)
+        self.presentPanModalWithCustomModalPresentationStyle(
+            AgreementModalViewController { [weak self] in
+                self?.presenter?.logIn(with: provider.id)
+            }
+        )
     }
 
     func collectionView(_ collectionView: UICollectionView, didHighlightItemAt indexPath: IndexPath) {

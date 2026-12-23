@@ -9,7 +9,6 @@
 import Atributika
 import IQKeyboardManagerSwift
 import SVProgressHUD
-import TTTAttributedLabel
 import UIKit
 
 extension RegistrationViewController: RegistrationView {
@@ -53,7 +52,7 @@ final class RegistrationViewController: UIViewController {
     @IBOutlet weak var separatorSecondHeight: NSLayoutConstraint!
 
     @IBOutlet weak var titleLabel: StepikLabel!
-    @IBOutlet weak var tosLabel: TTTAttributedLabel!
+    @IBOutlet weak var agreementView: AgreementView!
 
     @IBOutlet var separatorFirst: UIView!
     @IBOutlet var separatorSecond: UIView!
@@ -62,6 +61,16 @@ final class RegistrationViewController: UIViewController {
         target: self,
         action: #selector(self.onCloseClick(_:))
     )
+
+    var scrollView: UIScrollView? {
+        sequence(first: agreementView, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first
+    }
+
+    private var isAgreementErrorShown = false {
+        didSet {
+            agreementView.isErrorHighlighted = isAgreementErrorShown
+        }
+    }
 
     var errorMessage: NSAttributedString? = nil {
         didSet {
@@ -86,12 +95,14 @@ final class RegistrationViewController: UIViewController {
         didSet {
             switch state {
             case .normal:
+                isAgreementErrorShown = false
                 errorMessage = nil
                 SVProgressHUD.dismiss()
                 inputGroupPad.backgroundColor = inputGroupPad.backgroundColor?.withAlphaComponent(0.0)
             case .loading:
                 SVProgressHUD.show()
             case .validationError(let message):
+                isAgreementErrorShown = false
                 let head = NSLocalizedString("WhoopsHead", comment: "")
                 let fullMessage = "\(head) \(message)"
                 let range = fullMessage.startIndex..<fullMessage.index(fullMessage.startIndex, offsetBy: head.count)
@@ -115,6 +126,11 @@ final class RegistrationViewController: UIViewController {
 
         self.analytics.send(.signUpTapped(interactionType: .button))
 
+        guard agreementView.isAccepted else {
+            showAgreementError()
+            return
+        }
+
         let name = nameTextField.text ?? ""
         let email = emailTextField.text ?? ""
         let password = passwordTextField.text ?? ""
@@ -137,7 +153,7 @@ final class RegistrationViewController: UIViewController {
         self.nameTextField.delegate = self
         self.emailTextField.delegate = self
         self.passwordTextField.delegate = self
-        self.tosLabel.delegate = self
+        self.agreementView.delegate = self
 
         self.nameTextField.addTarget(self, action: #selector(self.textFieldDidChange(_:)), for: .editingChanged)
         self.emailTextField.addTarget(self, action: #selector(self.textFieldDidChange(_:)), for: .editingChanged)
@@ -190,6 +206,18 @@ final class RegistrationViewController: UIViewController {
         registerButton.isEnabled = !isEmptyName && !isEmptyEmail && !isEmptyPassword
     }
 
+    /// Unlike a validation error, leaves the button enabled: the entered data may be correct.
+    private func showAgreementError() {
+        let message = NSLocalizedString("AgreementError", comment: "")
+
+        isAgreementErrorShown = true
+        errorMessage = NSAttributedString(string: message)
+
+        view.layoutIfNeeded()
+        scrollView?.scrollRectToVisible(registerButton.frame.union(agreementView.frame), animated: true)
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
     private func setup() {
         // Input group
         self.separatorFirstHeight.constant = 0.5
@@ -211,40 +239,6 @@ final class RegistrationViewController: UIViewController {
     private func localize() {
         self.titleLabel.setTextWithHTMLString(NSLocalizedString("SignUpTitle", comment: ""))
 
-        // Term of service warning
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-
-        let head = NSLocalizedString("AgreementLabelText", comment: "")
-
-        let all = Style
-            .font(.systemFont(ofSize: tosLabel.font.pointSize, weight: UIFont.Weight.regular))
-            .foregroundColor(.stepikPrimaryText)
-            .paragraphStyle(paragraphStyle)
-        let link = Style("a")
-            .font(.systemFont(ofSize: tosLabel.font.pointSize, weight: UIFont.Weight.regular))
-            .foregroundColor(.stepikGreen)
-        let activeLink = Style
-            .font(.systemFont(ofSize: tosLabel.font.pointSize, weight: UIFont.Weight.regular))
-            .foregroundColor(.stepikPrimaryText)
-            .backgroundColor(.stepikSecondaryBackground)
-
-        let styledText = head.style(tags: link).styleAll(all)
-
-        self.tosLabel.linkAttributes = link.attributes
-        self.tosLabel.activeLinkAttributes = activeLink.attributes
-        self.tosLabel.setText(styledText.attributedString)
-
-        styledText.detections.forEach { detection in
-            switch detection.type {
-            case .tag(let tag):
-                if tag.name == "a", let href = tag.attributes["href"] {
-                    tosLabel.addLink(to: URL(string: href), with: NSRange(detection.range, in: styledText.string))
-                }
-            default: break
-            }
-        }
-
         self.registerButton.setTitle(NSLocalizedString("RegisterButton", comment: ""), for: .normal)
         self.nameTextField.placeholder = NSLocalizedString("Name", comment: "")
         self.emailTextField.placeholder = NSLocalizedString("Email", comment: "")
@@ -263,20 +257,21 @@ final class RegistrationViewController: UIViewController {
 
         self.alertLabel.textColor = .stepikRed
 
-        self.registerButton.backgroundColor = UIColor.stepikGreen.withAlphaComponent(0.1)
-        self.registerButton.setTitleColor(.stepikGreen, for: .normal)
+        self.registerButton.backgroundColor = .stepikGreen.withAlphaComponent(self.registerButton.isEnabled ? 1 : 0.5)
+        self.registerButton.setTitleColor(.stepikBackground, for: .normal)
+        self.registerButton.setTitleColor(.stepikBackground, for: .disabled)
     }
 }
 
-extension RegistrationViewController: TTTAttributedLabelDelegate {
-    func attributedLabel(_ label: TTTAttributedLabel!, didSelectLinkWith url: URL!) {
-        WebControllerManager.shared.presentWebControllerWithURLString(
-            url.absoluteString,
-            inController: self,
-            withKey: .externalLink,
-            allowsSafari: true,
-            backButtonStyle: .done
-        )
+extension RegistrationViewController: AgreementViewDelegate {
+    func agreementViewDidToggle(_ view: AgreementView) {
+        if isAgreementErrorShown {
+            state = .normal
+        }
+    }
+
+    func agreementView(_ view: AgreementView, didSelect document: AgreementDocument) {
+        document.present(from: self)
     }
 }
 
