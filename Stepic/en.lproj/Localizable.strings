@@ -496,6 +496,11 @@ CourseInfoPaymentsNotAvailableEndedOther = "Course currently unavailable";
 CourseInfoPaymentsCantBeBought = "You cannot buy this course yet";
 CourseInfoPaymentsIAPUnsupported = "The course cannot be purchased in the mobile app yet. Add it to your Wishlist to come back later or be notified of the price drop.";
 
+CourseInfoShowcaseOpenInBrowser = "Open in browser";
+CourseInfoShowcaseTitle = "Explore this course on the website";
+CourseInfoShowcaseText = "View the syllabus, reviews, and course details on the website and choose your learning option. You can then study here in the app.";
+CourseInfoShowcaseWishlistText = "Or add the course to your wishlist for later.";
+
 CourseInfoRestorePurchaseTitle = "Restore Purchase";
 CourseInfoRestorePurchaseSuccessMessage = "Purchase Successfully Restored";
 CourseInfoRestorePurchaseErrorTitle = "Failed to Restore Purchase";

@@ -23,6 +23,7 @@ extension Course {
     @NSManaged var managedReadiness: NSNumber?
 
     @NSManaged var managedScheduleType: String?
+    @NSManaged var managedProductKind: String?
     @NSManaged var managedSummary: String?
     @NSManaged var managedReviewSummaryId: NSNumber?
     @NSManaged var managedWorkload: String?
@@ -261,6 +262,15 @@ extension Course {
         }
         get {
             managedFeatured?.boolValue ?? false
+        }
+    }
+
+    var productKindString: String? {
+        get {
+            self.managedProductKind
+        }
+        set {
+            self.managedProductKind = newValue
         }
     }
 

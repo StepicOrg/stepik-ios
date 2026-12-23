@@ -5,8 +5,13 @@ extension CourseInfoHeaderView {
     struct Appearance {
         let actionButtonTitleColor = UIColor.black.withAlphaComponent(0.87)
         let actionButtonHeight: CGFloat = 42.0
+        let actionButtonShowcaseHeight: CGFloat = 44.0
         let actionButtonWidthRatio: CGFloat = DeviceInfo.current.isSmallDiagonal ? 0.75 : 0.55
         let actionButtonWishlistWidthRatio: CGFloat = DeviceInfo.current.isSmallDiagonal ? 0.9 : 0.75
+
+        let actionButtonShowcaseWidthRatio: CGFloat = 0.64
+
+        let showcaseViewHorizontalInset: CGFloat = 15
 
         let actionButtonsStackViewSpacing: CGFloat = 16
 
@@ -122,6 +127,12 @@ final class CourseInfoHeaderView: UIView {
         return view
     }()
 
+    private lazy var showcaseView: CourseInfoShowcaseView = {
+        let view = CourseInfoShowcaseView()
+        view.isHidden = true
+        return view
+    }()
+
     private lazy var contentStackView: UIStackView = {
         let stackView = UIStackView()
         stackView.axis = .vertical
@@ -132,8 +143,10 @@ final class CourseInfoHeaderView: UIView {
         return stackView
     }()
 
+    private var actionButtonHeightConstraint: Constraint?
     private var actionButtonWidthConstraint: Constraint?
     private var actionButtonWishlistWidthConstraint: Constraint?
+    private var actionButtonShowcaseWidthConstraint: Constraint?
 
     var onActionButtonClick: (() -> Void)?
     var onTryForFreeButtonClick: (() -> Void)?
@@ -226,11 +239,23 @@ final class CourseInfoHeaderView: UIView {
         self.actionButton.isEnabled = viewModel.buttonDescription.isEnabled
         self.actionButton.isHidden = shouldShowPromoPriceButton
 
-        if viewModel.buttonDescription.isWishlist {
-            self.actionButtonWidthConstraint?.deactivate()
+        [
+            self.actionButtonWidthConstraint,
+            self.actionButtonWishlistWidthConstraint,
+            self.actionButtonShowcaseWidthConstraint
+        ].forEach { $0?.deactivate() }
+
+        self.actionButtonHeightConstraint?.update(
+            offset: viewModel.showcaseDescription != nil
+                ? self.appearance.actionButtonShowcaseHeight
+                : self.appearance.actionButtonHeight
+        )
+
+        if viewModel.showcaseDescription != nil {
+            self.actionButtonShowcaseWidthConstraint?.activate()
+        } else if viewModel.buttonDescription.isWishlist {
             self.actionButtonWishlistWidthConstraint?.activate()
         } else {
-            self.actionButtonWishlistWidthConstraint?.deactivate()
             self.actionButtonWidthConstraint?.activate()
         }
 
@@ -252,6 +277,13 @@ final class CourseInfoHeaderView: UIView {
             self.purchaseFeedbackView.set(title: purchaseFeedbackText)
         } else {
             self.purchaseFeedbackView.isHidden = true
+        }
+
+        if let showcaseDescription = viewModel.showcaseDescription {
+            self.showcaseView.isHidden = false
+            self.showcaseView.configure(title: showcaseDescription.title, text: showcaseDescription.text)
+        } else {
+            self.showcaseView.isHidden = true
         }
 
         self.invalidateIntrinsicContentSize()
@@ -292,6 +324,7 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
         self.contentStackView.addArrangedSubview(self.marksStackView)
         self.contentStackView.addArrangedSubview(self.titleView)
         self.contentStackView.addArrangedSubview(self.purchaseFeedbackView)
+        self.contentStackView.addArrangedSubview(self.showcaseView)
 
         self.addSubview(self.backgroundView)
         self.addSubview(self.contentStackView)
@@ -310,7 +343,7 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
 
         self.actionButton.translatesAutoresizingMaskIntoConstraints = false
         self.actionButton.snp.makeConstraints { make in
-            make.height.equalTo(self.appearance.actionButtonHeight)
+            self.actionButtonHeightConstraint = make.height.equalTo(self.appearance.actionButtonHeight).constraint
 
             self.actionButtonWidthConstraint = make.width
                 .equalTo(self.snp.width)
@@ -322,6 +355,12 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
                 .multipliedBy(self.appearance.actionButtonWishlistWidthRatio)
                 .constraint
             self.actionButtonWishlistWidthConstraint?.deactivate()
+
+            self.actionButtonShowcaseWidthConstraint = make.width
+                .equalTo(self.snp.width)
+                .multipliedBy(self.appearance.actionButtonShowcaseWidthRatio)
+                .constraint
+            self.actionButtonShowcaseWidthConstraint?.deactivate()
         }
 
         if self.shouldParticipateInPromoPriceSplitTest {
@@ -342,6 +381,11 @@ extension CourseInfoHeaderView: ProgrammaticallyInitializableViewProtocol {
         self.purchaseFeedbackView.translatesAutoresizingMaskIntoConstraints = false
         self.purchaseFeedbackView.snp.makeConstraints { make in
             make.width.equalToSuperview()
+        }
+
+        self.showcaseView.translatesAutoresizingMaskIntoConstraints = false
+        self.showcaseView.snp.makeConstraints { make in
+            make.width.equalToSuperview().offset(-2 * self.appearance.showcaseViewHorizontalInset)
         }
     }
 }

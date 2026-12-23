@@ -39,6 +39,10 @@ final class StepikURLFactory {
         self.makeURL(path: .coursePay(id))
     }
 
+    func makeCoursePromo(id: Course.IdType) -> URL? {
+        self.makeURL(path: .coursePromo(id))
+    }
+
     // MARK: Catalog
 
     func makeCatalog() -> URL? {
@@ -155,6 +159,7 @@ final class StepikURLFactory {
         case courseIDSyllabus(Course.IdType)
         case courseSlugSyllabus(String)
         case coursePay(Course.IdType)
+        case coursePromo(Course.IdType)
         case lessonIDStepPosition(lessonID: Lesson.IdType, stepPosition: Int)
         case submissionsStepIDSubmissionID(stepID: Step.IdType, submissionID: Submission.IdType)
         case resetAccountPassword
@@ -179,6 +184,8 @@ final class StepikURLFactory {
                 return "/course/\(slug)/syllabus"
             case .coursePay(let id):
                 return "/course/\(id)/pay"
+            case .coursePromo(let id):
+                return "/course/\(id)/promo"
             case .lessonIDStepPosition(let lessonID, let stepPosition):
                 return "/lesson/\(lessonID)/step/\(stepPosition)"
             case .submissionsStepIDSubmissionID(let stepID, let submissionID):

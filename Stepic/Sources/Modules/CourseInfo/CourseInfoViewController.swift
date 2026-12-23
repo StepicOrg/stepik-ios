@@ -18,6 +18,7 @@ protocol CourseInfoViewControllerProtocol: AnyObject {
     func displayPreviewLesson(viewModel: CourseInfo.PreviewLessonPresentation.ViewModel)
     func displayCourseRevenue(viewModel: CourseInfo.CourseRevenuePresentation.ViewModel)
     func displayAuthorization(viewModel: CourseInfo.AuthorizationPresentation.ViewModel)
+    func displayShowcase(viewModel: CourseInfo.ShowcasePresentation.ViewModel)
     func displayPaidCourseBuying(viewModel: CourseInfo.PaidCourseBuyingPresentation.ViewModel)
     func displayPaidCoursePurchaseModal(viewModel: CourseInfo.PaidCoursePurchaseModalPresentation.ViewModel)
     func displayPaidCourseRestorePurchaseResult(viewModel: CourseInfo.PaidCourseRestorePurchase.ViewModel)
@@ -712,6 +713,10 @@ extension CourseInfoViewController: CourseInfoViewControllerProtocol {
         )
     }
 
+    func displayShowcase(viewModel: CourseInfo.ShowcasePresentation.ViewModel) {
+        UIApplication.shared.open(viewModel.url)
+    }
+
     func displayPaidCourseBuying(viewModel: CourseInfo.PaidCourseBuyingPresentation.ViewModel) {
         WebControllerManager.shared.presentWebControllerWithURLString(
             viewModel.urlPath,
@@ -836,8 +841,16 @@ extension CourseInfoViewController: CourseInfoViewDelegate {
     }
 
     func courseInfoView(_ courseInfoView: CourseInfoView, didReportNewHeaderHeight height: CGFloat) {
+        let shouldStayAtTop = self.storedViewModel != nil
+            && self.lastKnownHeaderHeight != height
+            && abs(self.lastKnownScrollOffset + self.lastKnownHeaderHeight) < 1
+
         self.lastKnownHeaderHeight = height
         self.updateContentInset(headerHeight: self.lastKnownHeaderHeight)
+
+        if shouldStayAtTop {
+            self.updateContentOffset(scrollOffset: -height)
+        }
     }
 
     func courseInfoView(_ courseInfoView: CourseInfoView, didRequestScrollToPage index: Int) {

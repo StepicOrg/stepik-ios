@@ -283,6 +283,10 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return
         }
 
+        if course.isShowcase {
+            return self.presenter.presentShowcase(response: .init(course: course))
+        }
+
         self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
 
         if !self.userAccountService.isAuthorized {
@@ -501,6 +505,7 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                 && self.remoteConfig.coursePurchaseFlow == .iap
                 && self.currentCourse.require().isPaid
                 && !self.currentCourse.require().isPurchased
+                && !self.currentCourse.require().isShowcase
         )
     }
 
@@ -527,7 +532,8 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                     case .web:
                         return true
                     case .iap:
-                        if self.currentCourse?.isPaid ?? false {
+                        // A showcase is not sold in the app, so its mobile tier is not fetched
+                        if let course = self.currentCourse, course.isPaid && !course.isShowcase {
                             return self.currentMobileTier != nil
                         }
                         return true
@@ -577,7 +583,7 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return .value(nil)
         }
 
-        guard let course = course, course.isPaid else {
+        guard let course = course, course.isPaid, !course.isShowcase else {
             return .value(nil)
         }
 
@@ -602,7 +608,7 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
 
     @available(*, deprecated, message: "Legacy purchase flow")
     private func fetchAndPresentPriceInfoIfNeeded() {
-        guard let course = self.currentCourse, course.isPaid else {
+        guard let course = self.currentCourse, course.isPaid, !course.isShowcase else {
             return
         }
 

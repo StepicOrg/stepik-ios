@@ -29,6 +29,9 @@ final class CourseInfoView: UIView {
 
     // Height values reported by header view
     private var calculatedHeaderHeight: CGFloat = 0
+    // Width for which the header height was calculated, nil when it should be calculated again
+    private var calculatedHeaderWidth: CGFloat?
+    private var isHeaderConfigured = false
 
     private var currentPageIndex = 0
 
@@ -103,6 +106,23 @@ final class CourseInfoView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        if self.isHeaderConfigured && self.calculatedHeaderWidth != self.bounds.width {
+            self.updateHeaderHeight()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        if previousTraitCollection?.preferredContentSizeCategory != self.traitCollection.preferredContentSizeCategory {
+            self.calculatedHeaderWidth = nil
+            self.setNeedsLayout()
+        }
+    }
+
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let convertedPoint = self.convert(point, to: self.headerView)
 
@@ -142,7 +162,15 @@ final class CourseInfoView: UIView {
     func configure(viewModel: CourseInfoHeaderViewModel) {
         // Update data in header
         self.headerView.configure(viewModel: viewModel)
-        // Update header height
+        self.isHeaderConfigured = true
+        self.updateHeaderHeight()
+    }
+
+    private func updateHeaderHeight() {
+        // Height of the wrapped text depends on the actual width
+        self.headerView.layoutIfNeeded()
+
+        self.calculatedHeaderWidth = self.bounds.width
         self.calculatedHeaderHeight = self.headerView.intrinsicContentSize.height
 
         self.delegate?.courseInfoView(
