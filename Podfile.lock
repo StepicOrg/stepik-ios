@@ -241,7 +241,7 @@ PODS:
   - PromisesObjC (2.4.0)
   - PromisesSwift (2.4.0):
     - PromisesObjC (= 2.4.0)
-  - Quick (4.0.0)
+  - Quick (5.0.1)
   - SDWebImage (5.19.7):
     - SDWebImage/Core (= 5.19.7)
   - SDWebImage/Core (5.19.7)
@@ -294,7 +294,7 @@ DEPENDENCIES:
   - PanModal (from `https://github.com/ivan-magda/PanModal.git`, branch `remove-presenting-appearance-transitions`)
   - Presentr (from `https://github.com/ivan-magda/Presentr.git`, tag `v1.9.1`)
   - PromiseKit (= 8.0.0)
-  - Quick (= 4.0.0)
+  - Quick (= 5.0.1)
   - SDWebImage (= 5.19.7)
   - SnapKit (= 5.7.1)
   - StepikModel (from `./StepikModel`)
@@ -484,7 +484,7 @@ SPEC CHECKSUMS:
   PromiseKit: 7039707ba8764b6ce98501debce2489561b038a5
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
   PromisesSwift: 9d77319bbe72ebf6d872900551f7eeba9bce2851
-  Quick: 6473349e43b9271a8d43839d9ba1c442ed1b7ac4
+  Quick: 749aa754fd1e7d984f2000fe051e18a3a9809179
   SDWebImage: 8a6b7b160b4d710e2a22b6900e25301075c34cb3
   SnapKit: d612e99e678a2d3b95bf60b0705ed0a35c03484a
   StepikModel: b086047504738215e6a4f5cb48e5d7bad0e0c524
@@ -501,6 +501,6 @@ SPEC CHECKSUMS:
   URITemplate: 5f5a79f3e384884102c4e6b3325d159c20a8035a
   VK-ios-sdk: 5bcf00a2014a7323f98db9328b603d4f96635caa
 
-PODFILE CHECKSUM: bd19115e7a35470be90dcba02b4c9e518e6f2007
+PODFILE CHECKSUM: dc57a03e13e8c2160e91fb71b4ba40fffc723cfe
 
 COCOAPODS: 1.16.1

@@ -137,7 +137,8 @@ class DownloaderSpec: QuickSpec {
 
                 beforeEach {
                     self.setUpNetworkStub()
-                    task = DownloaderTaskMock(url: URL(string: "http://httpstat.us/404")!)
+                    self.downloader = Downloader(session: .foreground)
+                    task = DownloaderTaskMock(url: URL(string: DownloaderSpec.notFoundLink)!)
                 }
 
                 it("cancels task with error") {
@@ -168,6 +169,7 @@ class DownloaderSpec: QuickSpec {
 
                 beforeEach {
                     self.setUpNetworkStub()
+                    self.downloader = Downloader(session: .foreground)
                     task = DownloaderTaskMock(url: URL(string: DownloaderSpec.fileWithExpectedSizeLink)!)
                 }
 
@@ -235,7 +237,8 @@ class DownloaderSpec: QuickSpec {
                             lock.lock()
                             expect { try self.downloader.add(task: task) }.notTo(throwError())
                             expect { try self.downloader.resume(task: task) }.notTo(throwError())
-                            lock.lock()
+                            // Without a limit a missing progress report hangs the whole run
+                            expect(lock.lock(before: Date(timeIntervalSinceNow: 30))) == true
                             expect { try self.downloader.resume(task: task) }.notTo(throwError())
                         }
                     }
@@ -333,12 +336,24 @@ class DownloaderSpec: QuickSpec {
                 }
 
                 it("not throws any error") {
+                    let group = DispatchGroup()
+
                     DispatchQueue.concurrentPerform(iterations: 100) { _ in
-                        DispatchQueue.concurrentPerform(iterations: 100) { _ in
-                            let task = DownloaderTaskMock(url: URL(string: DownloaderSpec.okFileLink)!)
-                            expect { try self.downloader.add(task: task) }.notTo(throwError())
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                        let task = DownloaderTaskMock(url: URL(string: DownloaderSpec.okFileLink)!)
+                        task.completionReporter = { _ in group.leave() }
+                        task.failureReporter = { _ in
+                            fail("task should finish correctly")
+                            group.leave()
                         }
+
+                        group.enter()
+                        expect { try self.downloader.add(task: task) }.notTo(throwError())
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                    }
+
+                    // Unfinished tasks break the examples that run next
+                    waitUntil { done in
+                        group.notify(queue: .main) { done() }
                     }
                 }
             }
