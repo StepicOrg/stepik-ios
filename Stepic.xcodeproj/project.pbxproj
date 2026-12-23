@@ -1290,6 +1290,7 @@
 		3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */; };
 		3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */; };
 		3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */; };
+		3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3936A0012F00000000000001 /* DeviceInfoTests.swift */; };
 		3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */; };
 		3859A0012F00000000000002 /* AgreementDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000001 /* AgreementDocument.swift */; };
 		3859A0012F00000000000004 /* AgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000003 /* AgreementView.swift */; };
@@ -3428,6 +3429,7 @@
 		3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseTests.swift; sourceTree = "<group>"; };
 		3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoProviderTests.swift; sourceTree = "<group>"; };
 		3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseListShowcaseTests.swift; sourceTree = "<group>"; };
+		3936A0012F00000000000001 /* DeviceInfoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeviceInfoTests.swift; sourceTree = "<group>"; };
 		3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SocialNetworksVisibilityTests.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000001 /* AgreementDocument.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementDocument.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000003 /* AgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementView.swift; sourceTree = "<group>"; };
@@ -7285,6 +7287,7 @@
 				3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */,
 				3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */,
 				3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */,
+				3936A0012F00000000000001 /* DeviceInfoTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
 				3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */,
@@ -11418,6 +11421,7 @@
 				3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */,
 				3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */,
 				3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */,
+				3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
 				3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */,
