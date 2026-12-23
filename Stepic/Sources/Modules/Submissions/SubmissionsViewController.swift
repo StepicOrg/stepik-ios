@@ -190,10 +190,11 @@ final class SubmissionsViewController: UIViewController, ControllerWithStepikPla
             }
             self.searchBarController.showSearchBar()
         } else {
-            self.searchBarController.hideSearchBar()
+            // Set the title first: on iOS 27.2 a search bar removed from an item without a title stays on screen.
             self.title = self.isSelectionEnabled
                 ? NSLocalizedString("SubmissionsTitleSelectSubmission", comment: "")
                 : NSLocalizedString("SubmissionsTitle", comment: "")
+            self.searchBarController.hideSearchBar()
 
             self.navigationItem.leftBarButtonItem = nil
 
