@@ -1,12 +1,19 @@
 import DeviceKit
-import Foundation
+import UIKit
 
 final class DeviceInfo {
     static var current = DeviceInfo()
 
-    private var currentDevice = DeviceKit.Device.current
+    private let currentDevice: DeviceKit.Device
+    private let screenProvider: () -> Screen
 
-    private init() {}
+    init(
+        currentDevice: DeviceKit.Device = .current,
+        screenProvider: @escaping () -> Screen = { .main }
+    ) {
+        self.currentDevice = currentDevice
+        self.screenProvider = screenProvider
+    }
 
     var isPad: Bool { self.currentDevice.isPad }
 
@@ -28,7 +35,13 @@ final class DeviceInfo {
         )
     }
 
-    var diagonal: Double { self.currentDevice.diagonal }
+    /// Screen diagonal in inches.
+    ///
+    /// DeviceKit returns -1 for models released after its pinned version, so their diagonal is estimated.
+    var diagonal: Double {
+        let knownDiagonal = self.currentDevice.diagonal
+        return knownDiagonal > 0 ? knownDiagonal : self.screenProvider().estimatedDiagonal
+    }
 
     var isSmallDiagonal: Bool { self.diagonal <= 4.7 }
 
@@ -49,5 +62,32 @@ final class DeviceInfo {
             device: UIDevice.current.orientation,
             interface: SceneWindowProvider.interfaceOrientation(in: UIApplication.shared.connectedScenes)
         )
+    }
+
+    struct Screen {
+        /// Size in physical pixels. Unlike the size in points, it does not depend on Display Zoom.
+        let nativeSize: CGSize
+        let scale: CGFloat
+        let isPad: Bool
+
+        static var main: Screen {
+            let screen = UIScreen.main
+            return Screen(
+                nativeSize: screen.nativeBounds.size,
+                scale: screen.scale,
+                isPad: UIDevice.current.userInterfaceIdiom == .pad
+            )
+        }
+
+        /// Approximate diagonal in inches, based on the typical pixel density of the device family.
+        var estimatedDiagonal: Double {
+            let pixelsPerInch: CGFloat
+            if self.isPad {
+                pixelsPerInch = 264
+            } else {
+                pixelsPerInch = self.scale >= 3 ? 460 : 326
+            }
+            return Double(hypot(self.nativeSize.width, self.nativeSize.height) / pixelsPerInch)
+        }
     }
 }
