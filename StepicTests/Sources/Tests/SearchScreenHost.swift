@@ -160,6 +160,7 @@ final class SearchScreenHost {
         expect(line: line, overlaps()).toEventually(beEmpty(), timeout: .seconds(2))
     }
 
+    /// With a vertical bar, as on iPhone Duo, the system places the button there instead of the row.
     func expectCancelButtonInSearchFieldRow(line: UInt = #line) throws {
         let item = try XCTUnwrap(self.cancelItem())
         let buttonFrame = { () -> CGRect in
@@ -171,6 +172,13 @@ final class SearchScreenHost {
         let searchField = try self.searchBar().searchTextField
         expect(line: line, buttonFrame().minX >= self.frame(of: searchField).maxX)
             .toEventually(beTrue(), timeout: .seconds(2))
+
+        if Self.hasVerticalBar(self.window) {
+            expect(line: line, Self.verticalBarFrame(of: self.window).contains(buttonFrame()))
+                .toEventually(beTrue(), timeout: .seconds(2))
+            return
+        }
+
         expect(line: line, abs(buttonFrame().midY - self.frame(of: searchField).midY))
             .toEventually(beLessThan(1), timeout: .seconds(2))
     }
@@ -196,6 +204,19 @@ final class SearchScreenHost {
 
     func waitForLateCallbacks() {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+    }
+
+    static func hasVerticalBar(_ window: UIWindow) -> Bool {
+        if #available(iOS 27.1, *) {
+            return window.traitCollection.verticalBarEdge != .unspecified
+        }
+        return false
+    }
+
+    /// The vertical bar takes the trailing safe area over the whole height.
+    static func verticalBarFrame(of window: UIWindow) -> CGRect {
+        let width = window.safeAreaInsets.right
+        return CGRect(x: window.bounds.maxX - width, y: 0, width: width, height: window.bounds.height)
     }
 
     static func skipUnlessTabsAreAboveContent() throws {

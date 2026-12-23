@@ -375,6 +375,7 @@ final class ExploreSearchTests: XCTestCase {
         return try XCTUnwrap(filters())
     }
 
+    /// With a vertical bar, as on iPhone Duo, the system places the button there instead of the row.
     private func expectCancelButtonInSearchFieldRow(line: UInt = #line) throws {
         let searchField = try self.searchBar().searchTextField
         let item = try XCTUnwrap(self.catalog().searchBarController.searchNavigationItem?.rightBarButtonItem)
@@ -388,6 +389,14 @@ final class ExploreSearchTests: XCTestCase {
         }
         expect(line: line, buttonFrame().minX >= searchFieldFrame().maxX)
             .toEventually(beTrue(), timeout: .seconds(2))
+
+        let window = try XCTUnwrap(self.window)
+        if SearchScreenHost.hasVerticalBar(window) {
+            expect(line: line, SearchScreenHost.verticalBarFrame(of: window).contains(buttonFrame()))
+                .toEventually(beTrue(), timeout: .seconds(2))
+            return
+        }
+
         expect(line: line, abs(buttonFrame().midY - searchFieldFrame().midY))
             .toEventually(beLessThan(1), timeout: .seconds(2))
     }
