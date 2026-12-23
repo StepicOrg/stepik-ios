@@ -34,7 +34,7 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
             self.profiles.serverValue = !isSubscribed
             let service = self.makeService()
 
-            service.saveSignUpChoice(isSubscribed: isSubscribed, for: try XCTUnwrap(self.account.currentUser))
+            self.saveSignUpChoice(isSubscribed, for: try XCTUnwrap(self.account.currentUser), with: service)
 
             expect(self.profiles.serverValue).toEventually(equal(isSubscribed))
         }
@@ -47,7 +47,7 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
         self.account.currentUser = user
         let service = self.makeService()
 
-        service.saveSignUpChoice(isSubscribed: false, for: user)
+        self.saveSignUpChoice(false, for: user, with: service)
         self.waitForRequests(of: service)
 
         expect(self.profiles.serverValue) == true
@@ -57,7 +57,7 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
     func testRetriesFailedUpdateAfterRelaunch() throws {
         self.profiles.failsUpdates = true
         let service = self.makeService()
-        service.saveSignUpChoice(isSubscribed: true, for: try XCTUnwrap(self.account.currentUser))
+        self.saveSignUpChoice(true, for: try XCTUnwrap(self.account.currentUser), with: service)
         self.waitForRequests(of: service)
         expect(self.profiles.serverValue) == false
         expect(self.profiles.profile.subscribedForMarketing) == false
@@ -78,7 +78,7 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
         self.profiles.failsUpdates = true
         let service = self.makeService()
         let user = try XCTUnwrap(self.account.currentUser)
-        service.saveSignUpChoice(isSubscribed: true, for: user)
+        self.saveSignUpChoice(true, for: user, with: service)
         self.waitForRequests(of: service)
         self.profiles.failsUpdates = false
 
@@ -94,15 +94,82 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
         expect(self.profiles.serverValue) == false
     }
 
+    func testDoesNotChangeAccountCreatedBeforeRepeatedLogin() {
+        self.profiles.serverValue = true
+        let user = self.makeUser(joinDate: Date(timeIntervalSinceNow: -60))
+        self.account.currentUser = user
+        let service = self.makeService()
+
+        self.saveSignUpChoice(false, for: user, with: service)
+        self.waitForRequests(of: service)
+
+        expect(self.profiles.serverValue) == true
+        expect(self.profiles.updatesCount) == 0
+    }
+
+    func testKeepsPendingChoiceWhenAnotherAccountMakesItsOwn() throws {
+        let firstUser = try XCTUnwrap(self.account.currentUser)
+        let secondUser = self.makeUser(id: 2, joinDate: Date())
+        self.profiles.failsUpdates = true
+        let service = self.makeService()
+        self.saveSignUpChoice(true, for: firstUser, with: service)
+        self.waitForRequests(of: service)
+
+        self.account.currentUser = secondUser
+        self.saveSignUpChoice(true, for: secondUser, with: service)
+        let update = service.update(isSubscribed: true, profileID: secondUser.profile)
+        expect(update.isRejected).toEventually(beTrue())
+
+        self.profiles.failsUpdates = false
+        self.account.currentUser = firstUser
+        service.retryPendingUpdate()
+        self.waitForRequests(of: service)
+        expect(self.profiles.serverValue) == true
+        expect(self.profiles.updatedIDs) == [firstUser.profile]
+    }
+
     func testNewerChoiceWinsOverUpdateInProgress() throws {
         let service = self.makeService()
 
-        service.saveSignUpChoice(isSubscribed: true, for: try XCTUnwrap(self.account.currentUser))
+        self.saveSignUpChoice(true, for: try XCTUnwrap(self.account.currentUser), with: service)
         let update = service.update(isSubscribed: false, profileID: 10)
 
         expect(update.isResolved).toEventually(beTrue())
         self.waitForRequests(of: service)
         expect(self.profiles.serverValue) == false
+    }
+
+    func testAccountCreationIsCheckedInServerTime() {
+        let serverDate = Date()
+        for clockError in [-3600, 0, 3600] as [TimeInterval] {
+            let deviceDate = serverDate.addingTimeInterval(clockError)
+            let timing = SocialAuthorizationTiming(
+                startDate: deviceDate.addingTimeInterval(-30),
+                responseDate: deviceDate,
+                serverResponseDate: serverDate
+            )
+            expect(timing.didCreateAccount(joinDate: serverDate.addingTimeInterval(-5))) == true
+            expect(timing.didCreateAccount(joinDate: serverDate.addingTimeInterval(-60))) == false
+            expect(timing.didCreateAccount(joinDate: nil)) == false
+        }
+
+        let unknownServerDate = SocialAuthorizationTiming(
+            startDate: serverDate,
+            responseDate: serverDate,
+            serverResponseDate: nil
+        )
+        expect(unknownServerDate.didCreateAccount(joinDate: serverDate)) == false
+    }
+
+    func testServerDateIsReadFromResponseHeader() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.com"))
+        let makeResponse = { (headers: [String: String]) in
+            HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers)
+        }
+
+        let response = try XCTUnwrap(makeResponse(["date": "Wed, 23 Dec 2026 09:13:17 GMT"]))
+        expect(response.serverDate) == Date(timeIntervalSince1970: 1_798_017_197)
+        XCTAssertNil(try XCTUnwrap(makeResponse([:])).serverDate)
     }
 
     // MARK: Sign-up with e-mail
@@ -175,6 +242,20 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// The authorization started 10 seconds ago and has just finished.
+    private func saveSignUpChoice(_ isSubscribed: Bool, for user: User, with service: MarketingSubscriptionService) {
+        let date = Date()
+        service.saveSignUpChoice(
+            isSubscribed: isSubscribed,
+            for: user,
+            authorization: SocialAuthorizationTiming(
+                startDate: date.addingTimeInterval(-10),
+                responseDate: date,
+                serverResponseDate: date
+            )
+        )
+    }
+
     private func makeService() -> MarketingSubscriptionService {
         MarketingSubscriptionService(
             profilesNetworkService: self.profiles,
@@ -246,10 +327,12 @@ private final class ProfilesNetworkServiceStub: ProfilesNetworkServiceProtocol {
     let profile = Profile(json: ["id": 10])
     var serverValue = false
     var failsUpdates = false
-    private(set) var updatesCount = 0
+    private(set) var updatedIDs: [Profile.IdType] = []
+    var updatesCount: Int { self.updatedIDs.count }
 
     func fetch(ids: [Profile.IdType]) -> Promise<[Profile]> {
         after(.milliseconds(10)).map {
+            self.profile.id = ids.first ?? self.profile.id
             self.profile.subscribedForMarketing = self.serverValue
             return [self.profile]
         }
@@ -265,7 +348,7 @@ private final class ProfilesNetworkServiceStub: ProfilesNetworkServiceProtocol {
             guard !self.failsUpdates else {
                 return Promise(error: ProfilesNetworkService.Error.updateFailed)
             }
-            self.updatesCount += 1
+            self.updatedIDs.append(profile.id)
             self.serverValue = newValue
             return .value(profile)
         }

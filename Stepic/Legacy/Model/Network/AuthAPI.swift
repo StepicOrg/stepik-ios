@@ -39,7 +39,7 @@ final class AuthAPI {
         self.manager = Alamofire.Session(configuration: configuration)
     }
 
-    func signInWithCode(_ code: String) -> Promise<(StepikToken, AuthorizationType)> {
+    func signInWithCode(_ code: String) -> Promise<(StepikToken, AuthorizationType, serverDate: Date?)> {
         Promise { seal in
             guard let socialInfo = StepikApplicationsInfo.social else {
                 throw SignInError.noAppWithCredentials
@@ -81,7 +81,7 @@ final class AuthAPI {
                     }
                 case .success(let json):
                     let token = StepikToken(json: json)
-                    seal.fulfill((token, AuthorizationType.code))
+                    seal.fulfill((token, AuthorizationType.code, response.response?.serverDate))
                 }
             }
         }
@@ -288,7 +288,7 @@ final class AuthAPI {
     func signUpWithSocialCredential(
         credential: SocialSDKCredential,
         provider: String
-    ) -> Promise<(StepikToken, AuthorizationType)> {
+    ) -> Promise<(StepikToken, AuthorizationType, serverDate: Date?)> {
         Promise { seal in
             guard let socialInfo = StepikApplicationsInfo.social else {
                 throw SignInError.noAppWithCredentials
@@ -381,10 +381,21 @@ final class AuthAPI {
 
                     let token = StepikToken(json: json)
 
-                    seal.fulfill((token, AuthorizationType.code))
+                    seal.fulfill((token, AuthorizationType.code, response.response?.serverDate))
                 }
             }
         }
+    }
+}
+
+extension HTTPURLResponse {
+    /// The time when the server sent the response, from the `Date` header.
+    var serverDate: Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        return self.value(forHTTPHeaderField: "Date").flatMap(formatter.date(from:))
     }
 }
 

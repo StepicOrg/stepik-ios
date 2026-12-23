@@ -38,6 +38,8 @@ final class SocialAuthPresenter {
     var pendingAuthProviderInfo: SocialProviderInfo?
     /// The choice made before the authorization, `nil` if the user was not asked.
     private var pendingIsSubscribedForMarketing: Bool?
+    private var authorizationStartDate = Date()
+    private var authorizationTiming: SocialAuthorizationTiming?
 
     var socialAuthHeaderString: String { NSLocalizedString("SignInTitleSocial", comment: "") }
 
@@ -89,6 +91,8 @@ final class SocialAuthPresenter {
 
         self.pendingAuthProviderInfo = providerInfo
         self.pendingIsSubscribedForMarketing = isSubscribedForMarketing
+        self.authorizationStartDate = Date()
+        self.authorizationTiming = nil
 
         guard let sdkProvider = providerInfo.socialSDKProvider else {
             if let registerURL = providerInfo.registerURL {
@@ -113,11 +117,12 @@ final class SocialAuthPresenter {
             googleSDKProvider.delegate = googleIDSocialSDKDelegate
         }
 
-        sdkProvider.getAccessInfo().then { credential -> Promise<(StepikToken, AuthorizationType)> in
+        sdkProvider.getAccessInfo().then { credential -> Promise<(StepikToken, AuthorizationType, serverDate: Date?)> in
             self.authAPI.signUpWithSocialCredential(credential: credential, provider: sdkProvider.name)
-        }.then { token, authorizationType -> Promise<User> in
+        }.then { token, authorizationType, serverDate -> Promise<User> in
             AuthInfo.shared.token = token
             AuthInfo.shared.authorizationType = authorizationType
+            self.updateAuthorizationTiming(serverDate: serverDate)
 
             NotificationsRegistrationService().renewDeviceToken()
 
@@ -158,9 +163,21 @@ final class SocialAuthPresenter {
         }
     }
 
+    private func updateAuthorizationTiming(serverDate: Date?) {
+        self.authorizationTiming = SocialAuthorizationTiming(
+            startDate: self.authorizationStartDate,
+            responseDate: Date(),
+            serverResponseDate: serverDate
+        )
+    }
+
     private func savePendingMarketingChoice(for user: User) {
-        if let isSubscribed = self.pendingIsSubscribedForMarketing {
-            self.marketingSubscriptionService.saveSignUpChoice(isSubscribed: isSubscribed, for: user)
+        if let isSubscribed = self.pendingIsSubscribedForMarketing, let authorization = self.authorizationTiming {
+            self.marketingSubscriptionService.saveSignUpChoice(
+                isSubscribed: isSubscribed,
+                for: user,
+                authorization: authorization
+            )
         }
         self.pendingIsSubscribedForMarketing = nil
     }
@@ -181,9 +198,10 @@ final class SocialAuthPresenter {
 
         let providerInfo = self.pendingAuthProviderInfo
 
-        authAPI.signInWithCode(code).then { token, authorizationType -> Promise<User> in
+        authAPI.signInWithCode(code).then { token, authorizationType, serverDate -> Promise<User> in
             AuthInfo.shared.token = token
             AuthInfo.shared.authorizationType = authorizationType
+            self.updateAuthorizationTiming(serverDate: serverDate)
 
             NotificationsRegistrationService().renewDeviceToken()
 

@@ -2,13 +2,35 @@ import Foundation
 import PromiseKit
 
 protocol MarketingSubscriptionServiceProtocol: AnyObject {
-    /// Saves the choice made before a social authorization. Does nothing for an account that existed before it.
-    func saveSignUpChoice(isSubscribed: Bool, for user: User)
+    /// Saves the choice made before a social authorization. Does nothing unless this authorization created the account.
+    func saveSignUpChoice(isSubscribed: Bool, for user: User, authorization: SocialAuthorizationTiming)
     /// Repeats the request if the choice made on sign-up has not reached the server yet.
     func retryPendingUpdate()
 
     func fetchIsSubscribed(profileID: Profile.IdType) -> Promise<Bool>
     func update(isSubscribed: Bool, profileID: Profile.IdType) -> Promise<Void>
+}
+
+/// Tells whether an account was created by the given social authorization.
+///
+/// The server does not report it, so the join date is compared with the start of the authorization. Both are
+/// in server time, because the device clock may be wrong.
+struct SocialAuthorizationTiming {
+    /// Device time.
+    let startDate: Date
+    /// Device time.
+    let responseDate: Date
+    /// Server time, `nil` if the response does not contain it.
+    let serverResponseDate: Date?
+
+    func didCreateAccount(joinDate: Date?) -> Bool {
+        guard let joinDate, let serverResponseDate = self.serverResponseDate else {
+            return false
+        }
+
+        let duration = self.responseDate.timeIntervalSince(self.startDate)
+        return duration >= 0 && joinDate >= serverResponseDate.addingTimeInterval(-duration)
+    }
 }
 
 /// Reads and changes the subscription to marketing emails in the user's profile.
@@ -31,16 +53,17 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
 
     private var lastRequest = Guarantee.value(())
 
-    private var pendingUpdate: PendingUpdate? {
+    /// Every account keeps its own choice, so another account on the same device can not discard it.
+    private var pendingUpdates: [Profile.IdType: PendingUpdate] {
         get {
             self.userDefaults
-                .data(forKey: Key.pendingUpdate.rawValue)
-                .flatMap { try? JSONDecoder().decode(PendingUpdate.self, from: $0) }
+                .data(forKey: Key.pendingUpdates.rawValue)
+                .flatMap { try? JSONDecoder().decode([Profile.IdType: PendingUpdate].self, from: $0) } ?? [:]
         }
         set {
             self.userDefaults.set(
-                newValue.flatMap { try? JSONEncoder().encode($0) },
-                forKey: Key.pendingUpdate.rawValue
+                newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue),
+                forKey: Key.pendingUpdates.rawValue
             )
         }
     }
@@ -57,14 +80,13 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
         self.now = now
     }
 
-    func saveSignUpChoice(isSubscribed: Bool, for user: User) {
-        guard user.didJustRegister else {
+    func saveSignUpChoice(isSubscribed: Bool, for user: User, authorization: SocialAuthorizationTiming) {
+        guard authorization.didCreateAccount(joinDate: user.joinDate) else {
             return
         }
 
-        self.pendingUpdate = PendingUpdate(
+        self.pendingUpdates[user.profile] = PendingUpdate(
             userID: user.id,
-            profileID: user.profile,
             isSubscribed: isSubscribed,
             date: self.now()
         )
@@ -72,7 +94,7 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     }
 
     func retryPendingUpdate() {
-        guard self.pendingUpdate != nil else {
+        guard !self.pendingUpdates.isEmpty else {
             return
         }
 
@@ -87,7 +109,7 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     }
 
     func update(isSubscribed: Bool, profileID: Profile.IdType) -> Promise<Void> {
-        self.pendingUpdate = nil
+        self.pendingUpdates[profileID] = nil
         return self.enqueue {
             self.send(isSubscribed: isSubscribed, profileID: profileID)
         }
@@ -102,26 +124,20 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     }
 
     private func sendPendingUpdate() -> Promise<Void> {
-        guard let pendingUpdate = self.pendingUpdate else {
-            return .value(())
-        }
-
-        guard self.now().timeIntervalSince(pendingUpdate.date) < Self.pendingUpdateLifetime else {
-            self.pendingUpdate = nil
-            return .value(())
+        let now = self.now()
+        self.pendingUpdates = self.pendingUpdates.filter {
+            now.timeIntervalSince($0.value.date) < Self.pendingUpdateLifetime
         }
 
         guard self.userAccountService.isAuthorized,
-              self.userAccountService.currentUserID == pendingUpdate.userID else {
+              let userID = self.userAccountService.currentUserID,
+              let (profileID, pendingUpdate) = self.pendingUpdates.first(where: { $0.value.userID == userID }) else {
             return .value(())
         }
 
-        return self.send(
-            isSubscribed: pendingUpdate.isSubscribed,
-            profileID: pendingUpdate.profileID
-        ).done {
-            if self.pendingUpdate == pendingUpdate {
-                self.pendingUpdate = nil
+        return self.send(isSubscribed: pendingUpdate.isSubscribed, profileID: profileID).done {
+            if self.pendingUpdates[profileID] == pendingUpdate {
+                self.pendingUpdates[profileID] = nil
             }
         }
     }
@@ -160,12 +176,11 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     }
 
     private enum Key: String {
-        case pendingUpdate = "marketingSubscriptionPendingUpdate"
+        case pendingUpdates = "marketingSubscriptionPendingUpdates"
     }
 
     private struct PendingUpdate: Codable, Equatable {
         let userID: User.IdType
-        let profileID: Profile.IdType
         let isSubscribed: Bool
         let date: Date
     }
