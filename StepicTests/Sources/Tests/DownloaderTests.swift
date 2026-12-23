@@ -137,7 +137,8 @@ class DownloaderSpec: QuickSpec {
 
                 beforeEach {
                     self.setUpNetworkStub()
-                    task = DownloaderTaskMock(url: URL(string: "http://httpstat.us/404")!)
+                    self.downloader = Downloader(session: .foreground)
+                    task = DownloaderTaskMock(url: URL(string: DownloaderSpec.notFoundLink)!)
                 }
 
                 it("cancels task with error") {
@@ -168,6 +169,7 @@ class DownloaderSpec: QuickSpec {
 
                 beforeEach {
                     self.setUpNetworkStub()
+                    self.downloader = Downloader(session: .foreground)
                     task = DownloaderTaskMock(url: URL(string: DownloaderSpec.fileWithExpectedSizeLink)!)
                 }
 
@@ -208,13 +210,16 @@ class DownloaderSpec: QuickSpec {
                     it("pauses given task") {
                         var didPauseCall = false
                         var states = [DownloaderTaskState]()
-                        let lock = NSLock()
+                        var statesOnCompletion = [DownloaderTaskState]()
+                        // Signaled by the pause, or by the end of a download that was never paused
+                        let didPauseOrFinish = DispatchSemaphore(value: 0)
+                        let didFinish = DispatchSemaphore(value: 0)
                         task.progressReporter = { _ in
                             // Some trick: pause task from first call of progress reporter
                             if !didPauseCall {
                                 expect { try self.downloader.pause(task: task) }.notTo(throwError())
                                 didPauseCall = true
-                                lock.unlock()
+                                didPauseOrFinish.signal()
                             }
                         }
                         task.stateReporter = { newState in
@@ -222,22 +227,33 @@ class DownloaderSpec: QuickSpec {
                         }
                         task.failureReporter = { _ in
                             fail("task should finish correctly")
-                            lock.unlock()
+                            didPauseOrFinish.signal()
+                            didFinish.signal()
+                        }
+                        task.completionReporter = { _ in
+                            // The downloader detaches the task right after this call
+                            statesOnCompletion = states
+                            didPauseOrFinish.signal()
+                            didFinish.signal()
                         }
 
-                        waitUntil { done in
-                            task.completionReporter = { _ in
-                                // Check states history
-                                expect(states) == [.attached, .active, .paused, .active]
-                                done()
-                            }
+                        expect { try self.downloader.add(task: task) }.notTo(throwError())
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
 
-                            lock.lock()
-                            expect { try self.downloader.add(task: task) }.notTo(throwError())
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
-                            lock.lock()
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                        guard didPauseOrFinish.wait(timeout: .now() + 30) == .success, didPauseCall else {
+                            fail("task should be paused after the first progress report")
+                            return
                         }
+
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
+
+                        guard didFinish.wait(timeout: .now() + 30) == .success else {
+                            fail("task should finish after it is resumed")
+                            return
+                        }
+
+                        // Check states history
+                        expect(statesOnCompletion) == [.attached, .active, .paused, .active]
                     }
                 }
 
@@ -333,12 +349,24 @@ class DownloaderSpec: QuickSpec {
                 }
 
                 it("not throws any error") {
+                    let group = DispatchGroup()
+
                     DispatchQueue.concurrentPerform(iterations: 100) { _ in
-                        DispatchQueue.concurrentPerform(iterations: 100) { _ in
-                            let task = DownloaderTaskMock(url: URL(string: DownloaderSpec.okFileLink)!)
-                            expect { try self.downloader.add(task: task) }.notTo(throwError())
-                            expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                        let task = DownloaderTaskMock(url: URL(string: DownloaderSpec.okFileLink)!)
+                        task.completionReporter = { _ in group.leave() }
+                        task.failureReporter = { _ in
+                            fail("task should finish correctly")
+                            group.leave()
                         }
+
+                        group.enter()
+                        expect { try self.downloader.add(task: task) }.notTo(throwError())
+                        expect { try self.downloader.resume(task: task) }.notTo(throwError())
+                    }
+
+                    // Unfinished tasks break the examples that run next
+                    waitUntil { done in
+                        group.notify(queue: .main) { done() }
                     }
                 }
             }

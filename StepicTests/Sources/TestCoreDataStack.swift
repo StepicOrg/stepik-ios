@@ -1,11 +1,10 @@
 import CoreData
 import Foundation
+@testable import Stepic
 
 class TestCoreDataStack {
-    lazy var managedObjectModel: NSManagedObjectModel = {
-        let modelURL = Bundle.main.url(forResource: "Model", withExtension: "momd")!
-        return NSManagedObjectModel(contentsOf: modelURL)!
-    }()
+    /// The model of the app. A second copy makes `NSManagedObject.entity()` ambiguous, and it returns nil.
+    let managedObjectModel = CoreDataHelper.shared.model
 
     lazy var persistentStoreCoordinator: NSPersistentStoreCoordinator = {
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: self.managedObjectModel)

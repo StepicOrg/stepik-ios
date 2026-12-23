@@ -1,9 +1,9 @@
-@testable
-import Stepic
+@testable import Stepic
 
 import Nimble
 import Quick
 import SwiftyJSON
+import XCTest
 
 class CourseBenefitSummarySpec: QuickSpec {
     override func spec() {
@@ -17,9 +17,12 @@ class CourseBenefitSummarySpec: QuickSpec {
                     let summary = CourseBenefitSummary(json: json)
 
                     // Then
-                    expect(summary.id) == 427139
-                    expect(summary.beginPaymentDate!) == Parser.dateFromTimedateString("2021-05-04T10:21:43.571Z")!
-                    expect(summary.currentDate!) == Parser.dateFromTimedateString("2021-06-07T16:13:25.147Z")!
+                    expect(summary.id) == 427_139
+                    // SwiftDate and Parser differ by a fraction of a millisecond
+                    let beginPaymentDate = try XCTUnwrap(Parser.dateFromTimedateString("2021-05-04T10:21:43.571Z"))
+                    expect(summary.beginPaymentDate?.timeIntervalSince1970)
+                        .to(beCloseTo(beginPaymentDate.timeIntervalSince1970, within: 0.001))
+                    expect(summary.currentDate) == Parser.dateFromTimedateString("2021-06-07T16:13:25.147Z")
                     expect(summary.totalIncome) == 14000
                     expect(summary.totalTurnover) == 20000
                     expect(summary.totalUserIncome) == 7000

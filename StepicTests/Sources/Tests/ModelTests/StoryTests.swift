@@ -18,7 +18,7 @@ class StorySpec: QuickSpec {
 
                     // Then
                     expect(story.id) == 47
-                    expect(story.coverPath) == "https://stepik.org/media/stories/7206a18c8b46cef7db253010ee391fe8997dbbc2.png"
+                    expect(story.coverPath) == "\(StepikApplicationsInfo.stepikURL)/media/stories/7206a18c8b46cef7db253010ee391fe8997dbbc2.png"
                     expect(story.title) == "Экономика"
                     expect(story.position) == 968
                     expect(story.parts.count) == 2
