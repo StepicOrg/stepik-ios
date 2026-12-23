@@ -54,6 +54,16 @@ final class CourseInfoShowcaseTests: XCTestCase {
         expect(self.presenterSpy.isCourseShown).toEventually(beTrue(), timeout: .seconds(5))
     }
 
+    func testPaidShowcaseDoesNotOfferRestoringPurchase() {
+        let provider = CourseInfoProviderStub(course: self.makeCourse(kind: "showcase", isPaid: true))
+        let interactor = self.makeInteractor(provider: provider, isAuthorized: true)
+        interactor.doCourseRefresh(request: .init())
+
+        expect(self.presenterSpy.isCourseShown).toEventually(beTrue(), timeout: .seconds(5))
+        expect(self.presenterSpy.isRestorePurchaseAvailable) == false
+        expect(provider.mobileTierFetchesCount) == 0
+    }
+
     func testPaidPlainCourseIsNotShownWithoutMobileTier() {
         let interactor = self.makeInteractor(course: self.makeCourse(kind: "plain", isPaid: true))
         // The first request reads the cache and does not report a failure, the second one goes to the network
@@ -146,17 +156,21 @@ final class CourseInfoShowcaseTests: XCTestCase {
     }
 
     private func makeInteractor(course: Course) -> CourseInfoInteractor {
+        self.makeInteractor(provider: CourseInfoProviderStub(course: course), isAuthorized: false)
+    }
+
+    private func makeInteractor(provider: CourseInfoProviderStub, isAuthorized: Bool) -> CourseInfoInteractor {
         self.remoteConfigValues.values[.purchaseFlow] = CoursePurchaseFlowType.iap.rawValue
 
         return CourseInfoInteractor(
-            courseID: course.id,
+            courseID: provider.course.id,
             promoCodeName: nil,
             presenter: self.presenterSpy,
-            provider: CourseInfoProviderStub(course: course),
+            provider: provider,
             networkReachabilityService: NetworkReachabilityServiceStub(),
             courseSubscriber: CourseSubscriber(),
             coursePurchaseReminder: CoursePurchaseReminder.default,
-            userAccountService: UserAccountServiceStub(),
+            userAccountService: UserAccountServiceStub(isAuthorized: isAuthorized),
             adaptiveStorageManager: AdaptiveStorageManager(),
             notificationSuggestionManager: NotificationSuggestionManager(),
             notificationsRegistrationService: NotificationsRegistrationService(
@@ -267,6 +281,15 @@ private final class CourseInfoPresenterSpy: CourseInfoPresenterProtocol {
         }
     }
 
+    var isRestorePurchaseAvailable: Bool {
+        self.courseResults.contains { result in
+            if case .success(let data) = result {
+                return data.isRestorePurchaseAvailable
+            }
+            return false
+        }
+    }
+
     func presentCourse(response: CourseInfo.CourseLoad.Response) {
         self.courseResults.append(response.result)
     }
@@ -359,7 +382,8 @@ private final class CourseInfoInteractorStub: CourseInfoInteractorProtocol {
 }
 
 private final class CourseInfoProviderStub: CourseInfoProviderProtocol {
-    private let course: Course
+    let course: Course
+    private(set) var mobileTierFetchesCount = 0
 
     init(course: Course) {
         self.course = course
@@ -376,7 +400,8 @@ private final class CourseInfoProviderStub: CourseInfoProviderProtocol {
     func checkPromoCode(name: String) -> Promise<PromoCode> { .init(error: URLError(.unknown)) }
 
     func fetchMobileTier(promoCodeName: String?, dataSourceType: DataSourceType) -> Promise<MobileTierPlainObject?> {
-        .value(nil)
+        self.mobileTierFetchesCount += 1
+        return .value(nil)
     }
 
     func addCourseToWishlist() -> Promise<Void> { .value(()) }
@@ -405,7 +430,11 @@ private final class NetworkReachabilityServiceStub: NetworkReachabilityServicePr
 private final class UserAccountServiceStub: UserAccountServiceProtocol {
     let currentUser: User? = nil
     let currentUserID: User.IdType? = nil
-    let isAuthorized = false
+    let isAuthorized: Bool
+
+    init(isAuthorized: Bool) {
+        self.isAuthorized = isAuthorized
+    }
 
     func logOut() {}
 }

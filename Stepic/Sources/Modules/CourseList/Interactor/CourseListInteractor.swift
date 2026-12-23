@@ -204,6 +204,13 @@ final class CourseListInteractor: CourseListInteractorProtocol {
             fatalError("Invalid module state")
         }
 
+        // Showcase cannot be joined or studied -> open info
+        if targetCourse.isShowcase {
+            self.presenter.presentWaitingState(response: .init(shouldDismiss: true))
+            self.moduleOutput?.presentCourseInfo(course: targetCourse, viewSource: self.courseViewSource)
+            return
+        }
+
         if !self.userAccountService.isAuthorized {
             self.presenter.presentWaitingState(response: .init(shouldDismiss: true))
             self.moduleOutput?.presentAuthorization()
@@ -222,8 +229,8 @@ final class CourseListInteractor: CourseListInteractorProtocol {
                 viewSource: self.courseViewSource
             )
         } else {
-            // Paid course or showcase, which cannot be joined -> open info
-            if targetCourse.isPaid || targetCourse.isShowcase {
+            // Paid course -> open web view
+            if targetCourse.isPaid {
                 //self.analytics.send(.courseBuyPressed(source: .courseWidget, id: targetCourse.id))
                 //self.presenter.presentWaitingState(response: .init(shouldDismiss: true))
                 //self.moduleOutput?.presentPaidCourseInfo(course: targetCourse)
@@ -258,7 +265,7 @@ final class CourseListInteractor: CourseListInteractorProtocol {
             fatalError("Invalid module state")
         }
 
-        if targetCourse.enrolled {
+        if targetCourse.enrolled && !targetCourse.isShowcase {
             // Enrolled course
             // - adaptive -> info
             // - normal -> syllabus
@@ -269,7 +276,7 @@ final class CourseListInteractor: CourseListInteractorProtocol {
                 self.moduleOutput?.presentCourseSyllabus(course: targetCourse, viewSource: self.courseViewSource)
             }
         } else {
-            // Unenrolled course
+            // Unenrolled course or showcase
             // - adaptive -> info
             // - normal -> info
             self.moduleOutput?.presentCourseInfo(course: targetCourse, viewSource: self.courseViewSource)
