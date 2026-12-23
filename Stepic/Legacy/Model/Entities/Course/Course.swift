@@ -13,6 +13,14 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         return nil
     }
 
+    /// `nil` when the server sent no kind or a kind this version does not know.
+    var productKind: ProductKind? {
+        self.productKindString.flatMap(ProductKind.init(rawValue:))
+    }
+
+    /// A showcase only presents its child courses, so it cannot be joined or bought in the app.
+    var isShowcase: Bool { self.productKind == .showcase }
+
     var sectionDeadlines: [SectionDeadline]? {
         (PersonalDeadlineLocalStorageManager().getRecord(for: self)?.data as? DeadlineStorageRecordData)?.deadlines
     }
@@ -45,16 +53,14 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
 
         let deadlines = deadlinesSet.sorted()
 
-        for (index, deadline) in deadlines.enumerated() {
-            if deadline > Date().timeIntervalSince1970 {
-                if index + 1 < deadlines.count {
-                    return (
-                        nearest: Date(timeIntervalSince1970: deadline),
-                        second: Date(timeIntervalSince1970: deadlines[index + 1])
-                    )
-                } else {
-                    return (nearest: Date(timeIntervalSince1970: deadline), second: nil)
-                }
+        for (index, deadline) in deadlines.enumerated() where deadline > Date().timeIntervalSince1970 {
+            if index + 1 < deadlines.count {
+                return (
+                    nearest: Date(timeIntervalSince1970: deadline),
+                    second: Date(timeIntervalSince1970: deadlines[index + 1])
+                )
+            } else {
+                return (nearest: Date(timeIntervalSince1970: deadline), second: nil)
             }
         }
 
@@ -135,11 +141,12 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         self.progressID = json[JSONKey.progress.rawValue].string
         self.lastStepID = json[JSONKey.lastStep.rawValue].string
         self.scheduleTypeString = json[JSONKey.scheduleType.rawValue].string
+        self.productKindString = json[JSONKey.productKind.rawValue].string
         self.learnersCount = json[JSONKey.learnersCount.rawValue].int
         self.totalUnits = json[JSONKey.totalUnits.rawValue].intValue
         self.reviewSummaryID = json[JSONKey.reviewSummary.rawValue].int
-        self.sectionsArray = json[JSONKey.sections.rawValue].arrayObject as! [Int]
-        self.instructorsArray = json[JSONKey.instructors.rawValue].arrayObject as! [Int]
+        self.sectionsArray = json[JSONKey.sections.rawValue].arrayObject as? [Int] ?? []
+        self.instructorsArray = json[JSONKey.instructors.rawValue].arrayObject as? [Int] ?? []
         self.authorsArray = json[JSONKey.authors.rawValue].arrayObject as? [Int] ?? []
         self.announcementsArray = json[JSONKey.announcements.rawValue].arrayObject as? [Int] ?? []
         self.acquiredSkillsArray = json[JSONKey.acquiredSkills.rawValue].arrayObject as? [String] ?? []
@@ -164,7 +171,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         self.defaultPromoCodeDiscount = json[JSONKey.defaultPromoCodeDiscount.rawValue].decimalNumber?.floatValue
         self.defaultPromoCodeExpireDate = Parser.dateFromTimedateJSON(json[JSONKey.defaultPromoCodeExpireDate.rawValue])
 
-        if let _ = json[JSONKey.introVideo.rawValue].null {
+        if json[JSONKey.introVideo.rawValue].null != nil {
             self.introVideo = nil
         } else {
             self.introVideo = Video(json: json[JSONKey.introVideo.rawValue])
@@ -199,7 +206,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
 
         do {
             let results = try CoreDataHelper.shared.context.fetch(request)
-            return results as! [Course]
+            return results as? [Course] ?? []
         } catch {
             print("Error while getting courses")
             return []
@@ -212,6 +219,11 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case ended
         case upcoming
         case selfPaced = "self_paced"
+    }
+
+    enum ProductKind: String {
+        case plain
+        case showcase
     }
 
     enum JSONKey: String {
@@ -246,6 +258,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case progress
         case lastStep = "last_step"
         case scheduleType = "schedule_type"
+        case productKind = "product_kind"
         case learnersCount = "learners_count"
         case totalUnits = "total_units"
         case reviewSummary = "review_summary"

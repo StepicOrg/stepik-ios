@@ -560,6 +560,7 @@
 		2C3A053F25B7693B0007FBCA /* WidgetRoutingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C3A053E25B7693B0007FBCA /* WidgetRoutingService.swift */; };
 		2C3A056225B780A80007FBCA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2C3A056425B780A80007FBCA /* Localizable.strings */; };
 		2C3A0EF3265291F8008D54C5 /* CourseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C3A0EF2265291F8008D54C5 /* CourseTests.swift */; };
+		3926A0012F00000000000007 /* CourseProductKindMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000006 /* CourseProductKindMigrationTests.swift */; };
 		2C3A0EF6265292A3008D54C5 /* course-default-promo-code.json in Resources */ = {isa = PBXBuildFile; fileRef = 2C3A0EF5265292A3008D54C5 /* course-default-promo-code.json */; };
 		2C3A0EF82652978A008D54C5 /* course-without-default-promo-code.json in Resources */ = {isa = PBXBuildFile; fileRef = 2C3A0EF72652978A008D54C5 /* course-without-default-promo-code.json */; };
 		2C3A1F5E24F3B1D300B4070F /* FillBlanksFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C3A1F5D24F3B1D200B4070F /* FillBlanksFeedback.swift */; };
@@ -1088,6 +1089,7 @@
 		2CCC505E21E8EA88004D9FC1 /* PersonalDeadlinesTimeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08194EB920B813AC00B34327 /* PersonalDeadlinesTimeService.swift */; };
 		2CCD26A9269CB9A600053536 /* CourseRevenueTabMonthlyCellSkeletonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCD26A8269CB9A600053536 /* CourseRevenueTabMonthlyCellSkeletonView.swift */; };
 		2CCD68FB29DAA771004CB6A2 /* CourseInfoPurchaseFeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCD68FA29DAA771004CB6A2 /* CourseInfoPurchaseFeedbackView.swift */; };
+		3926A0012F00000000000003 /* CourseInfoShowcaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000002 /* CourseInfoShowcaseView.swift */; };
 		2CCDD1FE24DBB35700A48EE0 /* Protected.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCDD1FD24DBB35700A48EE0 /* Protected.swift */; };
 		2CCDD20124DBB61100A48EE0 /* ProtectedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCDD20024DBB61100A48EE0 /* ProtectedTests.swift */; };
 		2CCDD80024F8A59B006644A8 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2CCDD80224F8A59B006644A8 /* InfoPlist.strings */; };
@@ -1285,6 +1287,9 @@
 		3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000005 /* NotificationLaunchTests.swift */; };
 		3879A0012F00000000000002 /* SceneWindowProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000001 /* SceneWindowProvider.swift */; };
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
+		3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */; };
+		3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */; };
+		3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */; };
 		3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3936A0012F00000000000001 /* DeviceInfoTests.swift */; };
 		3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */; };
 		3859A0012F00000000000002 /* AgreementDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000001 /* AgreementDocument.swift */; };
@@ -2650,6 +2655,7 @@
 		2C3A056925B780B00007FBCA /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2C3A0EF126528A91008D54C5 /* Model_course_default_promo_code_v78.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_course_default_promo_code_v78.xcdatamodel; sourceTree = "<group>"; };
 		2C3A0EF2265291F8008D54C5 /* CourseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseTests.swift; sourceTree = "<group>"; };
+		3926A0012F00000000000006 /* CourseProductKindMigrationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseProductKindMigrationTests.swift; sourceTree = "<group>"; };
 		2C3A0EF5265292A3008D54C5 /* course-default-promo-code.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "course-default-promo-code.json"; sourceTree = "<group>"; };
 		2C3A0EF72652978A008D54C5 /* course-without-default-promo-code.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "course-without-default-promo-code.json"; sourceTree = "<group>"; };
 		2C3A1F5D24F3B1D200B4070F /* FillBlanksFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillBlanksFeedback.swift; sourceTree = "<group>"; };
@@ -2753,6 +2759,7 @@
 		2C580B802754FE7800BAEE60 /* WishlistEntriesPersistenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistEntriesPersistenceService.swift; sourceTree = "<group>"; };
 		2C5967EA23E7828800072800 /* SubmissionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmissionTests.swift; sourceTree = "<group>"; };
 		2C5A92FE27D75A4C0086559D /* Model_course_update_purchase_button_behavior_v95.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_course_update_purchase_button_behavior_v95.xcdatamodel; sourceTree = "<group>"; };
+		3926A0012F00000000000001 /* Model_course_product_kind_v96.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_course_product_kind_v96.xcdatamodel; sourceTree = "<group>"; };
 		2C5AB2B122F9BC78005E7AA0 /* Model_step_options_limits.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_step_options_limits.xcdatamodel; sourceTree = "<group>"; };
 		2C5B2A172865879B0097B270 /* CodeSuggestionCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSuggestionCellView.swift; sourceTree = "<group>"; };
 		2C5B3812257280C6007BF21E /* AuthorsCourseListWidgetCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorsCourseListWidgetCoverView.swift; sourceTree = "<group>"; };
@@ -3212,6 +3219,7 @@
 		2CCC7DBD219F09C60000540F /* Model_course_language_code_v27.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_course_language_code_v27.xcdatamodel; sourceTree = "<group>"; };
 		2CCD26A8269CB9A600053536 /* CourseRevenueTabMonthlyCellSkeletonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseRevenueTabMonthlyCellSkeletonView.swift; sourceTree = "<group>"; };
 		2CCD68FA29DAA771004CB6A2 /* CourseInfoPurchaseFeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseInfoPurchaseFeedbackView.swift; sourceTree = "<group>"; };
+		3926A0012F00000000000002 /* CourseInfoShowcaseView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseView.swift; sourceTree = "<group>"; };
 		2CCDD1FD24DBB35700A48EE0 /* Protected.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protected.swift; sourceTree = "<group>"; };
 		2CCDD20024DBB61100A48EE0 /* ProtectedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedTests.swift; sourceTree = "<group>"; };
 		2CCDD80124F8A59B006644A8 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -3418,6 +3426,9 @@
 		3875A0012F00000000000005 /* NotificationLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationLaunchTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000001 /* SceneWindowProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProvider.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
+		3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseTests.swift; sourceTree = "<group>"; };
+		3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoProviderTests.swift; sourceTree = "<group>"; };
+		3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseListShowcaseTests.swift; sourceTree = "<group>"; };
 		3936A0012F00000000000001 /* DeviceInfoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeviceInfoTests.swift; sourceTree = "<group>"; };
 		3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SocialNetworksVisibilityTests.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000001 /* AgreementDocument.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementDocument.swift; sourceTree = "<group>"; };
@@ -5040,6 +5051,7 @@
 				2CE0CAC6255A8824009C6574 /* CatalogBlockTests.swift */,
 				2CE532F3266E95C400E80983 /* CourseBenefitSummaryTests.swift */,
 				2C3A0EF2265291F8008D54C5 /* CourseTests.swift */,
+				3926A0012F00000000000006 /* CourseProductKindMigrationTests.swift */,
 				2C04BA4024068AD000D74D4B /* DatasetTests.swift */,
 				2C453399204D5DEE0061342A /* PinsMapSpec.swift */,
 				2CEDC67126089DAE00B0B018 /* PlatformTypeTests.swift */,
@@ -7272,6 +7284,9 @@
 				3875A0012F00000000000005 /* NotificationLaunchTests.swift */,
 				3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */,
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
+				3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */,
+				3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */,
+				3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */,
 				3936A0012F00000000000001 /* DeviceInfoTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
@@ -9784,6 +9799,7 @@
 				2CC29ADA27C40F1E00D4EDD0 /* CourseInfoHeaderTitleView.swift */,
 				62E989A8236D0E5624DAD9ED /* CourseInfoHeaderView.swift */,
 				2CCD68FA29DAA771004CB6A2 /* CourseInfoPurchaseFeedbackView.swift */,
+				3926A0012F00000000000002 /* CourseInfoShowcaseView.swift */,
 				62E9825DC46191B6B299CBC2 /* CourseInfoStatsView.swift */,
 				2CDC9EF924E4FD0D00916BAE /* CourseInfoTryForFreeButton.swift */,
 				62E98ABA6ADA2DEA8E21746B /* CourseInfoView.swift */,
@@ -11369,6 +11385,7 @@
 				2C7E293326B03B69008581F4 /* CGSizeExtensionsTests.swift in Sources */,
 				2CE532F4266E95C400E80983 /* CourseBenefitSummaryTests.swift in Sources */,
 				2C3A0EF3265291F8008D54C5 /* CourseTests.swift in Sources */,
+				3926A0012F00000000000007 /* CourseProductKindMigrationTests.swift in Sources */,
 				2CE0CAC7255A8824009C6574 /* CatalogBlockTests.swift in Sources */,
 				2CFE6A84255AA6DE00A43952 /* CatalogBlockContentItemTests.swift in Sources */,
 				2CF8DF8825F26B9300F577C2 /* TestData.swift in Sources */,
@@ -11401,6 +11418,9 @@
 				3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */,
 				3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */,
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
+				3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */,
+				3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */,
+				3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */,
 				3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
@@ -12674,6 +12694,7 @@
 				2C49911E2722BD0A008D7F15 /* EditRemoteConfigValueViewController.swift in Sources */,
 				62E98A2B85DD1D883B5BFEC7 /* CodeToolbarLanguagePickerButton.swift in Sources */,
 				2CCD68FB29DAA771004CB6A2 /* CourseInfoPurchaseFeedbackView.swift in Sources */,
+				3926A0012F00000000000003 /* CourseInfoShowcaseView.swift in Sources */,
 				2C94C7FA248F86C900E4104E /* UserCourse+CoreDataProperties.swift in Sources */,
 				2CC5AA71242A34FA00C09F94 /* AdaptiveStatsManager.swift in Sources */,
 				62E98F91C1E401E5C9855DB1 /* CodeToolbarView.swift in Sources */,
@@ -15132,6 +15153,7 @@
 		08D1EF6E1BB5618700BE84E6 /* Model.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				3926A0012F00000000000001 /* Model_course_product_kind_v96.xcdatamodel */,
 				2C5A92FE27D75A4C0086559D /* Model_course_update_purchase_button_behavior_v95.xcdatamodel */,
 				2C9E699127ABFFB40090FC83 /* Model_course_acquired_skills_v94.xcdatamodel */,
 				2C97FFF9278CB90600EC7E74 /* Model_course_revenue_fixes_v93.xcdatamodel */,
@@ -15229,7 +15251,7 @@
 				0802AC531C7222B200C4F3E6 /* Model_v2.xcdatamodel */,
 				08D1EF6F1BB5618700BE84E6 /* Model.xcdatamodel */,
 			);
-			currentVersion = 2C5A92FE27D75A4C0086559D /* Model_course_update_purchase_button_behavior_v95.xcdatamodel */;
+			currentVersion = 3926A0012F00000000000001 /* Model_course_product_kind_v96.xcdatamodel */;
 			path = Model.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

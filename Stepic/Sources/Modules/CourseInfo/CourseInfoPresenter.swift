@@ -14,6 +14,7 @@ protocol CourseInfoPresenterProtocol {
     func presentPreviewLesson(response: CourseInfo.PreviewLessonPresentation.Response)
     func presentCourseRevenue(response: CourseInfo.CourseRevenuePresentation.Response)
     func presentAuthorization(response: CourseInfo.AuthorizationPresentation.Response)
+    func presentShowcase(response: CourseInfo.ShowcasePresentation.Response)
     func presentPaidCourseBuying(response: CourseInfo.PaidCourseBuyingPresentation.Response)
     func presentPaidCoursePurchaseModal(response: CourseInfo.PaidCoursePurchaseModalPresentation.Response)
     func presentPaidCourseRestorePurchaseResult(response: CourseInfo.PaidCourseRestorePurchase.Response)
@@ -134,6 +135,12 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
 
     func presentAuthorization(response: CourseInfo.AuthorizationPresentation.Response) {
         self.viewController?.displayAuthorization(viewModel: .init())
+    }
+
+    func presentShowcase(response: CourseInfo.ShowcasePresentation.Response) {
+        if let url = self.urlFactory.makeCoursePromo(id: response.course.id) {
+            self.viewController?.displayShowcase(viewModel: .init(url: url))
+        }
     }
 
     func presentPaidCourseBuying(response: CourseInfo.PaidCourseBuyingPresentation.Response) {
@@ -328,10 +335,10 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
         }()
 
         let isTryForFreeAvailable = course.previewLessonID != nil && !course.enrolled
-            && (course.isPaid && !course.isPurchased)
+            && (course.isPaid && !course.isPurchased) && !course.isShowcase
 
         let purchaseFeedbackText: String? = {
-            if course.enrolled {
+            if course.enrolled || course.isShowcase {
                 return nil
             }
 
@@ -371,6 +378,9 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
             isRevenueAvailable: isCourseRevenueAvailable && course.canViewRevenue,
             isRestorePurchaseAvailable: isRestorePurchaseAvailable,
             purchaseFeedbackText: purchaseFeedbackText,
+            showcaseDescription: course.isShowcase
+                ? self.makeShowcaseDescription(isWishlistAvailable: isWishlistAvailable)
+                : nil,
             buttonDescription: self.makeButtonDescription(
                 course: course,
                 coursePurchaseFlow: coursePurchaseFlow,
@@ -382,6 +392,20 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
         )
     }
 
+    private func makeShowcaseDescription(
+        isWishlistAvailable: Bool
+    ) -> CourseInfoHeaderViewModel.ShowcaseDescription {
+        var paragraphs = [NSLocalizedString("CourseInfoShowcaseText", comment: "")]
+        if isWishlistAvailable {
+            paragraphs.append(NSLocalizedString("CourseInfoShowcaseWishlistText", comment: ""))
+        }
+
+        return .init(
+            title: NSLocalizedString("CourseInfoShowcaseTitle", comment: ""),
+            text: paragraphs.joined(separator: "\n\n")
+        )
+    }
+
     private func makeButtonDescription(
         course: Course,
         coursePurchaseFlow: CoursePurchaseFlowType,
@@ -390,6 +414,17 @@ final class CourseInfoPresenter: CourseInfoPresenterProtocol {
         shouldCheckIAPPurchaseSupport: Bool,
         isSupportedIAPPurchase: Bool
     ) -> CourseInfoHeaderViewModel.ButtonDescription {
+        if course.isShowcase {
+            return .init(
+                title: NSLocalizedString("CourseInfoShowcaseOpenInBrowser", comment: ""),
+                subtitle: nil,
+                isCallToAction: true,
+                isEnabled: true,
+                isPromo: false,
+                isWishlist: false
+            )
+        }
+
         let isEnrolled = course.enrolled
         var isEnabled = isEnrolled ? course.canContinue : true
         let isNotPurchased = course.isPaid && !course.isPurchased

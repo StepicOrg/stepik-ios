@@ -165,7 +165,7 @@ final class CourseInfoProvider: CourseInfoProviderProtocol {
                         return .value([])
                     }
 
-                    if course.isPaid && !course.enrolled {
+                    if course.isPaid && !course.enrolled && !course.isShowcase {
                         return purchasesFetchMethod(course.id)
                     }
 
@@ -200,7 +200,12 @@ final class CourseInfoProvider: CourseInfoProviderProtocol {
     }
 
     private func fetchMobileTiers(course: Course) -> Guarantee<Course> {
-        firstly { () -> Guarantee<[MobileTier]> in
+        // A showcase is not sold in the app, so its screen does not need prices
+        if course.isShowcase {
+            return .value(course)
+        }
+
+        return firstly { () -> Guarantee<[MobileTier]> in
             course.isPaid ? self.mobileTiersRepository.fetch(courseID: course.id) : .value([])
         }.then { mobileTiers -> Guarantee<Course> in
             course.mobileTiers = mobileTiers
