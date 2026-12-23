@@ -139,72 +139,37 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
         expect(self.profiles.serverValue) == false
     }
 
-    /// The server time is requested before the authorization, so neither a delayed response nor the device clock matters.
-    func testDelayedResponseDoesNotMakeExistingAccountNew() {
-        let startDate = Date()
-        self.profiles.serverValue = true
-        let user = self.makeUser(joinDate: startDate.addingTimeInterval(-60))
-        self.account.currentUser = user
-        let service = self.makeService(serverDate: .value(startDate))
-
-        service.prepareSignUpChoice(isSubscribed: false)
-        self.now = startDate.addingTimeInterval(71)
-        service.saveSignUpChoice(for: user)
-        self.waitForRequests(of: service)
-
-        expect(self.profiles.serverValue) == true
-        expect(self.profiles.updatesCount) == 0
-    }
-
-    func testDoesNotSaveChoiceWhenAccountCreationIsUncertain() {
-        let startDate = Date()
-        let uncertainCases: [(joinDate: Date?, serverDate: Promise<Date>)] = [
-            (startDate.addingTimeInterval(0.5), .value(startDate)),
-            (nil, .value(startDate)),
-            (startDate.addingTimeInterval(5), Promise(error: AuthAPI.ServerDateError.noDate)),
-            (startDate.addingTimeInterval(5), Promise<Date>.pending().promise)
-        ]
-        for (joinDate, serverDate) in uncertainCases {
-            let user = self.makeUser(joinDate: joinDate)
-            self.account.currentUser = user
-            let service = self.makeService(serverDate: serverDate)
-
-            service.prepareSignUpChoice(isSubscribed: true)
-            service.saveSignUpChoice(for: user)
-            self.waitForRequests(of: service)
+    func testAccountCreationIsCheckedInServerTime() {
+        let serverDate = Date()
+        for clockError in [-3600, 0, 3600] as [TimeInterval] {
+            let deviceDate = serverDate.addingTimeInterval(clockError)
+            let timing = SocialAuthorizationTiming(
+                startDate: deviceDate.addingTimeInterval(-30),
+                responseDate: deviceDate,
+                serverResponseDate: serverDate
+            )
+            expect(timing.didCreateAccount(joinDate: serverDate.addingTimeInterval(-5))) == true
+            expect(timing.didCreateAccount(joinDate: serverDate.addingTimeInterval(-60))) == false
+            expect(timing.didCreateAccount(joinDate: nil)) == false
         }
-        expect(self.profiles.updatesCount) == 0
-    }
 
-    func testDoesNotReusePreparedChoice() {
-        let service = self.makeService()
-        let user = self.makeUser(joinDate: Date())
-        self.account.currentUser = user
-
-        service.prepareSignUpChoice(isSubscribed: true)
-        service.prepareSignUpChoice(isSubscribed: nil)
-        service.saveSignUpChoice(for: user)
-        self.waitForRequests(of: service)
-
-        expect(self.profiles.updatesCount) == 0
+        let unknownServerDate = SocialAuthorizationTiming(
+            startDate: serverDate,
+            responseDate: serverDate,
+            serverResponseDate: nil
+        )
+        expect(unknownServerDate.didCreateAccount(joinDate: serverDate)) == false
     }
 
     func testServerDateIsReadFromResponseHeader() throws {
         let url = try XCTUnwrap(URL(string: "https://example.com"))
-        let date = "Wed, 23 Dec 2026 09:13:17 GMT"
-        let isServerDateRequest = { (request: URLRequest) in
-            request.httpMethod == "HEAD" && request.url?.path.hasSuffix("/api/stepics/1") == true
+        let makeResponse = { (headers: [String: String]) in
+            HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers)
         }
-        let authAPI = AuthAPI()
 
-        self.stub(isServerDateRequest, http(200, headers: ["Date": date]))
-        let promise = authAPI.fetchServerDate()
-        expect(promise.value).toEventually(equal(Date(timeIntervalSince1970: 1_798_017_197)), timeout: .seconds(5))
-
-        for headers in [[:], ["Date": date, "Age": "5"]] {
-            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers)
-            XCTAssertNil(try XCTUnwrap(response).serverDate)
-        }
+        let response = try XCTUnwrap(makeResponse(["date": "Wed, 23 Dec 2026 09:13:17 GMT"]))
+        expect(response.serverDate) == Date(timeIntervalSince1970: 1_798_017_197)
+        XCTAssertNil(try XCTUnwrap(makeResponse([:])).serverDate)
     }
 
     // MARK: Sign-up with e-mail
@@ -277,25 +242,30 @@ final class MarketingSubscriptionServiceTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// The authorization started 10 seconds ago and has just finished.
     private func saveSignUpChoice(_ isSubscribed: Bool, for user: User, with service: MarketingSubscriptionService) {
-        service.prepareSignUpChoice(isSubscribed: isSubscribed)
-        service.saveSignUpChoice(for: user)
+        let date = Date()
+        service.saveSignUpChoice(
+            isSubscribed: isSubscribed,
+            for: user,
+            authorization: SocialAuthorizationTiming(
+                startDate: date.addingTimeInterval(-10),
+                responseDate: date,
+                serverResponseDate: date
+            )
+        )
     }
 
-    /// By default the authorization starts 10 seconds ago.
-    private func makeService(
-        serverDate: Promise<Date> = .value(Date(timeIntervalSinceNow: -10))
-    ) -> MarketingSubscriptionService {
+    private func makeService() -> MarketingSubscriptionService {
         MarketingSubscriptionService(
             profilesNetworkService: self.profiles,
             userAccountService: self.account,
-            fetchServerDate: { serverDate },
             userDefaults: self.userDefaults,
             now: { [weak self] in self?.now ?? Date() }
         )
     }
 
-    private func makeUser(id: Int = 1, joinDate: Date?) -> User {
+    private func makeUser(id: Int = 1, joinDate: Date) -> User {
         let user = User(json: ["id": id, "profile": id * 10])
         user.joinDate = joinDate
         return user

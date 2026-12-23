@@ -2,15 +2,35 @@ import Foundation
 import PromiseKit
 
 protocol MarketingSubscriptionServiceProtocol: AnyObject {
-    /// Has to be called right before a social authorization starts. Pass `nil` if the user was not asked.
-    func prepareSignUpChoice(isSubscribed: Bool?)
-    /// Saves the prepared choice after the authorization. Does nothing unless this authorization created the account.
-    func saveSignUpChoice(for user: User)
+    /// Saves the choice made before a social authorization. Does nothing unless this authorization created the account.
+    func saveSignUpChoice(isSubscribed: Bool, for user: User, authorization: SocialAuthorizationTiming)
     /// Repeats the request if the choice made on sign-up has not reached the server yet.
     func retryPendingUpdate()
 
     func fetchIsSubscribed(profileID: Profile.IdType) -> Promise<Bool>
     func update(isSubscribed: Bool, profileID: Profile.IdType) -> Promise<Void>
+}
+
+/// Tells whether an account was created by the given social authorization.
+///
+/// The server does not report it, so the join date is compared with the start of the authorization. Both are
+/// in server time, because the device clock may be wrong.
+struct SocialAuthorizationTiming {
+    /// Device time.
+    let startDate: Date
+    /// Device time.
+    let responseDate: Date
+    /// Server time, `nil` if the response does not contain it.
+    let serverResponseDate: Date?
+
+    func didCreateAccount(joinDate: Date?) -> Bool {
+        guard let joinDate, let serverResponseDate = self.serverResponseDate else {
+            return false
+        }
+
+        let duration = self.responseDate.timeIntervalSince(self.startDate)
+        return duration >= 0 && joinDate >= serverResponseDate.addingTimeInterval(-duration)
+    }
 }
 
 /// Reads and changes the subscription to marketing emails in the user's profile.
@@ -20,24 +40,18 @@ protocol MarketingSubscriptionServiceProtocol: AnyObject {
 final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     static let `default` = MarketingSubscriptionService(
         profilesNetworkService: ProfilesNetworkService(profilesAPI: ProfilesAPI()),
-        userAccountService: UserAccountService(),
-        fetchServerDate: { [authAPI = AuthAPI()] in authAPI.fetchServerDate() }
+        userAccountService: UserAccountService()
     )
 
     /// An older choice may contradict the one made later on another device.
     private static let pendingUpdateLifetime: TimeInterval = 24 * 60 * 60
 
-    /// The `Date` header has no fractions of a second, so an account that joined within the same one may be older.
-    private static let serverDatePrecision: TimeInterval = 1
-
     private let profilesNetworkService: ProfilesNetworkServiceProtocol
     private let userAccountService: UserAccountServiceProtocol
-    private let fetchServerDate: () -> Promise<Date>
     private let userDefaults: UserDefaults
     private let now: () -> Date
 
     private var lastRequest = Guarantee.value(())
-    private var signUpChoice: SignUpChoice?
 
     /// Every account keeps its own choice, so another account on the same device can not discard it.
     private var pendingUpdates: [Profile.IdType: PendingUpdate] {
@@ -57,39 +71,23 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
     init(
         profilesNetworkService: ProfilesNetworkServiceProtocol,
         userAccountService: UserAccountServiceProtocol,
-        fetchServerDate: @escaping () -> Promise<Date>,
         userDefaults: UserDefaults = .standard,
         now: @escaping () -> Date = Date.init
     ) {
         self.profilesNetworkService = profilesNetworkService
         self.userAccountService = userAccountService
-        self.fetchServerDate = fetchServerDate
         self.userDefaults = userDefaults
         self.now = now
     }
 
-    func prepareSignUpChoice(isSubscribed: Bool?) {
-        self.signUpChoice = isSubscribed.map {
-            SignUpChoice(isSubscribed: $0, authorizationStartDate: self.fetchServerDate())
-        }
-    }
-
-    func saveSignUpChoice(for user: User) {
-        let choice = self.signUpChoice
-        self.signUpChoice = nil
-
-        // The server does not report whether the authorization created the account. An account that joined after
-        // the server time requested before the authorization is new, however long the responses take.
-        guard let choice,
-              let startDate = choice.authorizationStartDate.value,
-              let joinDate = user.joinDate,
-              joinDate.timeIntervalSince(startDate) >= Self.serverDatePrecision else {
+    func saveSignUpChoice(isSubscribed: Bool, for user: User, authorization: SocialAuthorizationTiming) {
+        guard authorization.didCreateAccount(joinDate: user.joinDate) else {
             return
         }
 
         self.pendingUpdates[user.profile] = PendingUpdate(
             userID: user.id,
-            isSubscribed: choice.isSubscribed,
+            isSubscribed: isSubscribed,
             date: self.now()
         )
         self.retryPendingUpdate()
@@ -179,12 +177,6 @@ final class MarketingSubscriptionService: MarketingSubscriptionServiceProtocol {
 
     private enum Key: String {
         case pendingUpdates = "marketingSubscriptionPendingUpdates"
-    }
-
-    private struct SignUpChoice {
-        let isSubscribed: Bool
-        /// Server time.
-        let authorizationStartDate: Promise<Date>
     }
 
     private struct PendingUpdate: Codable, Equatable {
