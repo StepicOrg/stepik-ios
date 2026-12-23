@@ -237,8 +237,10 @@ extension SocialAuthViewController: UICollectionViewDelegate, UICollectionViewDa
         self.analytics.send(.socialAuthProviderTapped(providerName: provider.name))
 
         self.presentPanModalWithCustomModalPresentationStyle(
-            AgreementModalViewController { [weak self] in
-                self?.presenter?.logIn(with: provider.id)
+            AgreementModalViewController(
+                isMarketingAgreementEnabled: RemoteConfig.shared.isAuthMarketingAgreementEnabled
+            ) { [weak self] isSubscribedForMarketing in
+                self?.presenter?.logIn(with: provider.id, isSubscribedForMarketing: isSubscribedForMarketing)
             }
         )
     }

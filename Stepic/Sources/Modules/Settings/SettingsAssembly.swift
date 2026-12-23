@@ -23,7 +23,9 @@ final class SettingsAssembly: Assembly {
             autoplayStorageManager: AutoplayStorageManager(),
             adaptiveStorageManager: AdaptiveStorageManager.shared,
             applicationThemeService: ApplicationThemeService(),
-            stepicsNetworkService: StepicsNetworkService(stepicsAPI: StepicsAPI())
+            stepicsNetworkService: StepicsNetworkService(stepicsAPI: StepicsAPI()),
+            marketingSubscriptionService: MarketingSubscriptionService.default,
+            remoteConfig: RemoteConfig.shared
         )
         let presenter = SettingsPresenter(urlFactory: StepikURLFactory())
         let interactor = SettingsInteractor(

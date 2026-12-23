@@ -163,6 +163,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
             self.notificationsBadgeCountRefresher.refresh()
         }
 
+        MarketingSubscriptionService.default.retryPendingUpdate()
+
         self.notificationsService.removeRetentionLocalNotifications()
         self.coursePurchaseReminder.updateAllPurchaseNotifications()
 

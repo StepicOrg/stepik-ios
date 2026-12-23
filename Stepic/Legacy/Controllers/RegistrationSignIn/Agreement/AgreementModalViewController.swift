@@ -17,10 +17,15 @@ extension AgreementModalViewController {
     }
 }
 
-/// Asks for the mandatory consent before the authorization with a social network.
+/// Asks for the mandatory consent, and optionally for the one to marketing emails, before the authorization
+/// with a social network.
 /// Any way of closing the sheet except the continue button cancels the authorization.
 final class AgreementModalViewController: UIViewController {
-    private let onAccept: () -> Void
+    /// Receives the choice about marketing emails, or `nil` if the user was not asked.
+    private let onAccept: (Bool?) -> Void
+
+    /// The optional consent, `nil` if the feature is turned off.
+    let marketingAgreementView: MarketingAgreementView?
 
     private(set) lazy var agreementView: AgreementView = {
         let view = AgreementView()
@@ -80,7 +85,8 @@ final class AgreementModalViewController: UIViewController {
     private let contentView = UIView()
     private var contentHeight: CGFloat = 0
 
-    init(onAccept: @escaping () -> Void) {
+    init(isMarketingAgreementEnabled: Bool, onAccept: @escaping (Bool?) -> Void) {
+        self.marketingAgreementView = isMarketingAgreementEnabled ? MarketingAgreementView() : nil
         self.onAccept = onAccept
         super.init(nibName: nil, bundle: nil)
     }
@@ -107,7 +113,13 @@ final class AgreementModalViewController: UIViewController {
 
     private func setupLayout() {
         let bodyStackView = UIStackView(
-            arrangedSubviews: [self.titleLabel, self.agreementView, self.errorLabel, self.continueButton]
+            arrangedSubviews: [
+                self.titleLabel,
+                self.agreementView,
+                self.marketingAgreementView,
+                self.errorLabel,
+                self.continueButton
+            ].compactMap { $0 }
         )
         bodyStackView.axis = .vertical
         bodyStackView.spacing = Appearance.spacing
@@ -221,7 +233,9 @@ final class AgreementModalViewController: UIViewController {
 
         self.continueButton.isEnabled = false
         // The authorization presents its own screens, so the sheet has to be gone by then.
-        self.dismiss(animated: true, completion: self.onAccept)
+        self.dismiss(animated: true) { [onAccept, marketingAgreementView] in
+            onAccept(marketingAgreementView?.isSelected)
+        }
     }
 }
 

@@ -32,7 +32,9 @@ The price includes commission from App Store and VAT. By paying for access to th
     private var fetchDuration: TimeInterval = 43200
 
     private lazy var appDefaults: [String: NSObject] = [
-        Key.showStreaksNotificationTrigger.rawValue: NSString(string: Self.defaultShowStreaksNotificationTrigger.rawValue),
+        Key.showStreaksNotificationTrigger.rawValue: NSString(
+            string: Self.defaultShowStreaksNotificationTrigger.rawValue
+        ),
         Key.adaptiveBackendUrl.rawValue: NSString(string: StepikApplicationsInfo.adaptiveRatingURL),
         Key.supportedInAdaptiveModeCourses.rawValue: NSArray(array: StepikApplicationsInfo.adaptiveSupportedCourses),
         Key.arQuickLookAvailable.rawValue: NSNumber(value: false),
@@ -44,7 +46,8 @@ The price includes commission from App Store and VAT. By paying for access to th
         Key.purchaseFlowDisclaimerEnglish.rawValue: NSString(string: Self.defaultPurchaseFlowDisclaimerEnglish),
         Key.purchaseFlowPromoCodeEnabled.rawValue: NSNumber(value: false),
         Key.purchaseFlowStartFlowFromCourseScreenEnabled.rawValue: NSNumber(value: false),
-        Key.coursesApiFilterFreeOnly.rawValue: NSNumber(value: true)
+        Key.coursesApiFilterFreeOnly.rawValue: NSNumber(value: true),
+        Key.isAuthMarketingAgreementEnabled.rawValue: NSNumber(value: false)
     ]
 
     var showStreaksNotificationTrigger: ShowStreaksNotificationTrigger {
@@ -56,11 +59,14 @@ The price includes commission from App Store and VAT. By paying for access to th
     }
 
     var adaptiveBackendURL: String {
-        self.getStringValueFromDelegateOrRemoteConfigForKey(.adaptiveBackendUrl) ?? StepikApplicationsInfo.adaptiveRatingURL
+        self.getStringValueFromDelegateOrRemoteConfigForKey(.adaptiveBackendUrl)
+            ?? StepikApplicationsInfo.adaptiveRatingURL
     }
 
     var supportedInAdaptiveModeCourses: [Course.IdType] {
-        guard let stringValue = self.getStringValueFromDelegateOrRemoteConfigForKey(.supportedInAdaptiveModeCourses) else {
+        guard let stringValue = self.getStringValueFromDelegateOrRemoteConfigForKey(
+            .supportedInAdaptiveModeCourses
+        ) else {
             return StepikApplicationsInfo.adaptiveSupportedCourses
         }
 
@@ -140,6 +146,11 @@ The price includes commission from App Store and VAT. By paying for access to th
 
     var coursesApiFilterFreeOnly: Bool {
         self.getNSStringValueFromDelegateOrRemoteConfigForKey(.coursesApiFilterFreeOnly)?.boolValue ?? true
+    }
+
+    /// Controls the optional consent to marketing emails on sign-up and the related switch in the settings.
+    var isAuthMarketingAgreementEnabled: Bool {
+        self.getNSStringValueFromDelegateOrRemoteConfigForKey(.isAuthMarketingAgreementEnabled)?.boolValue ?? false
     }
 
     init(delegate: RemoteConfigDelegate? = nil) {
@@ -260,6 +271,7 @@ The price includes commission from App Store and VAT. By paying for access to th
         case purchaseFlowStartFlowFromCourseScreenEnabled = "purchase_flow_ios_start_flow_from_course_screen_enabled"
         case promoBanners = "promo_banners_ios"
         case coursesApiFilterFreeOnly = "ios_courses_api_filter_free_only"
+        case isAuthMarketingAgreementEnabled = "is_auth_marketing_agreement_enabled_ios"
 
         var valueDataType: ValueDataType { .string }
 

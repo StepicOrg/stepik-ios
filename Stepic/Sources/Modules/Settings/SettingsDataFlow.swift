@@ -140,6 +140,21 @@ enum Settings {
         }
     }
 
+    /// Updates the subscription to marketing emails in the user's profile.
+    enum MarketingSubscriptionUpdate {
+        struct Request {
+            let isOn: Bool
+        }
+
+        struct Response {
+            let isSuccessful: Bool
+        }
+
+        struct ViewModel {
+            let isSuccessful: Bool
+        }
+    }
+
     /// Deletes all downloaded content.
     enum DeleteAllContent {
         struct Request {}
@@ -200,6 +215,8 @@ enum Settings {
         let isAdaptiveModeEnabled: Bool
         let isDarkModeAvailable: Bool
         let isAuthorized: Bool
+        /// `nil` if the setting is unavailable or its value is not loaded yet.
+        let isSubscribedForMarketing: Bool?
     }
 
     struct SettingDescription {

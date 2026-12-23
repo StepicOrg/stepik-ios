@@ -22,6 +22,7 @@ protocol SettingsInteractorProtocol {
     func doUseCellularDataForDownloadsSettingUpdate(request: Settings.UseCellularDataForDownloadsSettingUpdate.Request)
     func doAutoplayNextVideoSettingUpdate(request: Settings.AutoplayNextVideoSettingUpdate.Request)
     func doAdaptiveModeSettingUpdate(request: Settings.AdaptiveModeSettingUpdate.Request)
+    func doMarketingSubscriptionUpdate(request: Settings.MarketingSubscriptionUpdate.Request)
     func doDeleteAllContent(request: Settings.DeleteAllContent.Request)
     func doAccountLogOut(request: Settings.AccountLogOut.Request)
     func doDeleteUserAccountPresentation(request: Settings.DeleteUserAccountPresentation.Request)
@@ -50,13 +51,24 @@ final class SettingsInteractor: SettingsInteractorProtocol {
             isAutoplayEnabled: self.provider.isAutoplayEnabled,
             isAdaptiveModeEnabled: self.provider.isAdaptiveModeEnabled,
             isDarkModeAvailable: self.provider.isDarkModeAvailable,
-            isAuthorized: self.isAuthorized
+            isAuthorized: self.isAuthorized,
+            isSubscribedForMarketing: self.marketingProfileID == nil ? nil : self.isSubscribedForMarketing
         )
     }
 
     private var isAuthorized: Bool {
         !(self.userAccountService.currentUser?.isGuest ?? true) && self.userAccountService.isAuthorized
     }
+
+    /// The profile whose subscription can be changed, `nil` if the setting is unavailable.
+    private var marketingProfileID: Profile.IdType? {
+        self.provider.isMarketingSubscriptionAvailable && self.isAuthorized
+            ? self.userAccountService.currentUser?.profile
+            : nil
+    }
+
+    /// The last value received from the server.
+    private var isSubscribedForMarketing: Bool?
 
     var shouldCheckUserAccountDeletionResult = false
 
@@ -79,6 +91,7 @@ final class SettingsInteractor: SettingsInteractorProtocol {
     func doSettingsLoad(request: Settings.SettingsLoad.Request) {
         self.checkUserAccountIsDeletedIfNeeded()
         self.presenter.presentSettings(response: .init(data: self.settingsData))
+        self.loadMarketingSubscription()
     }
 
     func doDownloadVideoQualitySettingPresentation(request: Settings.DownloadVideoQualitySettingPresentation.Request) {
@@ -171,6 +184,24 @@ final class SettingsInteractor: SettingsInteractorProtocol {
         self.provider.isAdaptiveModeEnabled = request.isOn
     }
 
+    func doMarketingSubscriptionUpdate(request: Settings.MarketingSubscriptionUpdate.Request) {
+        guard let profileID = self.marketingProfileID else {
+            return
+        }
+
+        self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
+
+        self.provider.updateIsSubscribedForMarketing(request.isOn, profileID: profileID).done {
+            self.isSubscribedForMarketing = request.isOn
+            self.presenter.presentSettings(response: .init(data: self.settingsData))
+            self.presenter.presentMarketingSubscriptionUpdateResult(response: .init(isSuccessful: true))
+        }.catch { _ in
+            // Returns the switch to the value that is still on the server.
+            self.presenter.presentSettings(response: .init(data: self.settingsData))
+            self.presenter.presentMarketingSubscriptionUpdateResult(response: .init(isSuccessful: false))
+        }
+    }
+
     func doDeleteAllContent(request: Settings.DeleteAllContent.Request) {
         self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
 
@@ -200,6 +231,17 @@ final class SettingsInteractor: SettingsInteractorProtocol {
         self.analytics.send(.deleteAccountClicked)
         self.shouldCheckUserAccountDeletionResult = true
         self.presenter.presentDeleteUserAccount(response: .init())
+    }
+
+    private func loadMarketingSubscription() {
+        guard let profileID = self.marketingProfileID else {
+            return
+        }
+
+        self.provider.fetchIsSubscribedForMarketing(profileID: profileID).done { isSubscribed in
+            self.isSubscribedForMarketing = isSubscribed
+            self.presenter.presentSettings(response: .init(data: self.settingsData))
+        }.cauterize()
     }
 
     private func checkUserAccountIsDeletedIfNeeded() {

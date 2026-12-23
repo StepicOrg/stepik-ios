@@ -50,6 +50,8 @@ enum AccessibilityIdentifiers {
     enum Agreement {
         static let checkbox = "agreementCheckbox"
 
+        static let marketingCheckbox = "marketingAgreementCheckbox"
+
         static let continueButton = "agreementContinueButton"
 
         static let closeButton = "agreementCloseButton"

@@ -1,11 +1,3 @@
-//
-//  RegistrationPresenter.swift
-//  Stepic
-//
-//  Created by Vladislav Kiryukhin on 15.09.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 import PromiseKit
 
@@ -46,11 +38,17 @@ final class RegistrationPresenter {
         self.view = view
     }
 
-    func register(with name: String, email: String, password: String) {
+    func register(with name: String, email: String, password: String, isSubscribedForMarketing: Bool?) {
         view?.state = .loading
 
         checkToken().then { () -> Promise<()> in
-            self.authAPI.signUpWithAccount(firstname: name, lastname: " ", email: email, password: password)
+            self.authAPI.signUpWithAccount(
+                firstname: name,
+                lastname: " ",
+                email: email,
+                password: password,
+                isSubscribedForMarketing: isSubscribedForMarketing
+            )
         }.then { _ -> Promise<(StepikToken, AuthorizationType)> in
             self.authAPI.signInWithAccount(email: email, password: password)
         }.then { token, authorizationType -> Promise<User> in

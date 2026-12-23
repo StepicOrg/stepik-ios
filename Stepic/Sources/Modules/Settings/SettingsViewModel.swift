@@ -11,4 +11,5 @@ struct SettingsViewModel {
     let isAdaptiveModeEnabled: Bool
     let isApplicationThemeSettingAvailable: Bool
     let isAuthorized: Bool
+    let isSubscribedForMarketing: Bool?
 }
