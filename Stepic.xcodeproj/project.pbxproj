@@ -1285,6 +1285,7 @@
 		3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000005 /* NotificationLaunchTests.swift */; };
 		3879A0012F00000000000002 /* SceneWindowProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000001 /* SceneWindowProvider.swift */; };
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
+		3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3936A0012F00000000000001 /* DeviceInfoTests.swift */; };
 		3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */; };
 		3859A0012F00000000000002 /* AgreementDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000001 /* AgreementDocument.swift */; };
 		3859A0012F00000000000004 /* AgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000003 /* AgreementView.swift */; };
@@ -3417,6 +3418,7 @@
 		3875A0012F00000000000005 /* NotificationLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationLaunchTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000001 /* SceneWindowProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProvider.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
+		3936A0012F00000000000001 /* DeviceInfoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeviceInfoTests.swift; sourceTree = "<group>"; };
 		3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SocialNetworksVisibilityTests.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000001 /* AgreementDocument.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementDocument.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000003 /* AgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementView.swift; sourceTree = "<group>"; };
@@ -7270,6 +7272,7 @@
 				3875A0012F00000000000005 /* NotificationLaunchTests.swift */,
 				3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */,
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
+				3936A0012F00000000000001 /* DeviceInfoTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
 				3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */,
@@ -11398,6 +11401,7 @@
 				3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */,
 				3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */,
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
+				3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
 				3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */,
