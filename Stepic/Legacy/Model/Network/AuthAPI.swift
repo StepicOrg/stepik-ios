@@ -39,7 +39,7 @@ final class AuthAPI {
         self.manager = Alamofire.Session(configuration: configuration)
     }
 
-    func signInWithCode(_ code: String) -> Promise<(StepikToken, AuthorizationType, serverDate: Date?)> {
+    func signInWithCode(_ code: String) -> Promise<(StepikToken, AuthorizationType)> {
         Promise { seal in
             guard let socialInfo = StepikApplicationsInfo.social else {
                 throw SignInError.noAppWithCredentials
@@ -81,7 +81,7 @@ final class AuthAPI {
                     }
                 case .success(let json):
                     let token = StepikToken(json: json)
-                    seal.fulfill((token, AuthorizationType.code, response.response?.serverDate))
+                    seal.fulfill((token, AuthorizationType.code))
                 }
             }
         }
@@ -288,7 +288,7 @@ final class AuthAPI {
     func signUpWithSocialCredential(
         credential: SocialSDKCredential,
         provider: String
-    ) -> Promise<(StepikToken, AuthorizationType, serverDate: Date?)> {
+    ) -> Promise<(StepikToken, AuthorizationType)> {
         Promise { seal in
             guard let socialInfo = StepikApplicationsInfo.social else {
                 throw SignInError.noAppWithCredentials
@@ -381,16 +381,48 @@ final class AuthAPI {
 
                     let token = StepikToken(json: json)
 
-                    seal.fulfill((token, AuthorizationType.code, response.response?.serverDate))
+                    seal.fulfill((token, AuthorizationType.code))
                 }
             }
         }
     }
 }
 
+extension AuthAPI {
+    /// Returns the server time from the `Date` header. It is never earlier than the moment of the call.
+    func fetchServerDate() -> Promise<Date> {
+        Promise { seal in
+            self.manager.request(
+                "\(StepikApplicationsInfo.apiURL)/stepics/1",
+                method: .head,
+                headers: [.stepikUserAgent]
+            ) { request in
+                request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+                request.httpShouldHandleCookies = false
+            }.response { response in
+                if let error = response.error {
+                    seal.reject(error)
+                } else if let date = response.response?.serverDate {
+                    seal.fulfill(date)
+                } else {
+                    seal.reject(ServerDateError.noDate)
+                }
+            }
+        }
+    }
+
+    enum ServerDateError: Error {
+        case noDate
+    }
+}
+
 extension HTTPURLResponse {
-    /// The time when the server sent the response, from the `Date` header.
+    /// The time when the server sent the response, `nil` if it is unknown or the response comes from a cache.
     var serverDate: Date? {
+        guard self.value(forHTTPHeaderField: "Age") == nil else {
+            return nil
+        }
+
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
