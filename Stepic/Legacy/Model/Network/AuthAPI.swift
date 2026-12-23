@@ -230,19 +230,29 @@ final class AuthAPI {
         }
     }
 
-    func signUpWithAccount(firstname: String, lastname: String, email: String, password: String) -> Promise<Void> {
+    /// - Parameter isSubscribedForMarketing: The user's choice, or `nil` if the user was not asked.
+    func signUpWithAccount(
+        firstname: String,
+        lastname: String,
+        email: String,
+        password: String,
+        isSubscribedForMarketing: Bool?
+    ) -> Promise<Void> {
         Promise { seal in
             // FIXME: AuthInfo dependency
             let headers = AuthInfo.shared.initialHTTPHeaders
 
-            let params: Parameters = [
-                "user": [
-                    "first_name": firstname,
-                    "last_name": lastname,
-                    "email": email,
-                    "password": password
-                ]
+            var user: Parameters = [
+                "first_name": firstname,
+                "last_name": lastname,
+                "email": email,
+                "password": password
             ]
+            if let isSubscribedForMarketing {
+                user[Profile.JSONKey.subscribedForMarketing.rawValue] = isSubscribedForMarketing
+            }
+
+            let params: Parameters = ["user": user]
 
             manager.request(
                 "\(StepikApplicationsInfo.apiURL)/users",

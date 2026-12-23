@@ -11,6 +11,7 @@ protocol SettingsViewControllerProtocol: AnyObject {
     func displayApplicationThemeSetting(viewModel: Settings.ApplicationThemeSettingPresentation.ViewModel)
     func displayContentLanguageSetting(viewModel: Settings.ContentLanguageSettingPresentation.ViewModel)
     func displayStepFontSizeSetting(viewModel: Settings.StepFontSizeSettingPresentation.ViewModel)
+    func displayMarketingSubscriptionUpdateResult(viewModel: Settings.MarketingSubscriptionUpdate.ViewModel)
     func displayDeleteAllContentResult(viewModel: Settings.DeleteAllContent.ViewModel)
     func displayDeleteUserAccount(viewModel: Settings.DeleteUserAccountPresentation.ViewModel)
     func displayBlockingLoadingIndicator(viewModel: Settings.BlockingWaitingIndicatorUpdate.ViewModel)
@@ -114,6 +115,7 @@ final class SettingsViewController: UIViewController {
         case contentLanguage
         case autoplayNextVideo
         case adaptiveMode
+        case marketingSubscription
         case downloads
         case deleteAllContent
         case about
@@ -140,6 +142,8 @@ final class SettingsViewController: UIViewController {
                 return NSLocalizedString("SettingsCellTitleAutoplayNextVideo", comment: "")
             case .adaptiveMode:
                 return NSLocalizedString("SettingsCellTitleAdaptiveMode", comment: "")
+            case .marketingSubscription:
+                return NSLocalizedString("SettingsCellTitleMarketingSubscription", comment: "")
             case .downloads:
                 return NSLocalizedString("SettingsCellTitleDownloads", comment: "")
             case .deleteAllContent:
@@ -228,6 +232,14 @@ extension SettingsViewController: SettingsViewControllerProtocol {
                 self?.interactor.doStepFontSizeUpdate(request: .init(setting: selectedSetting))
             }
         )
+    }
+
+    func displayMarketingSubscriptionUpdateResult(viewModel: Settings.MarketingSubscriptionUpdate.ViewModel) {
+        if viewModel.isSuccessful {
+            SVProgressHUD.dismiss()
+        } else {
+            SVProgressHUD.showError(withStatus: NSLocalizedString("ErrorMessage", comment: ""))
+        }
     }
 
     func displayDeleteAllContentResult(viewModel: Settings.DeleteAllContent.ViewModel) {
@@ -503,6 +515,27 @@ extension SettingsViewController: SettingsViewControllerProtocol {
             sectionsViewModels.insert(appearanceSectionViewModel, at: 1)
         }
 
+        if let isSubscribedForMarketing = settingsViewModel.isSubscribedForMarketing {
+            let notificationsSectionViewModel = SettingsTableSectionViewModel(
+                header: .init(title: NSLocalizedString("Notifications", comment: "")),
+                cells: [
+                    .init(
+                        uniqueIdentifier: Setting.marketingSubscription.rawValue,
+                        type: .rightDetail(
+                            options: .init(
+                                title: .init(text: Setting.marketingSubscription.cellTitle),
+                                detailType: .switch(.init(isOn: isSubscribedForMarketing)),
+                                accessoryType: .none
+                            )
+                        )
+                    )
+                ],
+                footer: nil
+            )
+
+            sectionsViewModels.insert(notificationsSectionViewModel, at: sectionsViewModels.count - 1)
+        }
+
         if settingsViewModel.isAuthorized {
             let logOutCellViewModel = SettingsTableSectionViewModel.Cell(
                 uniqueIdentifier: Setting.logOut.rawValue,
@@ -560,7 +593,7 @@ extension SettingsViewController: SettingsViewDelegate {
             self.interactor.doDeleteUserAccountPresentation(request: .init())
         case .logOut:
             self.handleLogOutAction()
-        case .useCellularDataForDownloads, .autoplayNextVideo, .adaptiveMode:
+        case .useCellularDataForDownloads, .autoplayNextVideo, .adaptiveMode, .marketingSubscription:
             break
         }
     }
@@ -578,6 +611,8 @@ extension SettingsViewController: SettingsViewDelegate {
             self.interactor.doAutoplayNextVideoSettingUpdate(request: .init(isOn: isOn))
         case .adaptiveMode:
             self.interactor.doAdaptiveModeSettingUpdate(request: .init(isOn: isOn))
+        case .marketingSubscription:
+            self.interactor.doMarketingSubscriptionUpdate(request: .init(isOn: isOn))
         default:
             break
         }

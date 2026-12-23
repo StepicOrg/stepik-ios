@@ -24,7 +24,11 @@ protocol SettingsProviderProtocol: AnyObject {
     var isAutoplayEnabled: Bool { get set }
     var isAdaptiveModeEnabled: Bool { get set }
 
+    var isMarketingSubscriptionAvailable: Bool { get }
+
     func fetchCurrentUser() -> Promise<User>
+    func fetchIsSubscribedForMarketing(profileID: Profile.IdType) -> Promise<Bool>
+    func updateIsSubscribedForMarketing(_ isSubscribed: Bool, profileID: Profile.IdType) -> Promise<Void>
 }
 
 final class SettingsProvider: SettingsProviderProtocol {
@@ -38,6 +42,8 @@ final class SettingsProvider: SettingsProviderProtocol {
     private let applicationThemeService: ApplicationThemeServiceProtocol
 
     private let stepicsNetworkService: StepicsNetworkServiceProtocol
+    private let marketingSubscriptionService: MarketingSubscriptionServiceProtocol
+    private let remoteConfig: RemoteConfig
 
     var globalDownloadVideoQuality: DownloadVideoQuality {
         get {
@@ -128,6 +134,8 @@ final class SettingsProvider: SettingsProviderProtocol {
         }
     }
 
+    var isMarketingSubscriptionAvailable: Bool { self.remoteConfig.isAuthMarketingAgreementEnabled }
+
     init(
         downloadVideoQualityStorageManager: DownloadVideoQualityStorageManagerProtocol,
         streamVideoQualityStorageManager: StreamVideoQualityStorageManagerProtocol,
@@ -137,7 +145,9 @@ final class SettingsProvider: SettingsProviderProtocol {
         autoplayStorageManager: AutoplayStorageManagerProtocol,
         adaptiveStorageManager: AdaptiveStorageManagerProtocol,
         applicationThemeService: ApplicationThemeServiceProtocol,
-        stepicsNetworkService: StepicsNetworkServiceProtocol
+        stepicsNetworkService: StepicsNetworkServiceProtocol,
+        marketingSubscriptionService: MarketingSubscriptionServiceProtocol,
+        remoteConfig: RemoteConfig
     ) {
         self.downloadVideoQualityStorageManager = downloadVideoQualityStorageManager
         self.streamVideoQualityStorageManager = streamVideoQualityStorageManager
@@ -148,9 +158,19 @@ final class SettingsProvider: SettingsProviderProtocol {
         self.adaptiveStorageManager = adaptiveStorageManager
         self.applicationThemeService = applicationThemeService
         self.stepicsNetworkService = stepicsNetworkService
+        self.marketingSubscriptionService = marketingSubscriptionService
+        self.remoteConfig = remoteConfig
     }
 
     func fetchCurrentUser() -> Promise<User> {
         self.stepicsNetworkService.fetchCurrentUser()
+    }
+
+    func fetchIsSubscribedForMarketing(profileID: Profile.IdType) -> Promise<Bool> {
+        self.marketingSubscriptionService.fetchIsSubscribed(profileID: profileID)
+    }
+
+    func updateIsSubscribedForMarketing(_ isSubscribed: Bool, profileID: Profile.IdType) -> Promise<Void> {
+        self.marketingSubscriptionService.update(isSubscribed: isSubscribed, profileID: profileID)
     }
 }

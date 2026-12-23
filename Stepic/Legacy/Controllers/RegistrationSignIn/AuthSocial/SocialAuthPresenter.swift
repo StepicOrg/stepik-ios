@@ -33,8 +33,11 @@ final class SocialAuthPresenter {
     private let authAPI: AuthAPI
     private let notificationStatusesAPI: NotificationStatusesAPI
     private let analytics: Analytics
+    private let marketingSubscriptionService: MarketingSubscriptionServiceProtocol
 
     var pendingAuthProviderInfo: SocialProviderInfo?
+    /// The choice made before the authorization, `nil` if the user was not asked.
+    private var pendingIsSubscribedForMarketing: Bool?
 
     var socialAuthHeaderString: String { NSLocalizedString("SignInTitleSocial", comment: "") }
 
@@ -43,12 +46,14 @@ final class SocialAuthPresenter {
         stepicsAPI: StepicsAPI,
         notificationStatusesAPI: NotificationStatusesAPI,
         analytics: Analytics,
+        marketingSubscriptionService: MarketingSubscriptionServiceProtocol = MarketingSubscriptionService.default,
         view: SocialAuthView
     ) {
         self.authAPI = authAPI
         self.stepicsAPI = stepicsAPI
         self.notificationStatusesAPI = notificationStatusesAPI
         self.analytics = analytics
+        self.marketingSubscriptionService = marketingSubscriptionService
         self.view = view
 
         // TODO: create NSNotification.Name extension
@@ -75,7 +80,7 @@ final class SocialAuthPresenter {
         view?.set(providers: providersInfo)
     }
 
-    func logIn(with providerId: Int) {
+    func logIn(with providerId: Int, isSubscribedForMarketing: Bool?) {
         guard let providerInfo = SocialProvider(rawValue: providerId)?.info else {
             print("social auth: provider with id = \(providerId) not found")
             self.view?.update(with: .error)
@@ -83,6 +88,7 @@ final class SocialAuthPresenter {
         }
 
         self.pendingAuthProviderInfo = providerInfo
+        self.pendingIsSubscribedForMarketing = isSubscribedForMarketing
 
         guard let sdkProvider = providerInfo.socialSDKProvider else {
             if let registerURL = providerInfo.registerURL {
@@ -119,6 +125,7 @@ final class SocialAuthPresenter {
         }.then { user -> Promise<NotificationsStatus> in
             AuthInfo.shared.user = user
             User.removeAllExcept(user)
+            self.savePendingMarketingChoice(for: user)
 
             if user.didJustRegister {
                 self.analytics.send(.signUpSucceeded(source: .social(providerInfo)))
@@ -151,6 +158,13 @@ final class SocialAuthPresenter {
         }
     }
 
+    private func savePendingMarketingChoice(for user: User) {
+        if let isSubscribed = self.pendingIsSubscribedForMarketing {
+            self.marketingSubscriptionService.saveSignUpChoice(isSubscribed: isSubscribed, for: user)
+        }
+        self.pendingIsSubscribedForMarketing = nil
+    }
+
     @objc
     private func didAuthCodeReceive(_ notification: NSNotification) {
         print("social auth: auth code received")
@@ -177,6 +191,7 @@ final class SocialAuthPresenter {
         }.then { user -> Promise<NotificationsStatus> in
             AuthInfo.shared.user = user
             User.removeAllExcept(user)
+            self.savePendingMarketingChoice(for: user)
 
             if let pendingAuthProviderInfo = self.pendingAuthProviderInfo {
                 if user.didJustRegister {

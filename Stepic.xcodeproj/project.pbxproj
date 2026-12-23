@@ -1290,6 +1290,9 @@
 		3859A0012F00000000000004 /* AgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000003 /* AgreementView.swift */; };
 		3859A0012F00000000000006 /* AgreementModalViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000005 /* AgreementModalViewController.swift */; };
 		3859A0012F00000000000008 /* AgreementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000007 /* AgreementTests.swift */; };
+		3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */; };
+		3904A0012F00000000000004 /* MarketingSubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000003 /* MarketingSubscriptionService.swift */; };
+		3904A0012F00000000000002 /* MarketingAgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000001 /* MarketingAgreementView.swift */; };
 		3933A0012F00000000000002 /* ExploreSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3933A0012F00000000000001 /* ExploreSearchTests.swift */; };
 		3879A0012F00000000000006 /* NotificationsBadgeCountRefresher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000005 /* NotificationsBadgeCountRefresher.swift */; };
 		3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */; };
@@ -3419,6 +3422,9 @@
 		3859A0012F00000000000003 /* AgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementView.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000005 /* AgreementModalViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementModalViewController.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000007 /* AgreementTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementTests.swift; sourceTree = "<group>"; };
+		3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingSubscriptionServiceTests.swift; sourceTree = "<group>"; };
+		3904A0012F00000000000003 /* MarketingSubscriptionService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingSubscriptionService.swift; sourceTree = "<group>"; };
+		3904A0012F00000000000001 /* MarketingAgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingAgreementView.swift; sourceTree = "<group>"; };
 		3933A0012F00000000000001 /* ExploreSearchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExploreSearchTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000005 /* NotificationsBadgeCountRefresher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationsBadgeCountRefresher.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationsBadgeCountRefresherTests.swift; sourceTree = "<group>"; };
@@ -6485,6 +6491,7 @@
 			children = (
 				3859A0012F00000000000001 /* AgreementDocument.swift */,
 				3859A0012F00000000000003 /* AgreementView.swift */,
+				3904A0012F00000000000001 /* MarketingAgreementView.swift */,
 				3859A0012F00000000000005 /* AgreementModalViewController.swift */,
 			);
 			path = Agreement;
@@ -7265,6 +7272,7 @@
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
+				3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */,
 				3933A0012F00000000000001 /* ExploreSearchTests.swift */,
 				3934A0012F00000000000005 /* SubmissionsSearchTests.swift */,
 				3934A0012F00000000000003 /* CourseSearchTests.swift */,
@@ -9870,6 +9878,7 @@
 				2C936D44243D3ADB00A4A4A9 /* ApplicationThemeService.swift */,
 				2C93717125DBB96C00004A61 /* CoursePurchaseReminder.swift */,
 				62E98EFD0E3B6DA84FCE723B /* DataBackUpdateService.swift */,
+				3904A0012F00000000000003 /* MarketingSubscriptionService.swift */,
 				2C1948B526298455007D3486 /* FLEXManager.swift */,
 				2C7AC4D525B462BC0024D4D2 /* ImagePreheater.swift */,
 				62E98E01F05F1205F284595F /* NetworkReachabilityService.swift */,
@@ -11391,6 +11400,7 @@
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
+				3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */,
 				3933A0012F00000000000002 /* ExploreSearchTests.swift in Sources */,
 				3934A0012F00000000000006 /* SubmissionsSearchTests.swift in Sources */,
 				3934A0012F00000000000004 /* CourseSearchTests.swift in Sources */,
@@ -12001,6 +12011,8 @@
 				2C23C5DE1F6AB10800FC2B7C /* SocialAuthPresenter.swift in Sources */,
 				3859A0012F00000000000002 /* AgreementDocument.swift in Sources */,
 				3859A0012F00000000000004 /* AgreementView.swift in Sources */,
+				3904A0012F00000000000004 /* MarketingSubscriptionService.swift in Sources */,
+				3904A0012F00000000000002 /* MarketingAgreementView.swift in Sources */,
 				3859A0012F00000000000006 /* AgreementModalViewController.swift in Sources */,
 				2C85EC0E25599E9C0059EF97 /* CatalogBlockKind.swift in Sources */,
 				08E43EA7214C2F0200E3CB50 /* UIBarButtonItem+ActionClosure.swift in Sources */,

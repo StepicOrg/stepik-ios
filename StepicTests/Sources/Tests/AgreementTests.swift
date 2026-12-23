@@ -13,12 +13,14 @@ final class AgreementTests: XCTestCase {
         super.setUp()
         // The consent only lets the flow continue. No request may leave the test.
         self.stub(everything, failure(NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)))
+        self.setMarketingAgreementEnabled(false)
     }
 
     override func tearDown() {
         self.window?.rootViewController?.dismiss(animated: false)
         self.window?.isHidden = true
         self.window = nil
+        DebugRemoteConfig.shared.setValue(nil, forKey: .isAuthMarketingAgreementEnabled)
         super.tearDown()
     }
 
@@ -31,7 +33,10 @@ final class AgreementTests: XCTestCase {
         for language in ["en", "ru"] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
             let bundle = try XCTUnwrap(Bundle(path: path))
-            for key in ["AgreementText", "AgreementTermsLinkTitle", "AgreementPrivacyLinkTitle", "AgreementError"] {
+            for key in [
+                "AgreementText", "AgreementTermsLinkTitle", "AgreementPrivacyLinkTitle", "AgreementError",
+                "MarketingAgreementText", "MarketingAgreementDescription", "SettingsCellTitleMarketingSubscription"
+            ] {
                 expect(bundle.localizedString(forKey: key, value: nil, table: nil))
                     .toNot(equal(key), description: "\(language) \(key)")
             }
@@ -205,7 +210,7 @@ final class AgreementTests: XCTestCase {
         let root = try self.show(UIViewController())
         var acceptedCount = 0
         var wasDismissed = false
-        let modal = AgreementModalViewController { [weak root] in
+        let modal = AgreementModalViewController(isMarketingAgreementEnabled: false) { [weak root] _ in
             acceptedCount += 1
             wasDismissed = root?.presentedViewController == nil
         }
@@ -223,7 +228,95 @@ final class AgreementTests: XCTestCase {
         XCTAssertTrue(wasDismissed)
     }
 
+    // MARK: Marketing emails
+
+    func testMarketingAgreementIsHiddenWhenFeatureIsOff() throws {
+        let registration = try self.makeFilledRegistration()
+        XCTAssertNil(registration.marketingAgreementView)
+
+        let (_, modal) = try self.openAgreementModal()
+        XCTAssertNil(modal.marketingAgreementView)
+    }
+
+    func testMarketingAgreementReportsItsStateToVoiceOver() {
+        let view = MarketingAgreementView()
+
+        expect(view.isSelected) == false
+        expect(view.accessibilityTraits) == .button
+
+        view.sendActions(for: .touchUpInside)
+
+        expect(view.isSelected) == true
+        expect(view.accessibilityTraits) == [.button, .selected]
+        expect(view.accessibilityLabel) == NSLocalizedString("MarketingAgreementText", comment: "")
+    }
+
+    func testMarketingAgreementDoesNotAffectMandatoryOneInRegistration() throws {
+        self.setMarketingAgreementEnabled(true)
+        let viewController = try self.makeFilledRegistration()
+        let marketingView = try XCTUnwrap(viewController.marketingAgreementView)
+
+        marketingView.sendActions(for: .touchUpInside)
+        expect(viewController.agreementView.isAccepted) == false
+        viewController.onRegisterClick(self)
+        XCTAssertFalse(self.isLoading(viewController))
+
+        marketingView.sendActions(for: .touchUpInside)
+        expect(viewController.agreementView.isErrorHighlighted) == true
+
+        viewController.agreementView.checkbox.sendActions(for: .touchUpInside)
+        expect(marketingView.isSelected) == false
+        viewController.onRegisterClick(self)
+        XCTAssertTrue(self.isLoading(viewController))
+    }
+
+    func testRegistrationWithMarketingAgreementIsReachableOnSmallScreen() throws {
+        self.setMarketingAgreementEnabled(true)
+        let viewController = try self.makeFilledRegistration(size: CGSize(width: 320, height: 400))
+        let marketingView = try XCTUnwrap(viewController.marketingAgreementView)
+
+        viewController.onRegisterClick(self)
+        viewController.view.layoutIfNeeded()
+
+        let scrollView = try XCTUnwrap(viewController.scrollView)
+        expect(marketingView.frame.height) > 0
+        expect(marketingView.frame.minY) >= viewController.agreementView.frame.maxY
+        expect(viewController.alertLabel.frame.minY) >= marketingView.frame.maxY
+        expect(viewController.registerButton.frame.minY) >= viewController.alertLabel.frame.maxY
+        expect(viewController.registerButton.frame.maxY) <= scrollView.contentSize.height
+    }
+
+    func testModalPassesMarketingChoice() throws {
+        let cases: [(isEnabled: Bool, tapsCount: Int, expected: Bool?)] = [
+            (false, 0, nil), (true, 0, false), (true, 1, true)
+        ]
+        for (isEnabled, tapsCount, expected) in cases {
+            let root = try self.show(UIViewController())
+            var choices: [Bool?] = []
+            let modal = AgreementModalViewController(isMarketingAgreementEnabled: isEnabled) { choices.append($0) }
+            root.presentPanModalWithCustomModalPresentationStyle(modal)
+            self.waitForPresentation(of: modal)
+
+            for _ in 0..<tapsCount {
+                modal.marketingAgreementView?.sendActions(for: .touchUpInside)
+            }
+            modal.continueButton.sendActions(for: .touchUpInside)
+            expect(modal.errorLabel.isHidden) == false
+            expect(choices.isEmpty) == true
+
+            modal.agreementView.checkbox.sendActions(for: .touchUpInside)
+            modal.continueButton.sendActions(for: .touchUpInside)
+
+            expect(choices.count).toEventually(equal(1), timeout: .seconds(5))
+            XCTAssertEqual(choices.first, .some(expected))
+        }
+    }
+
     // MARK: Helpers
+
+    private func setMarketingAgreementEnabled(_ isEnabled: Bool) {
+        DebugRemoteConfig.shared.setValue(isEnabled ? "true" : "false", forKey: .isAuthMarketingAgreementEnabled)
+    }
 
     private func waitForPresentation(of viewController: UIViewController) {
         expect(viewController.isBeingPresented).toEventually(beFalse(), timeout: .seconds(5))

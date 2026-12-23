@@ -54,6 +54,9 @@ final class RegistrationViewController: UIViewController {
     @IBOutlet weak var titleLabel: StepikLabel!
     @IBOutlet weak var agreementView: AgreementView!
 
+    /// The optional consent, `nil` if the feature is turned off.
+    private(set) var marketingAgreementView: MarketingAgreementView?
+
     @IBOutlet var separatorFirst: UIView!
     @IBOutlet var separatorSecond: UIView!
 
@@ -135,7 +138,12 @@ final class RegistrationViewController: UIViewController {
         let email = emailTextField.text ?? ""
         let password = passwordTextField.text ?? ""
 
-        presenter?.register(with: name, email: email, password: password)
+        presenter?.register(
+            with: name,
+            email: email,
+            password: password,
+            isSubscribedForMarketing: marketingAgreementView?.isSelected
+        )
     }
 
     override func viewDidLoad() {
@@ -232,8 +240,34 @@ final class RegistrationViewController: UIViewController {
 
         self.navigationItem.leftBarButtonItem = self.closeBarButtonItem
 
+        if RemoteConfig.shared.isAuthMarketingAgreementEnabled {
+            self.setupMarketingAgreement()
+        }
+
         self.localize()
         self.colorize()
+    }
+
+    private func setupMarketingAgreement() {
+        guard let containerView = self.agreementView.superview else {
+            return
+        }
+
+        let marketingAgreementView = MarketingAgreementView()
+        marketingAgreementView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(marketingAgreementView)
+        self.marketingAgreementView = marketingAgreementView
+
+        NSLayoutConstraint.activate([
+            marketingAgreementView.topAnchor.constraint(
+                equalTo: self.agreementView.bottomAnchor,
+                constant: AgreementModalViewController.Appearance.spacing
+            ),
+            marketingAgreementView.leadingAnchor.constraint(equalTo: self.agreementView.leadingAnchor),
+            marketingAgreementView.trailingAnchor.constraint(equalTo: self.agreementView.trailingAnchor),
+            // Overrides the same spacing to the mandatory agreement, which has a lower priority in the storyboard.
+            self.alertLabel.topAnchor.constraint(equalTo: marketingAgreementView.bottomAnchor, constant: 22)
+        ])
     }
 
     private func localize() {

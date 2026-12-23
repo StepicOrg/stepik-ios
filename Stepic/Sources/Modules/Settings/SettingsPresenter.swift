@@ -7,6 +7,7 @@ protocol SettingsPresenterProtocol {
     func presentApplicationThemeSetting(response: Settings.ApplicationThemeSettingPresentation.Response)
     func presentContentLanguageSetting(response: Settings.ContentLanguageSettingPresentation.Response)
     func presentStepFontSizeSetting(response: Settings.StepFontSizeSettingPresentation.Response)
+    func presentMarketingSubscriptionUpdateResult(response: Settings.MarketingSubscriptionUpdate.Response)
     func presentDeleteAllContentResult(response: Settings.DeleteAllContent.Response)
     func presentDeleteUserAccount(response: Settings.DeleteUserAccountPresentation.Response)
     func presentWaitingState(response: Settings.BlockingWaitingIndicatorUpdate.Response)
@@ -102,6 +103,12 @@ final class SettingsPresenter: SettingsPresenterProtocol {
         self.viewController?.displayStepFontSizeSetting(viewModel: .init(settingDescription: settingDescription))
     }
 
+    func presentMarketingSubscriptionUpdateResult(response: Settings.MarketingSubscriptionUpdate.Response) {
+        self.viewController?.displayMarketingSubscriptionUpdateResult(
+            viewModel: .init(isSuccessful: response.isSuccessful)
+        )
+    }
+
     func presentDeleteAllContentResult(response: Settings.DeleteAllContent.Response) {
         self.viewController?.displayDeleteAllContentResult(viewModel: .init(isSuccessful: response.isSuccessful))
     }
@@ -133,7 +140,8 @@ final class SettingsPresenter: SettingsPresenterProtocol {
             isAutoplayEnabled: data.isAutoplayEnabled,
             isAdaptiveModeEnabled: data.isAdaptiveModeEnabled,
             isApplicationThemeSettingAvailable: data.isDarkModeAvailable,
-            isAuthorized: data.isAuthorized
+            isAuthorized: data.isAuthorized,
+            isSubscribedForMarketing: data.isSubscribedForMarketing
         )
     }
 }
