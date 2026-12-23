@@ -53,7 +53,7 @@ final class StyledTabBarViewController: UITabBarController {
         self.tabBar.barTintColor = Appearance.barTintColor
         self.tabBar.tintColor = Appearance.tintColor
         self.tabBar.unselectedItemTintColor = Appearance.unselectedItemTintColor
-        self.tabBar.isTranslucent = false
+        self.updateTabBarTranslucency()
 
         if #available(iOS 15.0, *) {
             let appearance = UITabBarAppearance()
@@ -90,6 +90,14 @@ final class StyledTabBarViewController: UITabBarController {
             name: UIDevice.orientationDidChangeNotification,
             object: nil
         )
+
+        if #available(iOS 27.1, *) {
+            self.registerForTraitChanges(
+                UITraitCollection.systemTraitsAffectingVerticalBarEdge
+            ) { (viewController: StyledTabBarViewController, _) in
+                viewController.updateTabBarTranslucency()
+            }
+        }
 
         self.updateSVProgressHUDDefaultStyle()
     }
@@ -134,6 +142,16 @@ final class StyledTabBarViewController: UITabBarController {
     }
 
     // MARK: Private API
+
+    /// Screens end at the top edge of an opaque tab bar. The vertical bar of iPhone Duo starts at the top
+    /// of the window, so an opaque one leaves them no height. Its width is excluded by the safe area.
+    private func updateTabBarTranslucency() {
+        if #available(iOS 27.1, *) {
+            self.tabBar.isTranslucent = self.traitCollection.verticalBarEdge != .unspecified
+        } else {
+            self.tabBar.isTranslucent = false
+        }
+    }
 
     /// A transition started from the root while something covers it is lost or hidden under it.
     private func reportAppearanceIfUncovered() {
