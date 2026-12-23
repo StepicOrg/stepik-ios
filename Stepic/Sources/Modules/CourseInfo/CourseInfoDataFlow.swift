@@ -310,6 +310,17 @@ enum CourseInfo {
         struct ViewModel {}
     }
 
+    /// Open website page of the showcase course in the browser
+    enum ShowcasePresentation {
+        struct Response {
+            let course: Course
+        }
+
+        struct ViewModel {
+            let url: URL
+        }
+    }
+
     /// Present web view for paid course
     enum PaidCourseBuyingPresentation {
         struct Response {

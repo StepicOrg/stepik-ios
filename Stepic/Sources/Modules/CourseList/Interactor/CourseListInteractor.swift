@@ -222,8 +222,8 @@ final class CourseListInteractor: CourseListInteractorProtocol {
                 viewSource: self.courseViewSource
             )
         } else {
-            // Paid course -> open web view
-            if targetCourse.isPaid {
+            // Paid course or showcase, which cannot be joined -> open info
+            if targetCourse.isPaid || targetCourse.isShowcase {
                 //self.analytics.send(.courseBuyPressed(source: .courseWidget, id: targetCourse.id))
                 //self.presenter.presentWaitingState(response: .init(shouldDismiss: true))
                 //self.moduleOutput?.presentPaidCourseInfo(course: targetCourse)

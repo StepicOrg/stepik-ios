@@ -283,6 +283,10 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return
         }
 
+        if course.isShowcase {
+            return self.presenter.presentShowcase(response: .init(course: course))
+        }
+
         self.presenter.presentWaitingState(response: .init(shouldDismiss: false))
 
         if !self.userAccountService.isAuthorized {
@@ -527,7 +531,8 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                     case .web:
                         return true
                     case .iap:
-                        if self.currentCourse?.isPaid ?? false {
+                        // A showcase is not sold in the app, so it may have no mobile tier
+                        if let course = self.currentCourse, course.isPaid && !course.isShowcase {
                             return self.currentMobileTier != nil
                         }
                         return true

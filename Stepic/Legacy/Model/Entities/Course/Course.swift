@@ -13,6 +13,14 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         return nil
     }
 
+    /// `nil` when the server sent no kind or a kind this version does not know.
+    var productKind: ProductKind? {
+        self.productKindString.flatMap(ProductKind.init(rawValue:))
+    }
+
+    /// A showcase only presents its child courses, so it cannot be joined or bought in the app.
+    var isShowcase: Bool { self.productKind == .showcase }
+
     var sectionDeadlines: [SectionDeadline]? {
         (PersonalDeadlineLocalStorageManager().getRecord(for: self)?.data as? DeadlineStorageRecordData)?.deadlines
     }
@@ -133,6 +141,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         self.progressID = json[JSONKey.progress.rawValue].string
         self.lastStepID = json[JSONKey.lastStep.rawValue].string
         self.scheduleTypeString = json[JSONKey.scheduleType.rawValue].string
+        self.productKindString = json[JSONKey.productKind.rawValue].string
         self.learnersCount = json[JSONKey.learnersCount.rawValue].int
         self.totalUnits = json[JSONKey.totalUnits.rawValue].intValue
         self.reviewSummaryID = json[JSONKey.reviewSummary.rawValue].int
@@ -212,6 +221,11 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case selfPaced = "self_paced"
     }
 
+    enum ProductKind: String {
+        case plain
+        case showcase
+    }
+
     enum JSONKey: String {
         case id
         case title
@@ -244,6 +258,7 @@ final class Course: NSManagedObject, ManagedObject, IDFetchable {
         case progress
         case lastStep = "last_step"
         case scheduleType = "schedule_type"
+        case productKind = "product_kind"
         case learnersCount = "learners_count"
         case totalUnits = "total_units"
         case reviewSummary = "review_summary"
