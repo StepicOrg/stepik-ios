@@ -1,3 +1,4 @@
+import PanModal
 import UIKit
 
 extension AgreementModalViewController {
@@ -9,7 +10,6 @@ extension AgreementModalViewController {
         static let closeButtonInset: CGFloat = 8
         static let continueButtonHeight: CGFloat = 48
         static let continueButtonCornerRadius: CGFloat = 7
-        static let formSheetWidth: CGFloat = 540
 
         static func font(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
             UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: size, weight: weight))
@@ -33,6 +33,7 @@ final class AgreementModalViewController: UIViewController {
         label.text = NSLocalizedString("AgreementError", comment: "")
         label.textColor = .stepikRed
         label.isHidden = true
+        label.alpha = 0
         return label
     }()
 
@@ -82,14 +83,6 @@ final class AgreementModalViewController: UIViewController {
     init(onAccept: @escaping () -> Void) {
         self.onAccept = onAccept
         super.init(nibName: nil, bundle: nil)
-
-        self.modalPresentationStyle = .pageSheet
-        self.sheetPresentationController?.detents = [
-            .custom { [weak self] context in
-                self?.loadViewIfNeeded()
-                return min(self?.contentHeight ?? 0, context.maximumDetentValue)
-            }
-        ]
     }
 
     @available(*, unavailable)
@@ -101,8 +94,6 @@ final class AgreementModalViewController: UIViewController {
         super.viewDidLoad()
         self.view.backgroundColor = .stepikBackground
         self.setupLayout()
-        // The sheet needs the content height before its first layout.
-        self.view.layoutIfNeeded()
 
         self.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (viewController: Self, _) in
             viewController.view.setNeedsLayout()
@@ -139,7 +130,7 @@ final class AgreementModalViewController: UIViewController {
             self.scrollView.topAnchor.constraint(equalTo: self.view.topAnchor),
             self.scrollView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             self.scrollView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
-            self.scrollView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
+            self.scrollView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
 
             self.contentView.topAnchor.constraint(equalTo: contentGuide.topAnchor),
             self.contentView.leadingAnchor.constraint(equalTo: contentGuide.leadingAnchor),
@@ -195,17 +186,24 @@ final class AgreementModalViewController: UIViewController {
         }
 
         self.contentHeight = newHeight
-        // Regular width environments show a form sheet, which takes the preferred size instead of detents.
-        self.preferredContentSize = CGSize(width: Appearance.formSheetWidth, height: newHeight)
-        self.sheetPresentationController?.animateChanges {
-            self.sheetPresentationController?.invalidateDetents()
-        }
+        self.panModalSetNeedsLayoutUpdate()
+        self.panModalTransition(to: .longForm)
     }
 
     private func setErrorHidden(_ isHidden: Bool) {
         self.agreementView.isErrorHighlighted = !isHidden
+        guard self.errorLabel.isHidden != isHidden else {
+            return
+        }
+
+        // Inside an animation the stack view postpones its layout, and the new height would come too late.
         self.errorLabel.isHidden = isHidden
-        self.updateSheetHeight()
+        // The content and the sheet have to move in one animation, otherwise the button leaves the sheet.
+        self.panModalAnimate({
+            self.errorLabel.alpha = isHidden ? 0 : 1
+            self.updateSheetHeight()
+            self.view.layoutIfNeeded()
+        })
     }
 
     @objc
@@ -225,6 +223,12 @@ final class AgreementModalViewController: UIViewController {
         // The authorization presents its own screens, so the sheet has to be gone by then.
         self.dismiss(animated: true, completion: self.onAccept)
     }
+}
+
+extension AgreementModalViewController: PanModalPresentable {
+    var panScrollable: UIScrollView? { self.scrollView }
+
+    var showDragIndicator: Bool { false }
 }
 
 extension AgreementModalViewController: AgreementViewDelegate {

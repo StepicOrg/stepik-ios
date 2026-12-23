@@ -144,15 +144,51 @@ final class AgreementTests: XCTestCase {
 
     func testModalGrowsToFitError() throws {
         let (_, modal) = try self.openAgreementModal()
-        let initialHeight = modal.preferredContentSize.height
+        let initialHeight = modal.view.frame.height
 
         modal.continueButton.sendActions(for: .touchUpInside)
 
-        expect(modal.preferredContentSize.height) >= initialHeight + modal.errorLabel.intrinsicContentSize.height
+        expect(modal.view.frame.height) >= initialHeight + modal.errorLabel.intrinsicContentSize.height
 
         modal.agreementView.checkbox.sendActions(for: .touchUpInside)
 
-        expect(modal.preferredContentSize.height) == initialHeight
+        expect(modal.view.frame.height) == initialHeight
+    }
+
+    func testContinueButtonStaysInPlaceWhileErrorAppears() throws {
+        let (_, modal) = try self.openAgreementModal()
+        let initialMaxY = try self.visibleFrame(of: modal.continueButton).maxY
+
+        modal.continueButton.sendActions(for: .touchUpInside)
+
+        var maxShift: CGFloat = 0
+        var sheetPositions = Set<CGFloat>()
+        let end = Date(timeIntervalSinceNow: 1)
+        while Date() < end {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
+            maxShift = max(maxShift, abs(try self.visibleFrame(of: modal.continueButton).maxY - initialMaxY))
+            sheetPositions.insert(try self.visibleFrame(of: modal.view).minY.rounded())
+        }
+
+        expect(maxShift) <= 1
+        // Several positions prove that the sheet was sampled while moving.
+        expect(sheetPositions.count) > 3
+    }
+
+    func testModalIsFlushWithScreenEdges() throws {
+        let (_, modal) = try self.openAgreementModal()
+        let window = try XCTUnwrap(self.window)
+
+        let sheetFrame = modal.view.convert(modal.view.bounds, to: window)
+        expect(sheetFrame.minX) == 0
+        expect(sheetFrame.width) == window.bounds.width
+        expect(sheetFrame.maxY).to(beCloseTo(window.bounds.maxY, within: 0.5))
+        expect(sheetFrame.minY) > window.safeAreaInsets.top
+
+        let buttonFrame = modal.continueButton.convert(modal.continueButton.bounds, to: window)
+        let expectedMaxY = window.bounds.maxY - window.safeAreaInsets.bottom
+            - AgreementModalViewController.Appearance.insets.bottom
+        expect(buttonFrame.maxY).to(beCloseTo(expectedMaxY, within: 0.5))
     }
 
     func testClosingModalCancelsSocialAuthorization() throws {
@@ -173,7 +209,8 @@ final class AgreementTests: XCTestCase {
             acceptedCount += 1
             wasDismissed = root?.presentedViewController == nil
         }
-        root.present(modal, animated: false)
+        root.presentPanModalWithCustomModalPresentationStyle(modal)
+        self.waitForPresentation(of: modal)
 
         modal.continueButton.sendActions(for: .touchUpInside)
         modal.agreementView.checkbox.sendActions(for: .touchUpInside)
@@ -187,6 +224,17 @@ final class AgreementTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private func waitForPresentation(of viewController: UIViewController) {
+        expect(viewController.isBeingPresented).toEventually(beFalse(), timeout: .seconds(5))
+    }
+
+    /// Frame on the screen at the current moment of an animation.
+    private func visibleFrame(of view: UIView) throws -> CGRect {
+        let window = try XCTUnwrap(self.window?.layer.presentation())
+        let layer = try XCTUnwrap(view.layer.presentation())
+        return layer.convert(layer.bounds, to: window)
+    }
 
     private func isLoading(_ viewController: RegistrationViewController) -> Bool {
         if case .loading = viewController.state {
@@ -233,6 +281,7 @@ final class AgreementTests: XCTestCase {
         )
         social.collectionView(social.collectionView, didSelectItemAt: IndexPath(item: 0, section: 0))
         let modal = try XCTUnwrap(social.presentedViewController as? AgreementModalViewController)
+        self.waitForPresentation(of: modal)
         return (social, modal)
     }
 }
