@@ -32,7 +32,9 @@ The price includes commission from App Store and VAT. By paying for access to th
     private var fetchDuration: TimeInterval = 43200
 
     private lazy var appDefaults: [String: NSObject] = [
-        Key.showStreaksNotificationTrigger.rawValue: NSString(string: Self.defaultShowStreaksNotificationTrigger.rawValue),
+        Key.showStreaksNotificationTrigger.rawValue: NSString(
+            string: Self.defaultShowStreaksNotificationTrigger.rawValue
+        ),
         Key.adaptiveBackendUrl.rawValue: NSString(string: StepikApplicationsInfo.adaptiveRatingURL),
         Key.supportedInAdaptiveModeCourses.rawValue: NSArray(array: StepikApplicationsInfo.adaptiveSupportedCourses),
         Key.arQuickLookAvailable.rawValue: NSNumber(value: false),
@@ -57,11 +59,14 @@ The price includes commission from App Store and VAT. By paying for access to th
     }
 
     var adaptiveBackendURL: String {
-        self.getStringValueFromDelegateOrRemoteConfigForKey(.adaptiveBackendUrl) ?? StepikApplicationsInfo.adaptiveRatingURL
+        self.getStringValueFromDelegateOrRemoteConfigForKey(.adaptiveBackendUrl)
+            ?? StepikApplicationsInfo.adaptiveRatingURL
     }
 
     var supportedInAdaptiveModeCourses: [Course.IdType] {
-        guard let stringValue = self.getStringValueFromDelegateOrRemoteConfigForKey(.supportedInAdaptiveModeCourses) else {
+        guard let stringValue = self.getStringValueFromDelegateOrRemoteConfigForKey(
+            .supportedInAdaptiveModeCourses
+        ) else {
             return StepikApplicationsInfo.adaptiveSupportedCourses
         }
 

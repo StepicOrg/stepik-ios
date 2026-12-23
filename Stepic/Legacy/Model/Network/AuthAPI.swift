@@ -1,11 +1,3 @@
-//
-//  AuthAPI.swift
-//  Stepic
-//
-//  Created by Vladislav Kiryukhin on 09.11.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Alamofire
 import PromiseKit
 import SwiftyJSON
@@ -162,7 +154,7 @@ final class AuthAPI {
         }
     }
 
-    func refreshToken(with refresh_token: String, authorizationType: AuthorizationType) -> Promise<StepikToken> {
+    func refreshToken(with refreshToken: String, authorizationType: AuthorizationType) -> Promise<StepikToken> {
         func logRefreshError(statusCode: Int?, message: String?) {
             StepikAnalytics.shared.send(.errorsTokenRefresh(message: message, statusCode: statusCode))
         }
@@ -192,7 +184,7 @@ final class AuthAPI {
 
             let params: Parameters = [
                 "grant_type": "refresh_token",
-                "refresh_token": refresh_token
+                "refresh_token": refreshToken
             ]
 
             self.manager.request(
@@ -423,11 +415,11 @@ extension AuthAPI {
     @available(*, deprecated, message: "Legacy method with callbacks")
     @discardableResult
     func refreshTokenWith(
-        _ refresh_token: String,
+        _ refreshToken: String,
         success: @escaping (_ token: StepikToken) -> Void,
         failure: @escaping (_ error: TokenRefreshError) -> Void
     ) -> Request? {
-        self.refreshToken(with: refresh_token, authorizationType: AuthInfo.shared.authorizationType).done { token in
+        self.refreshToken(with: refreshToken, authorizationType: AuthInfo.shared.authorizationType).done { token in
             success(token)
         }.catch { error in
             if let typedError = error as? TokenRefreshError {

@@ -1,11 +1,3 @@
-//
-//  RegistrationPresenter.swift
-//  Stepic
-//
-//  Created by Vladislav Kiryukhin on 15.09.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 import PromiseKit
 
