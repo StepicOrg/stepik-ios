@@ -48,8 +48,7 @@ final class IAPPaymentsService: NSObject, IAPPaymentsServiceProtocol {
     private let analytics: Analytics
 
     /// Protected `MutableState` value that provides thread-safe access to state values.
-    @Protected
-    private var mutableState = MutableState()
+    @Protected private var mutableState = MutableState()
 
     init(
         paymentQueue: SKPaymentQueue = SKPaymentQueue.default(),
