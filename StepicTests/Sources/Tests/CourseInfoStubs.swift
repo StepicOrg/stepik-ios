@@ -10,6 +10,7 @@ extension CourseInfoInteractor {
         presenter: CourseInfoPresenterProtocol,
         remoteConfigValues: RemoteConfigValuesStub,
         networkReachabilityService: NetworkReachabilityServiceProtocol = NetworkReachabilityServiceStub(),
+        dataBackUpdateService: DataBackUpdateServiceProtocol = DataBackUpdateService.default,
         isAuthorized: Bool
     ) -> CourseInfoInteractor {
         CourseInfoInteractor(
@@ -29,7 +30,7 @@ extension CourseInfoInteractor {
             spotlightIndexingService: SpotlightIndexingServiceStub(),
             visitedCourseListPersistenceService: VisitedCourseListPersistenceServiceStub(),
             urlFactory: StepikURLFactory(),
-            dataBackUpdateService: DataBackUpdateService.default,
+            dataBackUpdateService: dataBackUpdateService,
             iapService: IAPService.shared,
             iapPaymentsCache: IAPPaymentsCache.shared,
             analytics: AnalyticsStub(),

@@ -12,6 +12,7 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
     private let remoteConfigValues = RemoteConfigValuesStub()
     private let reachability = NetworkReachabilityServiceStub()
     private let tab = CourseInfoSubmoduleSpy()
+    private let dataBackUpdateService = DataBackUpdateServiceSpy()
     private var course: Course?
     private var host: SearchScreenHost?
 
@@ -105,6 +106,37 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
         expect(try self.buttonTitle()).toEventually(equal(self.notPurchasedTitle), timeout: .seconds(5))
     }
 
+    func testRefundIsReportedToListsOnce() throws {
+        let provider = try self.showPurchasedCourse()
+        self.refund(provider)
+
+        for _ in 0..<2 {
+            try self.leaveAndReturn()
+            self.waitForMainQueue()
+        }
+
+        expect(self.dataBackUpdateService.lostCoursesIDs) == [provider.course.id]
+    }
+
+    func testRefundFoundOnOpeningIsReportedToLists() throws {
+        let provider = self.makePurchasedCourse()
+        self.refund(provider)
+
+        try self.showScreen(provider)
+
+        expect(try self.buttonTitle()) == self.notPurchasedTitle
+        expect(self.dataBackUpdateService.lostCoursesIDs) == [provider.course.id]
+    }
+
+    func testPurchasedCourseIsNotReportedToLists() throws {
+        _ = try self.showPurchasedCourse()
+
+        try self.leaveAndReturn()
+        self.waitForMainQueue()
+
+        expect(self.dataBackUpdateService.lostCoursesIDs).to(beEmpty())
+    }
+
     func testFirstOpeningRequestsCourseOnce() throws {
         let provider = try self.showPurchasedCourse()
         self.reachability.update(status: .reachable)
@@ -121,6 +153,13 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
     }
 
     private func showPurchasedCourse() throws -> CourseInfoProviderStub {
+        let provider = self.makePurchasedCourse()
+        try self.showScreen(provider)
+        expect(try self.buttonTitle()) == NSLocalizedString("WidgetButtonLearn", comment: "")
+        return provider
+    }
+
+    private func makePurchasedCourse() -> CourseInfoProviderStub {
         self.remoteConfigValues.values[.purchaseFlow] = CoursePurchaseFlowType.iap.rawValue
 
         var json = TestData.courseWithoutDefaultPromoCode
@@ -132,13 +171,17 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
 
         let provider = CourseInfoProviderStub(course: course)
         provider.mobileTier = MobileTierPlainObject(id: "1", courseID: course.id, priceTier: nil, promoTier: nil)
+        return provider
+    }
 
+    private func showScreen(_ provider: CourseInfoProviderStub) throws {
         let presenter = CourseInfoPresenter(urlFactory: StepikURLFactory())
         let interactor = CourseInfoInteractor.makeStubbed(
             provider: provider,
             presenter: presenter,
             remoteConfigValues: self.remoteConfigValues,
             networkReachabilityService: self.reachability,
+            dataBackUpdateService: self.dataBackUpdateService,
             isAuthorized: true
         )
         let screen = CourseInfoViewController(interactor: interactor, availableTabs: [.info], initialTab: .info)
@@ -148,8 +191,6 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
 
         expect(provider.remoteFetchesCount).toEventually(equal(1), timeout: .seconds(5))
         self.waitForMainQueue()
-        expect(try self.buttonTitle()) == NSLocalizedString("WidgetButtonLearn", comment: "")
-        return provider
     }
 
     private func refund(_ provider: CourseInfoProviderStub) {
@@ -198,4 +239,36 @@ private final class CourseInfoSubmoduleSpy: CourseInfoSubmoduleProtocol {
         self.updatesCount += 1
         self.isEnrolled = course.enrolled
     }
+}
+
+/// The course lists and the widget listen to these updates and drop a course without enrollment.
+private final class DataBackUpdateServiceSpy: DataBackUpdateServiceProtocol {
+    weak var delegate: DataBackUpdateServiceDelegate?
+    private(set) var lostCoursesIDs: [Course.IdType] = []
+
+    func triggerEnrollmentUpdate(retrievedCourse: Course) {
+        if !retrievedCourse.enrolled {
+            self.lostCoursesIDs.append(retrievedCourse.id)
+        }
+    }
+
+    func triggerProgressUpdate(unit: Stepic.Unit.IdType, triggerRecursive: Bool) {}
+
+    func triggerProgressUpdate(section: Section.IdType, triggerRecursive: Bool) {}
+
+    func triggerProgressUpdate(course: Course.IdType) {}
+
+    func triggerProfileUpdate(updatedProfile: Profile) {}
+
+    func triggerCourseIsFavoriteUpdate(retrievedCourse: Course) {}
+
+    func triggerCourseIsArchivedUpdate(retrievedCourse: Course) {}
+
+    func triggerUserCourseUpdate(updatedUserCourse: UserCourse) {}
+
+    func triggerVisitedCourseListUpdate() {}
+
+    func triggerWishlistUpdate(coursesIDs: [Course.IdType]) {}
+
+    func triggerDownloadsUpdated() {}
 }

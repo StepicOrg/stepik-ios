@@ -551,6 +551,8 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
             return
         }
 
+        self.reportEnrollmentLossIfNeeded(course: course)
+
         // A failed price request must not hide the changed access
         self.currentMobileTier = mobileTier ?? self.currentMobileTier
 
@@ -561,6 +563,14 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
 
         if self.isMobileTierFetchSuccessful {
             self.presenter.presentCourse(response: .init(result: .success(self.makeCourseData())))
+        }
+    }
+
+    /// Lets the course lists and the widget drop the course if the server has closed the access to it.
+    /// Has to be called before the current course is updated.
+    private func reportEnrollmentLossIfNeeded(course: Course?) {
+        if let course = course, !course.enrolled, self.presentedAccess?.isEnrolled ?? false {
+            self.dataBackUpdateService.triggerEnrollmentUpdate(retrievedCourse: course)
         }
     }
 
@@ -597,6 +607,7 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                 self.fetchMobileTier(course: course, dataSourceType: dataSourceType)
                     .map { (course, $0) }
             }.done { course, mobileTier in
+                self.reportEnrollmentLossIfNeeded(course: course)
                 self.currentCourse = course
                 self.currentMobileTier = mobileTier
 
