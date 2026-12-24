@@ -198,6 +198,8 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
         json["product_kind"].string = kind
         json["enrollment"].int = json["id"].intValue
         json["is_in_wishlist"].bool = false
+        // The info tab would load the instructors from the network and change the course after the test
+        json["instructors"] = []
         let course = Course(json: json)
         self.courses.append(course)
 
