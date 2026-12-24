@@ -1,7 +1,36 @@
 import PromiseKit
 import UserNotifications
 
+/// The part of `UNUserNotificationCenter` used for local notifications.
+protocol UserNotificationCenterProtocol: AnyObject {
+    func removeAllPendingNotificationRequests()
+    func removeAllDeliveredNotifications()
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+    func getPendingNotificationRequests(completionHandler: @escaping @Sendable ([UNNotificationRequest]) -> Void)
+    func getDeliveredNotifications(completionHandler: @escaping @Sendable ([UNNotification]) -> Void)
+    func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable (Error?) -> Void)?)
+}
+
+extension UNUserNotificationCenter: UserNotificationCenterProtocol {}
+
 final class LocalNotificationsService {
+    /// The removals wait for the system service, which can take minutes after the device starts, so they must not run
+    /// on the main thread. The queue is serial and shared by all instances to keep the order of the calls:
+    /// a late removal would delete a notification scheduled after it.
+    static let sharedQueue = DispatchQueue(label: "LocalNotificationsService", qos: .userInitiated)
+
+    private let notificationCenter: UserNotificationCenterProtocol
+    private let queue: DispatchQueue
+
+    init(
+        notificationCenter: UserNotificationCenterProtocol = UNUserNotificationCenter.current(),
+        queue: DispatchQueue = LocalNotificationsService.sharedQueue
+    ) {
+        self.notificationCenter = notificationCenter
+        self.queue = queue
+    }
+
     // MARK: - Getting Notifications -
 
     /// Returns a list of all notification requests that are scheduled and waiting to be delivered and
@@ -20,21 +49,27 @@ final class LocalNotificationsService {
 
     private func getPendingNotificationRequests() -> Guarantee<[UNNotificationRequest]> {
         Guarantee { seal in
-            UNUserNotificationCenter.current().getPendingNotificationRequests { seal($0) }
+            self.queue.async {
+                self.notificationCenter.getPendingNotificationRequests { seal($0) }
+            }
         }
     }
 
     private func getDeliveredNotifications() -> Guarantee<[UNNotification]> {
         Guarantee { seal in
-            UNUserNotificationCenter.current().getDeliveredNotifications { seal($0) }
+            self.queue.async {
+                self.notificationCenter.getDeliveredNotifications { seal($0) }
+            }
         }
     }
 
     // MARK: - Cancelling Notifications -
 
     func removeAllNotifications() {
-        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
-        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        self.queue.async {
+            self.notificationCenter.removeAllPendingNotificationRequests()
+            self.notificationCenter.removeAllDeliveredNotifications()
+        }
     }
 
     func removeNotifications(identifiers: [String]) {
@@ -42,16 +77,10 @@ final class LocalNotificationsService {
             return
         }
 
-        self.removePendingNotificationRequests(identifiers: identifiers)
-        self.removeDeliveredNotifications(identifiers: identifiers)
-    }
-
-    private func removeDeliveredNotifications(identifiers: [String]) {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
-    }
-
-    private func removePendingNotificationRequests(identifiers: [String]) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+        self.queue.async {
+            self.notificationCenter.removePendingNotificationRequests(withIdentifiers: identifiers)
+            self.notificationCenter.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
     }
 
     // MARK: - Scheduling Notifications -
@@ -72,12 +101,14 @@ final class LocalNotificationsService {
                 trigger: notificationTrigger
             )
 
-            UNUserNotificationCenter.current().add(
-                request,
-                withCompletionHandler: { error in
-                    seal.resolve(error)
-                }
-            )
+            self.queue.async {
+                self.notificationCenter.add(
+                    request,
+                    withCompletionHandler: { error in
+                        seal.resolve(error)
+                    }
+                )
+            }
         }
     }
 

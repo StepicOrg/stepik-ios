@@ -118,7 +118,8 @@ final class AgreementTests: XCTestCase {
     }
 
     func testRegistrationContentIsReachableOnSmallScreen() throws {
-        let viewController = try self.makeFilledRegistration(size: CGSize(width: 320, height: 400))
+        // On iPhone Duo such a window has a compact height, and the shorter layout for it fits 400 pt without scrolling.
+        let viewController = try self.makeFilledRegistration(size: CGSize(width: 320, height: 300))
 
         viewController.onRegisterClick(self)
         viewController.view.layoutIfNeeded()
