@@ -199,7 +199,10 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
     /// The server does not report refunds to the app, so the open screen asks for the current access.
     /// The refresh is silent: a failure keeps the presented course.
     func doCourseAccessRefresh(request: CourseInfo.CourseAccessRefresh.Request) {
-        guard self.isOnline else {
+        // A free course and a showcase have no purchase to refund
+        let canBeRefunded = self.currentCourse.map { $0.isPaid && !$0.isShowcase } ?? true
+
+        guard self.isOnline, canBeRefunded else {
             return
         }
 

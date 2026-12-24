@@ -13,14 +13,14 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
     private let reachability = NetworkReachabilityServiceStub()
     private let tab = CourseInfoSubmoduleSpy()
     private let dataBackUpdateService = DataBackUpdateServiceSpy()
-    private var course: Course?
+    private var courses: [Course] = []
     private var host: SearchScreenHost?
 
     override func tearDown() {
         self.host?.close()
         self.host = nil
-        self.course.map(CoreDataHelper.shared.context.delete)
-        self.course = nil
+        self.courses.forEach(CoreDataHelper.shared.context.delete)
+        self.courses = []
         super.tearDown()
     }
 
@@ -145,6 +145,33 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
         expect(provider.remoteFetchesCount) == 1
     }
 
+    func testCoursesWithoutPurchaseAreRequestedOnce() throws {
+        for (isPaid, kind) in [(false, "plain"), (true, "showcase")] {
+            let provider = self.makeCourse(isPaid: isPaid, kind: kind)
+            try self.showScreen(provider)
+
+            try self.leaveAndReturn()
+            NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+            self.reachability.update(status: .unreachable)
+            self.reachability.update(status: .reachable)
+            self.waitForMainQueue()
+
+            expect(provider.remoteFetchesCount) == 1
+            self.host?.close()
+        }
+    }
+
+    func testFreeCourseOpenedOfflineIsRequestedAfterNetworkRecovery() throws {
+        self.reachability.update(status: .unreachable)
+        let provider = self.makeCourse(isPaid: false, kind: "plain")
+        try self.showScreen(provider, remoteFetchesCount: 0)
+
+        self.reachability.update(status: .reachable)
+        self.waitForMainQueue()
+
+        expect(provider.remoteFetchesCount) == 1
+    }
+
     // MARK: Helpers
 
     /// The product of the course has no App Store price in tests, so the screen offers the wishlist.
@@ -160,21 +187,26 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
     }
 
     private func makePurchasedCourse() -> CourseInfoProviderStub {
+        self.makeCourse(isPaid: true, kind: "plain")
+    }
+
+    private func makeCourse(isPaid: Bool, kind: String) -> CourseInfoProviderStub {
         self.remoteConfigValues.values[.purchaseFlow] = CoursePurchaseFlowType.iap.rawValue
 
         var json = TestData.courseWithoutDefaultPromoCode
-        json["is_paid"].bool = true
+        json["is_paid"].bool = isPaid
+        json["product_kind"].string = kind
         json["enrollment"].int = json["id"].intValue
         json["is_in_wishlist"].bool = false
         let course = Course(json: json)
-        self.course = course
+        self.courses.append(course)
 
         let provider = CourseInfoProviderStub(course: course)
         provider.mobileTier = MobileTierPlainObject(id: "1", courseID: course.id, priceTier: nil, promoTier: nil)
         return provider
     }
 
-    private func showScreen(_ provider: CourseInfoProviderStub) throws {
+    private func showScreen(_ provider: CourseInfoProviderStub, remoteFetchesCount: Int = 1) throws {
         let presenter = CourseInfoPresenter(urlFactory: StepikURLFactory())
         let interactor = CourseInfoInteractor.makeStubbed(
             provider: provider,
@@ -189,14 +221,14 @@ final class CourseInfoAccessRefreshTests: XCTestCase {
         interactor.doSubmodulesRegistration(request: .init(submodules: [1: self.tab]))
         self.host = try SearchScreenHost(screen: screen, presentation: .tab)
 
-        expect(provider.remoteFetchesCount).toEventually(equal(1), timeout: .seconds(5))
+        expect(provider.remoteFetchesCount).toEventually(equal(remoteFetchesCount), timeout: .seconds(5))
         self.waitForMainQueue()
     }
 
     private func refund(_ provider: CourseInfoProviderStub) {
-        provider.remoteAnswer = {
-            provider.course.enrolled = false
-            return .value(provider.course)
+        provider.remoteAnswer = { [course = provider.course] in
+            course.enrolled = false
+            return .value(course)
         }
     }
 
