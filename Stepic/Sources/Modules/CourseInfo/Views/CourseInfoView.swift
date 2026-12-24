@@ -32,6 +32,7 @@ final class CourseInfoView: UIView {
     // Width for which the header height was calculated, nil when it should be calculated again
     private var calculatedHeaderWidth: CGFloat?
     private var isHeaderConfigured = false
+    private var headerTopOffset: CGFloat
 
     private var currentPageIndex = 0
 
@@ -79,7 +80,7 @@ final class CourseInfoView: UIView {
 
     /// Real height for header
     var headerHeight: CGFloat {
-        max(0, self.calculatedHeaderHeight + self.appearance.headerTopOffset)
+        max(0, self.calculatedHeaderHeight + self.headerTopOffset)
     }
 
     weak var delegate: CourseInfoViewDelegate?
@@ -92,6 +93,7 @@ final class CourseInfoView: UIView {
         appearance: Appearance = Appearance()
     ) {
         self.appearance = appearance
+        self.headerTopOffset = appearance.headerTopOffset
         self.pageControllerView = pageControllerView
         self.tabsTitles = tabsTitles
         super.init(frame: frame)
@@ -164,6 +166,20 @@ final class CourseInfoView: UIView {
         self.headerView.configure(viewModel: viewModel)
         self.isHeaderConfigured = true
         self.updateHeaderHeight()
+    }
+
+    /// Moves the header content below the bars when they turn out to be taller than on creation of the view.
+    /// The offset never decreases, so the header keeps its height when the bars become lower.
+    func increaseHeaderTopOffset(to offset: CGFloat) {
+        guard offset > self.headerTopOffset else {
+            return
+        }
+
+        self.headerTopOffset = offset
+
+        if self.isHeaderConfigured {
+            self.updateHeaderHeight()
+        }
     }
 
     private func updateHeaderHeight() {

@@ -77,6 +77,18 @@ final class CourseInfoViewController: UIViewController {
     private var submodulesInputs: [CourseInfoSubmoduleProtocol?] = []
 
     private var storedViewModel: CourseInfoHeaderViewModel?
+
+    /// On iPhone Duo the navigation bar has no height yet when the view is loaded.
+    private var isHeaderTopOffsetUnknownOnLoad = false
+
+    private var navigationBarHeight: CGFloat {
+        self.navigationController?.navigationBar.frame.height ?? 0
+    }
+
+    private var topBarsHeight: CGFloat {
+        SceneWindowProvider.statusBarHeight(for: self) + self.navigationBarHeight
+    }
+
     private let didJustSubscribe: Bool
 
     init(
@@ -151,10 +163,9 @@ final class CourseInfoViewController: UIViewController {
     }
 
     override func loadView() {
-        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
-        let navigationBarHeight = self.navigationController?.navigationBar.frame.height ?? 0
+        self.isHeaderTopOffsetUnknownOnLoad = self.navigationBarHeight == 0
 
-        let appearance = CourseInfoView.Appearance(headerTopOffset: statusBarHeight + navigationBarHeight)
+        let appearance = CourseInfoView.Appearance(headerTopOffset: self.topBarsHeight)
 
         let view = CourseInfoView(
             frame: UIScreen.main.bounds,
@@ -166,6 +177,14 @@ final class CourseInfoViewController: UIViewController {
         view.delegate = self
 
         self.view = view
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+
+        if self.isHeaderTopOffsetUnknownOnLoad {
+            self.courseInfoView?.increaseHeaderTopOffset(to: self.topBarsHeight)
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -422,9 +441,7 @@ final class CourseInfoViewController: UIViewController {
             return
         }
 
-        let navigationBarHeight = self.navigationController?.navigationBar.bounds.height
-        let statusBarHeight = SceneWindowProvider.statusBarHeight(for: self)
-        let topPadding = (navigationBarHeight ?? 0) + statusBarHeight
+        let topPadding = self.topBarsHeight
 
         let offsetWithHeader = scrollOffset
             + courseInfoView.headerHeight

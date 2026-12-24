@@ -138,6 +138,10 @@ final class CourseInfoShowcaseTests: XCTestCase {
             expect(try self.actionButton(in: screen).title(for: .normal))
                 == NSLocalizedString("WidgetButtonJoin", comment: "")
             expect(try self.card(in: screen).isHidden) == true
+            // On iPad the button is below the tabs, but not below the whole navigation bar.
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                try self.expectActionButtonBelowNavigationBar(in: screen)
+            }
 
             self.host?.close()
         }
@@ -220,6 +224,12 @@ final class CourseInfoShowcaseTests: XCTestCase {
 
     private func texts(in card: UIView) -> [String] {
         self.subviews(UILabel.self, in: card).compactMap(\.text)
+    }
+
+    private func expectActionButtonBelowNavigationBar(in screen: UIViewController, line: UInt = #line) throws {
+        let button = try self.actionButton(in: screen)
+        let buttonFrame = button.convert(button.bounds, to: screen.view)
+        expect(line: line, buttonFrame.minY) >= screen.view.safeAreaInsets.top
     }
 
     /// Checks the layout from the design: 45 pt around the card, 14 and 16 pt inside it, 16 pt below it.
