@@ -1289,6 +1289,8 @@
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
 		3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */; };
 		3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */; };
+		3878A0012F00000000000004 /* CourseInfoStubs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3878A0012F00000000000003 /* CourseInfoStubs.swift */; };
+		3878A0012F00000000000002 /* CourseInfoAccessRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3878A0012F00000000000001 /* CourseInfoAccessRefreshTests.swift */; };
 		3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */; };
 		3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3936A0012F00000000000001 /* DeviceInfoTests.swift */; };
 		3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */; };
@@ -3430,6 +3432,8 @@
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
 		3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseTests.swift; sourceTree = "<group>"; };
 		3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoProviderTests.swift; sourceTree = "<group>"; };
+		3878A0012F00000000000003 /* CourseInfoStubs.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoStubs.swift; sourceTree = "<group>"; };
+		3878A0012F00000000000001 /* CourseInfoAccessRefreshTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoAccessRefreshTests.swift; sourceTree = "<group>"; };
 		3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseListShowcaseTests.swift; sourceTree = "<group>"; };
 		3936A0012F00000000000001 /* DeviceInfoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeviceInfoTests.swift; sourceTree = "<group>"; };
 		3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SocialNetworksVisibilityTests.swift; sourceTree = "<group>"; };
@@ -7292,6 +7296,8 @@
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
 				3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */,
 				3926A0012F000000000000A8 /* CourseInfoProviderTests.swift */,
+				3878A0012F00000000000003 /* CourseInfoStubs.swift */,
+				3878A0012F00000000000001 /* CourseInfoAccessRefreshTests.swift */,
 				3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */,
 				3936A0012F00000000000001 /* DeviceInfoTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
@@ -11428,6 +11434,8 @@
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
 				3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */,
 				3926A0012F000000000000A9 /* CourseInfoProviderTests.swift in Sources */,
+				3878A0012F00000000000004 /* CourseInfoStubs.swift in Sources */,
+				3878A0012F00000000000002 /* CourseInfoAccessRefreshTests.swift in Sources */,
 				3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */,
 				3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,

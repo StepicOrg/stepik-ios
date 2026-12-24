@@ -298,6 +298,11 @@ enum CourseInfo {
         struct Request {}
     }
 
+    /// Ask the server for the current access to the course that is already on the screen
+    enum CourseAccessRefresh {
+        struct Request {}
+    }
+
     /// Register for remote notifications
     enum RemoteNotificationsRegistration {
         struct Request {}
