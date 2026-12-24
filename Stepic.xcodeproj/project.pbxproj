@@ -1994,6 +1994,11 @@
 		3934A0012F00000000000012 /* NavigationSearchBarRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3934A0012F00000000000011 /* NavigationSearchBarRowView.swift */; };
 		A38810022F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A38810012F0B000100C0DE01 /* PrivacyInfo.xcprivacy */; };
 		A38810042F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A38810032F0B000100C0DE01 /* PrivacyInfo.xcprivacy */; };
+		DB60A0012F00000000000002 /* DebugPurchase.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB60A0012F00000000000001 /* DebugPurchase.swift */; };
+		DB60A0012F00000000000004 /* DebugPurchaseHistoryProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB60A0012F00000000000003 /* DebugPurchaseHistoryProvider.swift */; };
+		DB60A0012F00000000000006 /* PurchaseDiagnosticsReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB60A0012F00000000000005 /* PurchaseDiagnosticsReport.swift */; };
+		DB60A0012F00000000000008 /* RefundPurchaseTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB60A0012F00000000000007 /* RefundPurchaseTableViewController.swift */; };
+		DB60A0012F0000000000000A /* DebugPurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB60A0012F00000000000009 /* DebugPurchaseTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -4169,6 +4174,11 @@
 		3934A0012F00000000000011 /* NavigationSearchBarRowView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NavigationSearchBarRowView.swift; sourceTree = "<group>"; };
 		A38810012F0B000100C0DE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A38810032F0B000100C0DE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DB60A0012F00000000000001 /* DebugPurchase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DebugPurchase.swift; sourceTree = "<group>"; };
+		DB60A0012F00000000000003 /* DebugPurchaseHistoryProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DebugPurchaseHistoryProvider.swift; sourceTree = "<group>"; };
+		DB60A0012F00000000000005 /* PurchaseDiagnosticsReport.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PurchaseDiagnosticsReport.swift; sourceTree = "<group>"; };
+		DB60A0012F00000000000007 /* RefundPurchaseTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RefundPurchaseTableViewController.swift; sourceTree = "<group>"; };
+		DB60A0012F00000000000009 /* DebugPurchaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DebugPurchaseTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4967,6 +4977,7 @@
 			children = (
 				2C49911C2722BBE2008D7F15 /* EditRemoteConfig */,
 				2C67B5A027270A5700AC4E07 /* EditSplitTests */,
+				DB60A0012F00000000000100 /* PurchaseHistory */,
 			);
 			path = DebugMenuSubmodules;
 			sourceTree = "<group>";
@@ -7306,6 +7317,7 @@
 				3878A0012F00000000000001 /* CourseInfoAccessRefreshTests.swift */,
 				3926A0012F000000000000A6 /* CourseListShowcaseTests.swift */,
 				3936A0012F00000000000001 /* DeviceInfoTests.swift */,
+				DB60A0012F00000000000009 /* DebugPurchaseTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
 				3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */,
@@ -10639,6 +10651,17 @@
 			path = CourseInfoPurchaseModal;
 			sourceTree = "<group>";
 		};
+		DB60A0012F00000000000100 /* PurchaseHistory */ = {
+			isa = PBXGroup;
+			children = (
+				DB60A0012F00000000000001 /* DebugPurchase.swift */,
+				DB60A0012F00000000000003 /* DebugPurchaseHistoryProvider.swift */,
+				DB60A0012F00000000000005 /* PurchaseDiagnosticsReport.swift */,
+				DB60A0012F00000000000007 /* RefundPurchaseTableViewController.swift */,
+			);
+			path = PurchaseHistory;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -11446,6 +11469,7 @@
 				3878A0012F00000000000002 /* CourseInfoAccessRefreshTests.swift in Sources */,
 				3926A0012F000000000000A7 /* CourseListShowcaseTests.swift in Sources */,
 				3936A0012F00000000000002 /* DeviceInfoTests.swift in Sources */,
+				DB60A0012F0000000000000A /* DebugPurchaseTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
 				3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */,
@@ -12333,6 +12357,10 @@
 				62E98CB2C2F2B7AE44023FEA /* SettingsTableViewModel.swift in Sources */,
 				62E989CCBB953CEF37E17013 /* SettingsTableSectionFooterView.swift in Sources */,
 				2C1E1BA62720588800D64E48 /* EditSplitTestsTableViewController.swift in Sources */,
+				DB60A0012F00000000000002 /* DebugPurchase.swift in Sources */,
+				DB60A0012F00000000000004 /* DebugPurchaseHistoryProvider.swift in Sources */,
+				DB60A0012F00000000000006 /* PurchaseDiagnosticsReport.swift in Sources */,
+				DB60A0012F00000000000008 /* RefundPurchaseTableViewController.swift in Sources */,
 				2C98424726DE78EA0098E36B /* SearchResultsRepository.swift in Sources */,
 				2C619A8124D004AA007D3529 /* SocialProfilesNetworkService.swift in Sources */,
 				62E98524AB7850FA81448B4A /* SeparatorView.swift in Sources */,

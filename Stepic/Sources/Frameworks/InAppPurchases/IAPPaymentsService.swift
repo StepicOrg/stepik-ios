@@ -241,6 +241,25 @@ extension IAPPaymentsService: SKPaymentTransactionObserver {
         }
     }
 
+    #if RELEASE
+    private func savePurchaseForDebugMenu(
+        transaction: SKPaymentTransaction,
+        coursePayment: CoursePayment,
+        courseID: Course.IdType
+    ) {
+        guard let transactionID = transaction.transactionIdentifier.flatMap(UInt64.init) else {
+            return
+        }
+
+        self.iapSettingsStorageManager.lastCoursePurchase = DebugPurchase(
+            transactionID: transactionID,
+            productID: transaction.payment.productIdentifier,
+            date: transaction.transactionDate ?? Date(),
+            details: "Payment \(coursePayment.id), course \(courseID)"
+        )
+    }
+    #endif
+
     private func validateReceipt(
         transaction: SKPaymentTransaction,
         payload: CoursePaymentPayload,
@@ -254,7 +273,11 @@ extension IAPPaymentsService: SKPaymentTransactionObserver {
             currencyCode: payload.currencyCode,
             promoCode: payload.promoCode,
             forceRefreshReceipt: forceRefreshReceipt
-        ).done { _ in
+        ).done { coursePayment in
+            #if RELEASE
+            self.savePurchaseForDebugMenu(transaction: transaction, coursePayment: coursePayment, courseID: courseID)
+            #endif
+
             if self.mutableState.isAutoRetryValidateReceiptOngoing(courseID: courseID) {
                 self.$mutableState.write { $0.courseIDByValidateReceiptWithRefresh[courseID] = false }
                 self.analytics.send(.courseBuyReceiptRefreshed(id: courseID, successfully: true))
