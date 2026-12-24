@@ -1990,6 +1990,8 @@
 		3934A0012F00000000000008 /* StepikSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3934A0012F00000000000007 /* StepikSearchBar.swift */; };
 		3934A0012F00000000000010 /* NavigationSearchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3934A0012F00000000000009 /* NavigationSearchBarController.swift */; };
 		3934A0012F00000000000012 /* NavigationSearchBarRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3934A0012F00000000000011 /* NavigationSearchBarRowView.swift */; };
+		A38810022F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A38810012F0B000100C0DE01 /* PrivacyInfo.xcprivacy */; };
+		A38810042F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A38810032F0B000100C0DE01 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -4161,6 +4163,8 @@
 		3934A0012F00000000000007 /* StepikSearchBar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StepikSearchBar.swift; sourceTree = "<group>"; };
 		3934A0012F00000000000009 /* NavigationSearchBarController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NavigationSearchBarController.swift; sourceTree = "<group>"; };
 		3934A0012F00000000000011 /* NavigationSearchBarRowView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NavigationSearchBarRowView.swift; sourceTree = "<group>"; };
+		A38810012F0B000100C0DE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A38810032F0B000100C0DE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -5113,6 +5117,7 @@
 				2C4F3B082432693D002ADB53 /* jquery-3.4.1.min.js */,
 				2C4F3B072432693D002ADB53 /* kotlin-playground-1.21.1.min.js */,
 				2CADE6172487B4BC00F523FA /* GoogleService-Info.plist */,
+				A38810012F0B000100C0DE01 /* PrivacyInfo.xcprivacy */,
 				2C1A4D92244F8A1500D0F2DF /* ARKit-Badge-Glyph-Only.png */,
 				0869F6D71CE3684000F8A6DB /* default_sound.wav */,
 				08DE941D1B8C58AC00D278AB /* Images.xcassets */,
@@ -5347,6 +5352,7 @@
 				2CB1C01825B84FCD00582327 /* Info-Develop.plist */,
 				2CF6E62F25ADB92B00B5A703 /* Info-Production.plist */,
 				2CB1C01725B84FCD00582327 /* Info-Release.plist */,
+				A38810032F0B000100C0DE01 /* PrivacyInfo.xcprivacy */,
 				2C7AC3F825B0C9670024D4D2 /* Color+Extensions.swift */,
 				2CF6E62D25ADB92B00B5A703 /* Assets.xcassets */,
 				2C3A056425B780A80007FBCA /* Localizable.strings */,
@@ -10950,6 +10956,7 @@
 				2C6E9CD41FED657E001821A2 /* Adaptive.storyboard in Resources */,
 				08AC213C1CDD35DF00FBB9CD /* Users.plist in Resources */,
 				2CADE6182487B4BD00F523FA /* GoogleService-Info.plist in Resources */,
+				A38810022F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */,
 				2C22043420E28AD50060117A /* AchievementListSkeletonPlaceholderView.xib in Resources */,
 				08FCC79420F3BAEB008B84B9 /* stepikcontent.css in Resources */,
 				2C6B2F9D20D7F24800F7C976 /* AchievementPopupViewController.xib in Resources */,
@@ -10963,6 +10970,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2CF6E62E25ADB92B00B5A703 /* Assets.xcassets in Resources */,
+				A38810042F0B000100C0DE01 /* PrivacyInfo.xcprivacy in Resources */,
 				2C3A056225B780A80007FBCA /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
