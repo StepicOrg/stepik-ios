@@ -134,6 +134,13 @@ final class CourseInfoViewController: UIViewController {
 
         self.automaticallyAdjustsScrollViewInsets = false
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(self.applicationWillEnterForeground),
+            name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
+
         self.updateState(newState: .loading)
         self.interactor.doCourseRefresh(request: .init())
     }
@@ -141,6 +148,8 @@ final class CourseInfoViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
+        // Goes before the online mode reset, which makes the first request itself
+        self.interactor.doCourseAccessRefresh(request: .init())
         self.interactor.doOnlineModeReset(request: .init())
         self.interactor.doPurchaseCourseNotificationUpdate(request: .init())
 
@@ -184,6 +193,14 @@ final class CourseInfoViewController: UIViewController {
         self.view.performBlockIfAppearanceChanged(from: previousTraitCollection) {
             // Update status bar style.
             self.updateContentOffset(scrollOffset: self.lastKnownScrollOffset)
+        }
+    }
+
+    @objc
+    private func applicationWillEnterForeground() {
+        // A covered screen is refreshed when it appears again
+        if self.viewIfLoaded?.window != nil {
+            self.interactor.doCourseAccessRefresh(request: .init())
         }
     }
 

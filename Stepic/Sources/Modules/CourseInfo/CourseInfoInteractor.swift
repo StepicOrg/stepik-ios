@@ -15,6 +15,7 @@ protocol CourseInfoInteractorProtocol {
     func doPreviewLessonPresentation(request: CourseInfo.PreviewLessonPresentation.Request)
     func doCourseRevenuePresentation(request: CourseInfo.CourseRevenuePresentation.Request)
     func doOnlineModeReset(request: CourseInfo.OnlineModeReset.Request)
+    func doCourseAccessRefresh(request: CourseInfo.CourseAccessRefresh.Request)
     func doRegistrationForRemoteNotifications(request: CourseInfo.RemoteNotificationsRegistration.Request)
     func doSubmoduleControllerAppearanceUpdate(request: CourseInfo.SubmoduleAppearanceUpdate.Request)
     func doSubmodulesRegistration(request: CourseInfo.SubmoduleRegistration.Request)
@@ -54,9 +55,13 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                 self.spotlightIndexingService.indexCourses([course])
             }
 
+            self.presentedAccess = self.currentCourse.map(CourseAccess.init(course:))
             self.pushCurrentCourseToSubmodules(submodules: Array(self.submodules.values))
         }
     }
+    /// The access the tabs know about. The stored course is shared with other screens, which can update it first,
+    /// so the previous access cannot be read from the course itself.
+    private var presentedAccess: CourseAccess?
 
     private var promoCodeName: String?
     private var currentPromoCode: PromoCode?
@@ -70,11 +75,24 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
     private var isSupportedIAPPurchase: Bool {
         self.shouldCheckIAPPurchaseSupport && self.currentMobileTier?.priceTier != nil
     }
+    private var isMobileTierFetchSuccessful: Bool {
+        switch self.remoteConfig.coursePurchaseFlow {
+        case .web:
+            return true
+        case .iap:
+            // A showcase is not sold in the app, so its mobile tier is not fetched
+            if let course = self.currentCourse, course.isPaid && !course.isShowcase {
+                return self.currentMobileTier != nil
+            }
+            return true
+        }
+    }
 
     // Tab index -> Submodule
     private var submodules: [Int: CourseInfoSubmoduleProtocol] = [:]
 
     private var isOnline = false
+    private var isConnectionLost = false
     private var didLoadFromCache = false
     private var shouldOpenedAnalyticsEventSend = true
 
@@ -164,8 +182,8 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
         }
 
         if self.onNetworkReachabilityStatusChangeCallback == nil {
-            self.onNetworkReachabilityStatusChangeCallback = { [weak self] _ in
-                self?.doOnlineModeReset(request: .init())
+            self.onNetworkReachabilityStatusChangeCallback = { [weak self] status in
+                self?.handleNetworkReachabilityStatusChange(status)
             }
             self.networkReachabilityService.startListening(
                 onUpdatePerforming: self.onNetworkReachabilityStatusChangeCallback.require()
@@ -175,6 +193,35 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
         if self.networkReachabilityService.isReachable {
             self.isOnline = true
             self.doCourseRefresh(request: .init())
+        }
+    }
+
+    /// The server does not report refunds to the app, so the open screen asks for the current access.
+    /// The refresh is silent: a failure keeps the presented course.
+    func doCourseAccessRefresh(request: CourseInfo.CourseAccessRefresh.Request) {
+        // A free course and a showcase have no purchase to refund
+        let canBeRefunded = self.currentCourse.map { $0.isPaid && !$0.isShowcase } ?? true
+
+        guard self.isOnline, canBeRefunded else {
+            return
+        }
+
+        self.fetchBackgroundQueue.async { [weak self] in
+            guard let strongSelf = self else {
+                return
+            }
+
+            strongSelf.fetchSemaphore.wait()
+
+            strongSelf.provider.fetchRemote().then { course -> Guarantee<(Course?, MobileTierPlainObject?)> in
+                strongSelf.fetchMobileTier(course: course, dataSourceType: .remote).map { (course, $0) }
+            }.done { course, mobileTier in
+                strongSelf.handleCourseAccessRefreshed(course: course, mobileTier: mobileTier)
+            }.ensure {
+                strongSelf.fetchSemaphore.signal()
+            }.catch { error in
+                print("course info interactor: course access refresh error = \(error)")
+            }
         }
     }
 
@@ -491,6 +538,45 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
         self.analytics.send(.catalogClick(courseID: self.courseID, viewSource: self.courseViewSource))
     }
 
+    private func handleNetworkReachabilityStatusChange(_ status: NetworkReachabilityStatus) {
+        let isConnectionRestored = self.isConnectionLost && status == .reachable
+        self.isConnectionLost = status == .unreachable
+
+        // Goes before the online mode reset, which makes the first request itself
+        if isConnectionRestored {
+            self.doCourseAccessRefresh(request: .init())
+        }
+        self.doOnlineModeReset(request: .init())
+    }
+
+    private func handleCourseAccessRefreshed(course: Course?, mobileTier: MobileTierPlainObject?) {
+        guard let course = course else {
+            return
+        }
+
+        self.reportEnrollmentLossIfNeeded(course: course)
+
+        // A failed price request must not hide the changed access
+        self.currentMobileTier = mobileTier ?? self.currentMobileTier
+
+        // The tabs reload their content on every update, so they are updated only if the access has changed
+        if course !== self.currentCourse || CourseAccess(course: course) != self.presentedAccess {
+            self.currentCourse = course
+        }
+
+        if self.isMobileTierFetchSuccessful {
+            self.presenter.presentCourse(response: .init(result: .success(self.makeCourseData())))
+        }
+    }
+
+    /// Lets the course lists and the widget drop the course if the server has closed the access to it.
+    /// Has to be called before the current course is updated.
+    private func reportEnrollmentLossIfNeeded(course: Course?) {
+        if let course = course, !course.enrolled, self.presentedAccess?.isEnrolled ?? false {
+            self.dataBackUpdateService.triggerEnrollmentUpdate(retrievedCourse: course)
+        }
+    }
+
     private func makeCourseData() -> CourseInfo.CourseLoad.Response.Data {
         .init(
             course: self.currentCourse.require(),
@@ -524,23 +610,11 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
                 self.fetchMobileTier(course: course, dataSourceType: dataSourceType)
                     .map { (course, $0) }
             }.done { course, mobileTier in
+                self.reportEnrollmentLossIfNeeded(course: course)
                 self.currentCourse = course
                 self.currentMobileTier = mobileTier
 
-                let isMobileTierFetchSuccessful: Bool = {
-                    switch self.remoteConfig.coursePurchaseFlow {
-                    case .web:
-                        return true
-                    case .iap:
-                        // A showcase is not sold in the app, so its mobile tier is not fetched
-                        if let course = self.currentCourse, course.isPaid && !course.isShowcase {
-                            return self.currentMobileTier != nil
-                        }
-                        return true
-                    }
-                }()
-
-                if let currentCourse = self.currentCourse, isMobileTierFetchSuccessful {
+                if let currentCourse = self.currentCourse, self.isMobileTierFetchSuccessful {
                     DispatchQueue.main.async {
                         self.visitedCourseListPersistenceService.insert(course: currentCourse)
                         self.dataBackUpdateService.triggerVisitedCourseListUpdate()
@@ -700,6 +774,16 @@ final class CourseInfoInteractor: CourseInfoInteractorProtocol {
     enum Error: Swift.Error {
         case cachedFetchFailed
         case networkFetchFailed
+    }
+
+    private struct CourseAccess: Equatable {
+        let isEnrolled: Bool
+        let isPurchased: Bool
+
+        init(course: Course) {
+            self.isEnrolled = course.enrolled
+            self.isPurchased = course.isPurchased
+        }
     }
 }
 
