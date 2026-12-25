@@ -1300,6 +1300,7 @@
 		3859A0012F00000000000004 /* AgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000003 /* AgreementView.swift */; };
 		3859A0012F00000000000006 /* AgreementModalViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000005 /* AgreementModalViewController.swift */; };
 		3859A0012F00000000000008 /* AgreementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3859A0012F00000000000007 /* AgreementTests.swift */; };
+		AF11A0012F00000000000002 /* PanModalSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF11A0012F00000000000001 /* PanModalSheetTests.swift */; };
 		3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */; };
 		3904A0012F00000000000004 /* MarketingSubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000003 /* MarketingSubscriptionService.swift */; };
 		3904A0012F00000000000002 /* MarketingAgreementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3904A0012F00000000000001 /* MarketingAgreementView.swift */; };
@@ -3450,6 +3451,7 @@
 		3859A0012F00000000000003 /* AgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementView.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000005 /* AgreementModalViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementModalViewController.swift; sourceTree = "<group>"; };
 		3859A0012F00000000000007 /* AgreementTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgreementTests.swift; sourceTree = "<group>"; };
+		AF11A0012F00000000000001 /* PanModalSheetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PanModalSheetTests.swift; sourceTree = "<group>"; };
 		3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingSubscriptionServiceTests.swift; sourceTree = "<group>"; };
 		3904A0012F00000000000003 /* MarketingSubscriptionService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingSubscriptionService.swift; sourceTree = "<group>"; };
 		3904A0012F00000000000001 /* MarketingAgreementView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarketingAgreementView.swift; sourceTree = "<group>"; };
@@ -7320,6 +7322,7 @@
 				DB60A0012F00000000000009 /* DebugPurchaseTests.swift */,
 				3905A0012F00000000000005 /* SocialNetworksVisibilityTests.swift */,
 				3859A0012F00000000000007 /* AgreementTests.swift */,
+				AF11A0012F00000000000001 /* PanModalSheetTests.swift */,
 				3904A0012F00000000000007 /* MarketingSubscriptionServiceTests.swift */,
 				3933A0012F00000000000001 /* ExploreSearchTests.swift */,
 				3934A0012F00000000000005 /* SubmissionsSearchTests.swift */,
@@ -11472,6 +11475,7 @@
 				DB60A0012F0000000000000A /* DebugPurchaseTests.swift in Sources */,
 				3905A0012F00000000000006 /* SocialNetworksVisibilityTests.swift in Sources */,
 				3859A0012F00000000000008 /* AgreementTests.swift in Sources */,
+				AF11A0012F00000000000002 /* PanModalSheetTests.swift in Sources */,
 				3904A0012F00000000000008 /* MarketingSubscriptionServiceTests.swift in Sources */,
 				3933A0012F00000000000002 /* ExploreSearchTests.swift in Sources */,
 				3934A0012F00000000000006 /* SubmissionsSearchTests.swift in Sources */,

@@ -94,6 +94,16 @@ target "Stepic" do
 end
 
 post_install do |installer|
+  # PanModal can first lay out with empty bounds during a presentation.
+  mask_patch = File.join(__dir__, "tools/patches/panmodal-mask.patch")
+  pan_modal_dir = installer.sandbox.pod_dir("PanModal").to_s
+  patch_command = ["/usr/bin/patch", "-d", pan_modal_dir, "-p1", "-F", "0", "-f", "-s", "-i", mask_patch]
+  unless system(*patch_command, "-R", "-C", out: File::NULL, err: File::NULL)
+    unless system(*patch_command, "-C") && system(*patch_command)
+      raise "Could not apply the PanModal mask patch"
+    end
+  end
+
   # Fix Xcode 15 Error 'DT_TOOLCHAIN_DIR cannot be used to evaluate LIBRARY_SEARCH_PATHS, use TOOLCHAIN_DIR instead'
   installer.aggregate_targets.each do |target|
     target.xcconfigs.each do |variant, xcconfig|
