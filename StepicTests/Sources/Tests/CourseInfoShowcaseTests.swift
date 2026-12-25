@@ -138,10 +138,7 @@ final class CourseInfoShowcaseTests: XCTestCase {
             expect(try self.actionButton(in: screen).title(for: .normal))
                 == NSLocalizedString("WidgetButtonJoin", comment: "")
             expect(try self.card(in: screen).isHidden) == true
-            // On iPad the button is below the tabs, but not below the whole navigation bar.
-            if UIDevice.current.userInterfaceIdiom == .phone {
-                try self.expectActionButtonBelowNavigationBar(in: screen)
-            }
+            try self.expectActionButtonBelowNavigationBar(in: screen)
 
             self.host?.close()
         }
@@ -230,6 +227,13 @@ final class CourseInfoShowcaseTests: XCTestCase {
         let button = try self.actionButton(in: screen)
         let buttonFrame = button.convert(button.bounds, to: screen.view)
         expect(line: line, buttonFrame.minY) >= screen.view.safeAreaInsets.top
+
+        // The bar takes the touches even where it is transparent.
+        let window = try XCTUnwrap(self.host?.window)
+        for y in [buttonFrame.minY + 1, buttonFrame.midY] {
+            let point = screen.view.convert(CGPoint(x: buttonFrame.midX, y: y), to: window)
+            expect(line: line, window.hitTest(point, with: nil)?.isDescendant(of: screen.view)) == true
+        }
     }
 
     /// Checks the layout from the design: 45 pt around the card, 14 and 16 pt inside it, 16 pt below it.

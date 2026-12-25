@@ -128,6 +128,11 @@ final class CourseInfoViewController: UIViewController {
         self.courseInfoView?.updateCurrentPageIndex(self.initialTabIndex)
 
         self.title = NSLocalizedString("CourseInfoTitle", comment: "")
+        if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad {
+            // A centered title does not fit next to the tabs and adds a second row to the navigation bar.
+            // The row is transparent, but covers the header buttons and takes their touches.
+            self.navigationItem.style = .browser
+        }
 
         self.navigationItem.rightBarButtonItems = [self.moreBarButton]
         self.styledNavigationController?.removeBackButtonTitleForTopController()

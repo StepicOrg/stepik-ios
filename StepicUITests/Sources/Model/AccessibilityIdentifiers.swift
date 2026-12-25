@@ -57,6 +57,12 @@ enum AccessibilityIdentifiers {
         static let closeButton = "agreementCloseButton"
     }
 
+    // MARK: - Purchase -
+
+    enum Purchase {
+        static let buyButton = "purchaseBuyButton"
+    }
+
     // MARK: - TabBar -
 
     enum TabBar {
