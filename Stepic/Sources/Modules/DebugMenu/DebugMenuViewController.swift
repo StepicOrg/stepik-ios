@@ -96,6 +96,8 @@ final class DebugMenuViewController: UIViewController {
         case flagsRemoteConfig
         case iapFinishAllTransactions
         case iapCreateCoursePaymentDelay
+        case iapPurchaseDiagnostics
+        case iapRequestRefund
         case deepLinkInput
         case deepLinkOpen
 
@@ -115,6 +117,10 @@ final class DebugMenuViewController: UIViewController {
                 return "Finish All Transactions"
             case .iapCreateCoursePaymentDelay:
                 return "Create CoursePayment Delay"
+            case .iapPurchaseDiagnostics:
+                return "Purchase Diagnostics"
+            case .iapRequestRefund:
+                return "Choose Purchase for Refund"
             case .deepLinkOpen:
                 return "Open deep link"
             default:
@@ -226,13 +232,18 @@ extension DebugMenuViewController: DebugMenuViewControllerProtocol {
                 )
             )
         )
-        sections.append(
+        var iapCells = [iapFinishAllTransactionsCell, iapCreateCoursePaymentDelayCell]
+        #if RELEASE
+        iapCells += [Row.iapPurchaseDiagnostics, .iapRequestRefund].map { row in
             .init(
-                header: .init(title: Section.iap.title),
-                cells: [iapFinishAllTransactionsCell, iapCreateCoursePaymentDelayCell],
-                footer: nil
+                uniqueIdentifier: row.uniqueIdentifier,
+                type: .rightDetail(
+                    options: .init(title: .init(text: row.title), accessoryType: .disclosureIndicator)
+                )
             )
-        )
+        }
+        #endif
+        sections.append(.init(header: .init(title: Section.iap.title), cells: iapCells, footer: nil))
 
         // Deep Linking
         let deepLinkInputCell = SettingsTableSectionViewModel.Cell(
@@ -308,6 +319,12 @@ extension DebugMenuViewController: DebugMenuViewDelegate {
             self.interactor.doIAPFinishAllTransactions(request: .init())
         case .iapCreateCoursePaymentDelay:
             self.promptForCreateCoursePaymentDelayInput()
+        #if RELEASE
+        case .iapPurchaseDiagnostics:
+            self.showPurchaseDiagnostics()
+        case .iapRequestRefund:
+            self.push(module: RefundPurchaseAssembly().makeModule())
+        #endif
         case .deepLinkOpen:
             self.handleOpenDeepLink()
         default:
@@ -384,6 +401,34 @@ extension DebugMenuViewController: DebugMenuViewDelegate {
             self.present(alert, animated: true)
         }
     }
+
+    #if RELEASE
+    private func showPurchaseDiagnostics() {
+        let provider = DebugPurchaseHistoryProvider()
+
+        Task { [weak self] in
+            let report = PurchaseDiagnosticsReport(
+                savedPurchase: provider.savedPurchase,
+                storeKitPurchases: await provider.fetchStoreKitPurchases()
+            ).text
+
+            guard let strongSelf = self,
+                  strongSelf.viewIfLoaded?.window != nil,
+                  strongSelf.presentedViewController == nil else {
+                return
+            }
+
+            let alert = UIAlertController(title: "Purchase Diagnostics", message: report, preferredStyle: .alert)
+            alert.addAction(
+                UIAlertAction(title: "Copy", style: .default) { _ in
+                    UIPasteboard.general.string = report
+                }
+            )
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .cancel))
+            strongSelf.present(alert, animated: true)
+        }
+    }
+    #endif
 
     private func promptForCreateCoursePaymentDelayInput() {
         let alert = UIAlertController(
