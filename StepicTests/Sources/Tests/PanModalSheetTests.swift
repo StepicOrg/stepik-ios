@@ -23,7 +23,9 @@ final class PanModalSheetTests: XCTestCase {
         sheet.displayModal(viewModel: .init(state: .result(data: self.makePurchaseViewModel())))
         self.host?.waitForLateCallbacks()
 
-        try self.expectVisibleAndTappable(self.buyButton(in: sheet))
+        let buyButton = try self.buyButton(in: sheet)
+        expect(buyButton.isEnabled) == true
+        try self.expectVisibleAndTappable(buyButton)
     }
 
     /// The data makes the sheet lay out its content in `viewDidLoad`.
@@ -31,7 +33,9 @@ final class PanModalSheetTests: XCTestCase {
         let sheet = self.makePurchaseSheet(initialState: .result(data: self.makePurchaseViewModel()))
         try self.present(sheet)
 
-        try self.expectVisibleAndTappable(self.buyButton(in: sheet))
+        let buyButton = try self.buyButton(in: sheet)
+        expect(buyButton.isEnabled) == true
+        try self.expectVisibleAndTappable(buyButton)
     }
 
     func testContinueButtonOfAgreementSheetIsVisibleAndTappable() throws {
@@ -83,11 +87,10 @@ final class PanModalSheetTests: XCTestCase {
         )
     }
 
-    private func buyButton(in sheet: UIViewController) throws -> UIView {
+    private func buyButton(in sheet: UIViewController) throws -> UIControl {
         try XCTUnwrap(
             self.subviews(of: sheet.view)
-                .compactMap { $0 as? CourseInfoPurchaseModalActionButton }
-                .first { $0.isEnabled && !$0.isHidden && !$0.bounds.isEmpty }
+                .first { $0.accessibilityIdentifier == AccessibilityIdentifiers.Purchase.buyButton } as? UIControl
         )
     }
 

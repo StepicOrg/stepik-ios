@@ -24,7 +24,11 @@ extension CourseInfoPurchaseModalActionButtonsView {
 final class CourseInfoPurchaseModalActionButtonsView: UIView {
     let appearance: Appearance
 
-    private lazy var buyButton = CourseInfoPurchaseModalActionButton()
+    private lazy var buyButton: CourseInfoPurchaseModalActionButton = {
+        let button = CourseInfoPurchaseModalActionButton()
+        button.accessibilityIdentifier = AccessibilityIdentifiers.Purchase.buyButton
+        return button
+    }()
 
     private lazy var wishlistButton = CourseInfoPurchaseModalActionButton()
 
