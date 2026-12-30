@@ -1286,6 +1286,7 @@
 		3875A0012F00000000000004 /* SceneDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000003 /* SceneDelegateTests.swift */; };
 		3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000005 /* NotificationLaunchTests.swift */; };
 		3946A0012F00000000000002 /* AnalyticsRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */; };
+		3946A0012F00000000000004 /* FirebaseAnalyticsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */; };
 		3879A0012F00000000000002 /* SceneWindowProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000001 /* SceneWindowProvider.swift */; };
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
 		3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */; };
@@ -3438,6 +3439,7 @@
 		3875A0012F00000000000003 /* SceneDelegateTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegateTests.swift; sourceTree = "<group>"; };
 		3875A0012F00000000000005 /* NotificationLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationLaunchTests.swift; sourceTree = "<group>"; };
 		3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnalyticsRoutingTests.swift; sourceTree = "<group>"; };
+		3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FirebaseAnalyticsEngineTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000001 /* SceneWindowProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProvider.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
 		3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseTests.swift; sourceTree = "<group>"; };
@@ -7312,6 +7314,7 @@
 				3880A0012F00000000000005 /* ExternalInputGateTests.swift */,
 				3875A0012F00000000000005 /* NotificationLaunchTests.swift */,
 				3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */,
+				3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */,
 				3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */,
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
 				3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */,
@@ -11458,6 +11461,7 @@
 				3880A0012F00000000000006 /* ExternalInputGateTests.swift in Sources */,
 				3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */,
 				3946A0012F00000000000002 /* AnalyticsRoutingTests.swift in Sources */,
+				3946A0012F00000000000004 /* FirebaseAnalyticsEngineTests.swift in Sources */,
 				3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */,
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
 				3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */,
