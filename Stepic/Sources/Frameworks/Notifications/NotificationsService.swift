@@ -36,12 +36,6 @@ final class NotificationsService {
         self.addOnWillResignActiveObserver()
     }
 
-    func handleLaunchOptions(_ launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
-        NotificationPermissionStatus.current.done { status in
-            AnalyticsUserProperties.shared.setPushPermissionStatus(status)
-        }
-    }
-
     /// Reports the session start once per process when the first scene connects.
     ///
     /// With the scene lifecycle the notification that launched the app comes in the scene connection options

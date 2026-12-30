@@ -33,8 +33,6 @@ final class NotificationPermissionStatusSettingsObserver {
     @objc
     private func onWillEnterForeground() {
         NotificationPermissionStatus.current.done { permissionStatus in
-            self.updateUserPushPermissionStatusIfNeeded(permissionStatus)
-
             if self.notificationPermissionStatus != permissionStatus {
                 self.reportPreferencesPushPermissionStatusChange(permissionStatus)
             }
@@ -57,7 +55,6 @@ final class NotificationPermissionStatusSettingsObserver {
         if let permissionStatus = notification.object as? NotificationPermissionStatus {
             // Wait for `UIApplicationWillEnterForeground` event and after that allow status updates.
             if !self.didTransitionToBackground {
-                self.updateUserPushPermissionStatusIfNeeded(permissionStatus)
                 self.notificationPermissionStatus = permissionStatus
             }
         }
@@ -65,12 +62,6 @@ final class NotificationPermissionStatusSettingsObserver {
 
     private func reportPreferencesPushPermissionStatusChange(_ permissionStatus: NotificationPermissionStatus) {
         self.analytics.send(.notificationsPushPermissionPreferenceChanged(isRegistered: permissionStatus.isRegistered))
-    }
-
-    private func updateUserPushPermissionStatusIfNeeded(_ permissionStatus: NotificationPermissionStatus) {
-        if self.notificationPermissionStatus != permissionStatus {
-            AnalyticsUserProperties.shared.setPushPermissionStatus(permissionStatus)
-        }
     }
 
     private func addObservers() {

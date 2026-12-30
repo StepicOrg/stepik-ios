@@ -57,7 +57,7 @@
 		0819856920BF242E00897BBA /* PersonalDeadlineEditScheduleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0819856820BF242E00897BBA /* PersonalDeadlineEditScheduleViewController.swift */; };
 		0819856C20BF273800897BBA /* PersonalDeadlineTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0819856A20BF273800897BBA /* PersonalDeadlineTableViewCell.swift */; };
 		0819856D20BF273800897BBA /* PersonalDeadlineTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 0819856B20BF273800897BBA /* PersonalDeadlineTableViewCell.xib */; };
-		081A14FF20D963090016364E /* AmplitudeAnalyticsEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081A14FE20D963090016364E /* AmplitudeAnalyticsEvents.swift */; };
+		081A14FF20D963090016364E /* ProductAnalyticsEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081A14FE20D963090016364E /* ProductAnalyticsEvents.swift */; };
 		081A7DA91C56625F00583728 /* QuizViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081A7DA81C56625F00583728 /* QuizViewController.swift */; };
 		081A7DF31C56A09300583728 /* QuizViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 081A7DF21C56A09300583728 /* QuizViewController.xib */; };
 		081B7E2A1BAC208200554153 /* StandardsExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081B7E291BAC208200554153 /* StandardsExtensions.swift */; };
@@ -1285,6 +1285,8 @@
 		3875A0012F00000000000002 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000001 /* SceneDelegate.swift */; };
 		3875A0012F00000000000004 /* SceneDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000003 /* SceneDelegateTests.swift */; };
 		3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3875A0012F00000000000005 /* NotificationLaunchTests.swift */; };
+		3946A0012F00000000000002 /* AnalyticsRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */; };
+		3946A0012F00000000000004 /* FirebaseAnalyticsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */; };
 		3879A0012F00000000000002 /* SceneWindowProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000001 /* SceneWindowProvider.swift */; };
 		3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3879A0012F00000000000003 /* SceneWindowProviderTests.swift */; };
 		3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */; };
@@ -2106,7 +2108,7 @@
 		0819856820BF242E00897BBA /* PersonalDeadlineEditScheduleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalDeadlineEditScheduleViewController.swift; sourceTree = "<group>"; };
 		0819856A20BF273800897BBA /* PersonalDeadlineTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalDeadlineTableViewCell.swift; sourceTree = "<group>"; };
 		0819856B20BF273800897BBA /* PersonalDeadlineTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PersonalDeadlineTableViewCell.xib; sourceTree = "<group>"; };
-		081A14FE20D963090016364E /* AmplitudeAnalyticsEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmplitudeAnalyticsEvents.swift; sourceTree = "<group>"; };
+		081A14FE20D963090016364E /* ProductAnalyticsEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductAnalyticsEvents.swift; sourceTree = "<group>"; };
 		081A150020D975E20016364E /* Model_joindate_v23.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model_joindate_v23.xcdatamodel; sourceTree = "<group>"; };
 		081A7DA81C56625F00583728 /* QuizViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; lineEnding = 0; path = QuizViewController.swift; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.swift; };
 		081A7DF21C56A09300583728 /* QuizViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = QuizViewController.xib; sourceTree = "<group>"; };
@@ -3436,6 +3438,8 @@
 		3875A0012F00000000000001 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		3875A0012F00000000000003 /* SceneDelegateTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegateTests.swift; sourceTree = "<group>"; };
 		3875A0012F00000000000005 /* NotificationLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationLaunchTests.swift; sourceTree = "<group>"; };
+		3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnalyticsRoutingTests.swift; sourceTree = "<group>"; };
+		3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FirebaseAnalyticsEngineTests.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000001 /* SceneWindowProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProvider.swift; sourceTree = "<group>"; };
 		3879A0012F00000000000003 /* SceneWindowProviderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneWindowProviderTests.swift; sourceTree = "<group>"; };
 		3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseInfoShowcaseTests.swift; sourceTree = "<group>"; };
@@ -5817,7 +5821,7 @@
 		2C99D087238967FD00078D2B /* Events */ = {
 			isa = PBXGroup;
 			children = (
-				081A14FE20D963090016364E /* AmplitudeAnalyticsEvents.swift */,
+				081A14FE20D963090016364E /* ProductAnalyticsEvents.swift */,
 				08D035201D65A252003515C6 /* AnalyticsEvents.swift */,
 				2C998ACF246EC83800AAFDE4 /* NotificationAlertsAnalytics.swift */,
 				2C2F6E5F24DD3E69000E8844 /* StepikAnalyticsEvents.swift */,
@@ -7309,6 +7313,8 @@
 				3875A0012F00000000000003 /* SceneDelegateTests.swift */,
 				3880A0012F00000000000005 /* ExternalInputGateTests.swift */,
 				3875A0012F00000000000005 /* NotificationLaunchTests.swift */,
+				3946A0012F00000000000001 /* AnalyticsRoutingTests.swift */,
+				3946A0012F00000000000003 /* FirebaseAnalyticsEngineTests.swift */,
 				3879A0012F00000000000007 /* NotificationsBadgeCountRefresherTests.swift */,
 				3879A0012F00000000000003 /* SceneWindowProviderTests.swift */,
 				3926A0012F00000000000004 /* CourseInfoShowcaseTests.swift */,
@@ -11118,8 +11124,6 @@
 				"${BUILT_PRODUCTS_DIR}/ActionSheetPicker-3.0/ActionSheetPicker_3_0.framework",
 				"${BUILT_PRODUCTS_DIR}/Agrume/Agrume.framework",
 				"${BUILT_PRODUCTS_DIR}/Alamofire/Alamofire.framework",
-				"${BUILT_PRODUCTS_DIR}/Amplitude/Amplitude.framework",
-				"${BUILT_PRODUCTS_DIR}/AnalyticsConnector/AnalyticsConnector.framework",
 				"${BUILT_PRODUCTS_DIR}/AppAuth/AppAuth.framework",
 				"${BUILT_PRODUCTS_DIR}/AppMetricaCore/AppMetricaCore.framework",
 				"${BUILT_PRODUCTS_DIR}/AppMetricaCoreUtils/AppMetricaCoreUtils.framework",
@@ -11193,8 +11197,6 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ActionSheetPicker_3_0.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Agrume.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Alamofire.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Amplitude.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AnalyticsConnector.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppAuth.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppMetricaCore.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppMetricaCoreUtils.framework",
@@ -11278,8 +11280,6 @@
 				"${BUILT_PRODUCTS_DIR}/ActionSheetPicker-3.0/ActionSheetPicker_3_0.framework",
 				"${BUILT_PRODUCTS_DIR}/Agrume/Agrume.framework",
 				"${BUILT_PRODUCTS_DIR}/Alamofire/Alamofire.framework",
-				"${BUILT_PRODUCTS_DIR}/Amplitude/Amplitude.framework",
-				"${BUILT_PRODUCTS_DIR}/AnalyticsConnector/AnalyticsConnector.framework",
 				"${BUILT_PRODUCTS_DIR}/AppAuth/AppAuth.framework",
 				"${BUILT_PRODUCTS_DIR}/AppMetricaCore/AppMetricaCore.framework",
 				"${BUILT_PRODUCTS_DIR}/AppMetricaCoreUtils/AppMetricaCoreUtils.framework",
@@ -11349,8 +11349,6 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ActionSheetPicker_3_0.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Agrume.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Alamofire.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Amplitude.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AnalyticsConnector.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppAuth.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppMetricaCore.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppMetricaCoreUtils.framework",
@@ -11462,6 +11460,8 @@
 				3875A0012F00000000000004 /* SceneDelegateTests.swift in Sources */,
 				3880A0012F00000000000006 /* ExternalInputGateTests.swift in Sources */,
 				3875A0012F00000000000006 /* NotificationLaunchTests.swift in Sources */,
+				3946A0012F00000000000002 /* AnalyticsRoutingTests.swift in Sources */,
+				3946A0012F00000000000004 /* FirebaseAnalyticsEngineTests.swift in Sources */,
 				3879A0012F00000000000008 /* NotificationsBadgeCountRefresherTests.swift in Sources */,
 				3879A0012F00000000000004 /* SceneWindowProviderTests.swift in Sources */,
 				3926A0012F00000000000005 /* CourseInfoShowcaseTests.swift in Sources */,
@@ -11738,7 +11738,7 @@
 				083540611CE5DD5000BDFEA5 /* NotificationReactionHandler.swift in Sources */,
 				2CECFD532685FD6D00849590 /* CourseBenefitDetailItemView.swift in Sources */,
 				088E73ED20614DFC00D458E3 /* UpdateRequestMaker.swift in Sources */,
-				081A14FF20D963090016364E /* AmplitudeAnalyticsEvents.swift in Sources */,
+				081A14FF20D963090016364E /* ProductAnalyticsEvents.swift in Sources */,
 				08CA59EE1BBFC962008DC44D /* UIButtonExtensions.swift in Sources */,
 				2CA99F85260A4CDB000ABCAD /* ReplyValueTransformer.swift in Sources */,
 				2C52310924C5806F00DC1474 /* NewProfileCertificatesOutputProtocol.swift in Sources */,

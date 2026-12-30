@@ -1,26 +1,17 @@
-//
-//  Tokens.swift
-//  Stepic
-//
-//  Created by Ostrenkiy on 04.05.17.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 final class Tokens {
-    var amplitudeToken: String = ""
     var appMetricaToken: String = ""
     var firebaseId: UInt = 0
 
-    static let shared = Tokens()
+    static let shared: Tokens = {
+        guard let tokens = Tokens(plist: "Tokens") else {
+            fatalError("Tokens.plist is missing or has no required keys")
+        }
+        return tokens
+    }()
 
-    private convenience init() {
-        self.init(plist: "Tokens")!
-    }
-
-    private init(amplitudeToken: String, appMetricaToken: String, firebaseId: UInt) {
-        self.amplitudeToken = amplitudeToken
+    private init(appMetricaToken: String, firebaseId: UInt) {
         self.appMetricaToken = appMetricaToken
         self.firebaseId = firebaseId
     }
@@ -33,11 +24,10 @@ final class Tokens {
         guard let dic = NSDictionary(contentsOfFile: path) as? [String: Any] else {
             return nil
         }
-        guard let amplitude = dic["Amplitude"] as? String,
-              let appmetrica = dic["AppMetrica"] as? String,
+        guard let appmetrica = dic["AppMetrica"] as? String,
               let firebase = dic["FirebaseAppID"] as? UInt else {
             return nil
         }
-        self.init(amplitudeToken: amplitude, appMetricaToken: appmetrica, firebaseId: firebase)
+        self.init(appMetricaToken: appmetrica, firebaseId: firebase)
     }
 }

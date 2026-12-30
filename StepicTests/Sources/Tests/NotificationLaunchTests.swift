@@ -91,7 +91,7 @@ final class NotificationLaunchTests: XCTestCase {
         )
 
         // The tap is reported in the application state of the tap, the screen is opened later.
-        expect(analytics.events.map(\.name)) == [AmplitudeAnalyticsEvent.streakNotificationClicked(type: "new").name]
+        expect(analytics.events.map(\.name)) == [AnalyticsEvent.streakNotificationClicked(type: "new").name]
         expect(scheduledNavigations).to(haveCount(1))
     }
 }

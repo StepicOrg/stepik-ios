@@ -19,7 +19,7 @@ enum SocialProvider: Int, CaseIterable {
 
             return SocialProviderInfo(
                 name: self.name,
-                amplitudeName: self.amplitudeName,
+                analyticsName: self.analyticsName,
                 image: UIImage(named: "siwa"),
                 registerURL: URL(string: StepikApplicationsInfo.stepikURL),
                 socialSDKProvider: appleIDSocialSDKProvider
@@ -27,7 +27,7 @@ enum SocialProvider: Int, CaseIterable {
         case .vk:
             return SocialProviderInfo(
                 name: self.name,
-                amplitudeName: self.amplitudeName,
+                analyticsName: self.analyticsName,
                 image: UIImage(named: "vk"),
                 registerURL: self.makeRegisterURL(path: "vk"),
                 socialSDKProvider: VKSocialSDKProvider.instance
@@ -35,7 +35,7 @@ enum SocialProvider: Int, CaseIterable {
         case .google:
             return SocialProviderInfo(
                 name: self.name,
-                amplitudeName: self.amplitudeName,
+                analyticsName: self.analyticsName,
                 image: UIImage(named: "google"),
                 registerURL: self.makeRegisterURL(path: "google"),
                 socialSDKProvider: GoogleIDSocialSDKProvider.instance
@@ -43,7 +43,7 @@ enum SocialProvider: Int, CaseIterable {
         case .gitHub:
             return SocialProviderInfo(
                 name: self.name,
-                amplitudeName: self.amplitudeName,
+                analyticsName: self.analyticsName,
                 image: UIImage(named: "github-light"),
                 registerURL: self.makeRegisterURL(path: "github")
             )
@@ -63,7 +63,7 @@ enum SocialProvider: Int, CaseIterable {
         }
     }
 
-    var amplitudeName: String {
+    var analyticsName: String {
         switch self {
         case .apple:
             return "apple"
@@ -91,11 +91,11 @@ struct SocialProviderInfo {
     var registerURL: URL?
     var name: String
     var socialSDKProvider: SocialSDKProvider?
-    var amplitudeName: String
+    var analyticsName: String
 
     init(
         name: String,
-        amplitudeName: String,
+        analyticsName: String,
         image: UIImage?,
         registerURL: URL?,
         socialSDKProvider: SocialSDKProvider? = nil
@@ -104,6 +104,6 @@ struct SocialProviderInfo {
         self.image = image
         self.registerURL = registerURL
         self.socialSDKProvider = socialSDKProvider
-        self.amplitudeName = amplitudeName
+        self.analyticsName = analyticsName
     }
 }

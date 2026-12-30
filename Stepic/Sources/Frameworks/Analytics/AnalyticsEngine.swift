@@ -1,4 +1,3 @@
-import Amplitude
 import AppMetricaCore
 import FirebaseAnalytics
 import Foundation
@@ -13,28 +12,17 @@ extension AnalyticsEngine {
     }
 }
 
-// MARK: - AmplitudeAnalyticsEngine: AnalyticsEngine -
-
-final class AmplitudeAnalyticsEngine: AnalyticsEngine {
-    private let instance: Amplitude
-
-    init(instance: Amplitude = Amplitude.instance()) {
-        self.instance = instance
-    }
-
-    func sendAnalyticsEvent(named name: String, parameters: [String: Any]?, forceSend: Bool) {
-        self.instance.logEvent(name, withEventProperties: parameters)
-
-        if LaunchArguments.analyticsDebugEnabled {
-            print("Logging Amplitude event: \(name), parameters: \(String(describing: parameters)))")
-        }
-    }
-}
-
 // MARK: - FirebaseAnalyticsEngine: AnalyticsEngine -
 
 final class FirebaseAnalyticsEngine: AnalyticsEngine {
-    init() {}
+    /// Firebase rejects string parameter values longer than this.
+    private static let maximumStringValueLength = 100
+
+    private let logEvent: (String, [String: Any]?) -> Void
+
+    init(logEvent: @escaping (String, [String: Any]?) -> Void = FirebaseAnalytics.Analytics.logEvent) {
+        self.logEvent = logEvent
+    }
 
     func sendAnalyticsEvent(named name: String, parameters: [String: Any]?, forceSend: Bool) {
         guard name != "Course card seen" else {
@@ -47,14 +35,44 @@ final class FirebaseAnalyticsEngine: AnalyticsEngine {
                 return nil
             }
 
-            return Dictionary(uniqueKeysWithValues: parameters.map { (self.processString($0), $1) })
+            return Dictionary(
+                uniqueKeysWithValues: parameters.compactMap { name, value in
+                    self.processValue(value).map { (self.processString(name), $0) }
+                }
+            )
         }()
 
-        FirebaseAnalytics.Analytics.logEvent(processedName, parameters: processedParameters)
+        self.logEvent(processedName, processedParameters)
 
         if LaunchArguments.analyticsDebugEnabled {
             print("Logging Firebase event: \(processedName), parameters: \(String(describing: processedParameters))")
         }
+    }
+
+    /// Returns nil for an empty value, because Firebase does not accept `NSNull`.
+    private func processValue(_ value: Any) -> Any? {
+        // A nil optional stored as `Any` is bridged to `NSNull`.
+        if (value as AnyObject) is NSNull {
+            return nil
+        }
+
+        if let string = value as? String {
+            return self.truncate(string)
+        }
+
+        return value
+    }
+
+    /// Counts UTF-16 units, as `NSString` does, and never splits a composed character.
+    private func truncate(_ string: String) -> String {
+        let nsString = string as NSString
+
+        guard nsString.length > Self.maximumStringValueLength else {
+            return string
+        }
+
+        let endIndex = nsString.rangeOfComposedCharacterSequence(at: Self.maximumStringValueLength).location
+        return nsString.substring(to: endIndex)
     }
 
     private func processString(_ string: String) -> String {

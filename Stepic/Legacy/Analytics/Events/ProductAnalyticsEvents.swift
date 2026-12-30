@@ -3,13 +3,13 @@ import Foundation
 extension AnalyticsEvent {
     // MARK: - Launch -
 
-    static let applicationDidLaunchFirstTime = AmplitudeAnalyticsEvent(name: "Launch first time")
+    static let applicationDidLaunchFirstTime = AnalyticsEvent(name: "Launch first time")
 
     static func applicationDidLaunchWithOptions(
         notificationType: String? = nil,
         secondsSinceLastSession: TimeInterval
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Session start",
             parameters: [
                 "notification_type": notificationType as Any,
@@ -20,10 +20,10 @@ extension AnalyticsEvent {
 
     // MARK: - Onboarding -
 
-    static let onboardingCompleted = AmplitudeAnalyticsEvent(name: "Onboarding completed")
+    static let onboardingCompleted = AnalyticsEvent(name: "Onboarding completed")
 
-    static func onboardingScreenOpened(index: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func onboardingScreenOpened(index: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Onboarding screen opened",
             parameters: [
                 "screen": index
@@ -31,8 +31,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func onboardingScreenClosed(index: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func onboardingScreenClosed(index: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Onboarding closed",
             parameters: [
                 "screen": index
@@ -42,8 +42,8 @@ extension AnalyticsEvent {
 
     // MARK: - SignIn -
 
-    static func signInSucceeded(source: AuthenticationSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func signInSucceeded(source: AuthenticationSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Logged in",
             parameters: [
                 "source": source.description
@@ -60,15 +60,15 @@ extension AnalyticsEvent {
             case .email:
                 return "email"
             case .social(let provider):
-                return provider.amplitudeName
+                return provider.analyticsName
             }
         }
     }
 
     // MARK: - SignUp -
 
-    static func signUpSucceeded(source: AuthenticationSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func signUpSucceeded(source: AuthenticationSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Registered",
             parameters: [
                 "source": source.description
@@ -83,7 +83,7 @@ extension AnalyticsEvent {
         id: Int,
         title: String,
         isWishlisted: Bool? = nil
-    ) -> AmplitudeAnalyticsEvent {
+    ) -> AnalyticsEvent {
         var parameters: [String: Any] = [
             "source": source.rawValue,
             "course": id,
@@ -94,11 +94,11 @@ extension AnalyticsEvent {
             parameters["is_wishlisted"] = isWishlisted
         }
 
-        return AmplitudeAnalyticsEvent(name: "Course joined", parameters: parameters)
+        return AnalyticsEvent(name: "Course joined", parameters: parameters)
     }
 
-    static func courseUnsubscribed(id: Int, title: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseUnsubscribed(id: Int, title: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course unsubscribed",
             parameters: [
                 "course": id,
@@ -112,8 +112,8 @@ extension AnalyticsEvent {
         title: String,
         source: CourseContinueSource,
         viewSource: CourseViewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Continue course pressed",
             parameters: [
                 "course": id,
@@ -138,8 +138,8 @@ extension AnalyticsEvent {
         source: CourseBuySource,
         isWishlisted: Bool,
         promoCode: String?
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course pressed",
             parameters: [
                 "source": source.rawValue,
@@ -156,8 +156,8 @@ extension AnalyticsEvent {
         case demoLessonDialog = "demo_lesson_dialog"
     }
 
-    static func courseBuyReceiptRefreshed(id: Int, successfully: Bool) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseBuyReceiptRefreshed(id: Int, successfully: Bool) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course receipt refreshed",
             parameters: [
                 "course": id,
@@ -166,15 +166,15 @@ extension AnalyticsEvent {
         )
     }
 
-    static func courseBuyCoursePromoStartPressed(id: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseBuyCoursePromoStartPressed(id: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course promo start pressed",
             parameters: ["course": id]
         )
     }
 
-    static func courseBuyCoursePromoSuccess(id: Int, promoCode: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseBuyCoursePromoSuccess(id: Int, promoCode: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course promo success",
             parameters: [
                 "course": id,
@@ -183,8 +183,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func courseBuyCoursePromoFailure(id: Int, promoCode: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseBuyCoursePromoFailure(id: Int, promoCode: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course promo failure",
             parameters: [
                 "course": id,
@@ -198,8 +198,8 @@ extension AnalyticsEvent {
         source: CourseBuySource,
         isWishlisted: Bool,
         promoCode: String?
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course IAP flow start",
             parameters: [
                 "course": id,
@@ -215,8 +215,8 @@ extension AnalyticsEvent {
         source: CourseBuySource,
         isWishlisted: Bool,
         promoCode: String?
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course IAP flow success",
             parameters: [
                 "course": id,
@@ -231,8 +231,8 @@ extension AnalyticsEvent {
         id: Int,
         errorType: String,
         errorDescription: String?
-    ) -> AmplitudeAnalyticsEvent {
-        var parameters: [String : Any] = [
+    ) -> AnalyticsEvent {
+        var parameters: [String: Any] = [
             "course": id,
             "type": errorType
         ]
@@ -241,7 +241,7 @@ extension AnalyticsEvent {
             parameters["message"] = errorDescription
         }
 
-        return AmplitudeAnalyticsEvent(name: "Buy course IAP flow failure", parameters: parameters)
+        return AnalyticsEvent(name: "Buy course IAP flow failure", parameters: parameters)
     }
 
     static func courseBuyCourseVerificationSuccess(
@@ -249,8 +249,8 @@ extension AnalyticsEvent {
         source: CourseBuySource,
         isWishlisted: Bool,
         promoCode: String?
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Buy course verification success",
             parameters: [
                 "course": id,
@@ -265,8 +265,8 @@ extension AnalyticsEvent {
         id: Int,
         errorType: String,
         errorDescription: String?
-    ) -> AmplitudeAnalyticsEvent {
-        var parameters: [String : Any] = [
+    ) -> AnalyticsEvent {
+        var parameters: [String: Any] = [
             "course": id,
             "type": errorType
         ]
@@ -275,14 +275,14 @@ extension AnalyticsEvent {
             parameters["message"] = errorDescription
         }
 
-        return AmplitudeAnalyticsEvent(name: "Buy course verification failure", parameters: parameters)
+        return AnalyticsEvent(name: "Buy course verification failure", parameters: parameters)
     }
 
     static func courseRestoreCoursePurchasePressed(
         id: Int,
         source: CourseRestorePurchaseSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Restore course purchase pressed",
             parameters: [
                 "course": id,
@@ -298,8 +298,8 @@ extension AnalyticsEvent {
 
     // MARK: - Course Search -
 
-    static func courseContentSearchScreenOpened(id: Int, title: String?) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseContentSearchScreenOpened(id: Int, title: String?) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course content search screen opened",
             parameters: [
                 "course": id,
@@ -313,7 +313,7 @@ extension AnalyticsEvent {
         title: String?,
         query: String,
         suggestion: String?
-    ) -> AmplitudeAnalyticsEvent {
+    ) -> AnalyticsEvent {
         var parameters: [String: Any] = [
             "course": id,
             "title": title as Any,
@@ -324,7 +324,7 @@ extension AnalyticsEvent {
             parameters["suggestion"] = suggestion
         }
 
-        return AmplitudeAnalyticsEvent(name: "Course content searched", parameters: parameters)
+        return AnalyticsEvent(name: "Course content searched", parameters: parameters)
     }
 
     static func courseContentSearchResultClicked(
@@ -334,7 +334,7 @@ extension AnalyticsEvent {
         suggestion: String?,
         type: CourseContentSearchResultClickType,
         stepID: Int?
-    ) -> AmplitudeAnalyticsEvent {
+    ) -> AnalyticsEvent {
         var parameters: [String: Any] = [
             "course": id,
             "title": title as Any,
@@ -347,7 +347,7 @@ extension AnalyticsEvent {
             parameters["suggestion"] = suggestion
         }
 
-        return AmplitudeAnalyticsEvent(name: "Course content search result clicked", parameters: parameters)
+        return AnalyticsEvent(name: "Course content search result clicked", parameters: parameters)
     }
 
     enum CourseContentSearchResultClickType: String {
@@ -358,8 +358,8 @@ extension AnalyticsEvent {
 
     // MARK: - Course News -
 
-    static func courseNewsScreenOpened(id: Int, title: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseNewsScreenOpened(id: Int, title: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course news screen opened",
             parameters: [
                 "course": id,
@@ -370,8 +370,8 @@ extension AnalyticsEvent {
 
     // MARK: - Course Benefits -
 
-    static func courseBenefitsScreenOpened(id: Int, title: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseBenefitsScreenOpened(id: Int, title: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course benefits screen opened",
             parameters: [
                 "course": id,
@@ -385,8 +385,8 @@ extension AnalyticsEvent {
         status: String,
         courseID: Int,
         courseTitle: String
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course benefit clicked",
             parameters: [
                 "benefit": benefitID,
@@ -401,8 +401,8 @@ extension AnalyticsEvent {
         id: Int,
         title: String,
         expanded: Bool
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course benefits summary clicked",
             parameters: [
                 "course": id,
@@ -420,7 +420,7 @@ extension AnalyticsEvent {
         blockName: String,
         isAdaptive: Bool? = nil,
         codeLanguageName: String? = nil
-    ) -> AmplitudeAnalyticsEvent {
+    ) -> AnalyticsEvent {
         var parameters: [String: Any] = [
             "step": stepID,
             "submission": submissionID,
@@ -435,11 +435,11 @@ extension AnalyticsEvent {
             parameters["language"] = codeLanguageName
         }
 
-        return AmplitudeAnalyticsEvent(name: "Submission made", parameters: parameters)
+        return AnalyticsEvent(name: "Submission made", parameters: parameters)
     }
 
-    static func stepOpened(id: Int, blockName: String, position: Int? = nil) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func stepOpened(id: Int, blockName: String, position: Int? = nil) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Step opened",
             parameters: [
                 "step": id,
@@ -451,8 +451,8 @@ extension AnalyticsEvent {
 
     // MARK: - EditStep -
 
-    static func editStepOpened(stepID: Int, blockName: String, position: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func editStepOpened(stepID: Int, blockName: String, position: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Step edit opened",
             parameters: [
                 "step": stepID,
@@ -462,8 +462,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func editStepCompleted(stepID: Int, blockName: String, position: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func editStepCompleted(stepID: Int, blockName: String, position: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Step edit completed",
             parameters: [
                 "step": stepID,
@@ -475,34 +475,34 @@ extension AnalyticsEvent {
 
     // MARK: - Review -
 
-    static let reviewSelectDifferentSubmissionClicked = AmplitudeAnalyticsEvent(
+    static let reviewSelectDifferentSubmissionClicked = AnalyticsEvent(
         name: "Review Select Different Submission"
     )
 
-    static let reviewSendCurrentSubmissionClicked = AmplitudeAnalyticsEvent(name: "Review Send Current Submission")
+    static let reviewSendCurrentSubmissionClicked = AnalyticsEvent(name: "Review Send Current Submission")
 
-    static let reviewSolveAgainClicked = AmplitudeAnalyticsEvent(name: "Review Solve Again")
+    static let reviewSolveAgainClicked = AnalyticsEvent(name: "Review Solve Again")
 
-    static let reviewQuizTryAgainClicked = AmplitudeAnalyticsEvent(name: "Review Quiz Try Again")
+    static let reviewQuizTryAgainClicked = AnalyticsEvent(name: "Review Quiz Try Again")
 
-    static let reviewStartReviewClicked = AmplitudeAnalyticsEvent(name: "Review Start Review")
+    static let reviewStartReviewClicked = AnalyticsEvent(name: "Review Start Review")
 
-    static let reviewViewReviewClicked = AmplitudeAnalyticsEvent(name: "Review View Review")
+    static let reviewViewReviewClicked = AnalyticsEvent(name: "Review View Review")
 
     // MARK: - Downloads -
 
-    static let downloadsScreenOpened = AmplitudeAnalyticsEvent(name: "Downloads screen opened")
+    static let downloadsScreenOpened = AnalyticsEvent(name: "Downloads screen opened")
 
-    static func downloadStarted(content: DownloadContent) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(name: "Download started", parameters: ["content": content.rawValue])
+    static func downloadStarted(content: DownloadContent) -> AnalyticsEvent {
+        AnalyticsEvent(name: "Download started", parameters: ["content": content.rawValue])
     }
 
-    static func downloadCancelled(content: DownloadContent) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(name: "Download cancelled", parameters: ["content": content.rawValue])
+    static func downloadCancelled(content: DownloadContent) -> AnalyticsEvent {
+        AnalyticsEvent(name: "Download cancelled", parameters: ["content": content.rawValue])
     }
 
-    static func downloadDeleted(content: DownloadContent, source: DeleteDownloadSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func downloadDeleted(content: DownloadContent, source: DeleteDownloadSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Download deleted",
             parameters: [
                 "content": content.rawValue,
@@ -514,8 +514,8 @@ extension AnalyticsEvent {
     static func deleteDownloadConfirmationInteracted(
         content: DownloadContent,
         isConfirmed: Bool
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Delete downloads confirmation interacted",
             parameters: [
                 "content": content.rawValue,
@@ -538,10 +538,10 @@ extension AnalyticsEvent {
 
     // MARK: - Search -
 
-    static let courseSearchStarted = AmplitudeAnalyticsEvent(name: "Course search started")
+    static let courseSearchStarted = AnalyticsEvent(name: "Course search started")
 
-    static func courseSearched(query: String, position: Int, suggestion: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseSearched(query: String, position: Int, suggestion: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course searched",
             parameters: [
                 "query": query,
@@ -553,10 +553,10 @@ extension AnalyticsEvent {
 
     // MARK: - Notifications -
 
-    static let notificationsScreenOpened = AmplitudeAnalyticsEvent(name: "Notifications screen opened")
+    static let notificationsScreenOpened = AnalyticsEvent(name: "Notifications screen opened")
 
-    static func foregroundNotificationReceived(notificationType: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func foregroundNotificationReceived(notificationType: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Foreground notification received",
             parameters: [
                 "notification_type": notificationType
@@ -564,8 +564,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func inactiveNotificationReceived(notificationType: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func inactiveNotificationReceived(notificationType: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Inactive notification received",
             parameters: [
                 "notification_type": notificationType
@@ -573,8 +573,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func requestNotificationsAuthorizationDefaultAlertShown(source: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func requestNotificationsAuthorizationDefaultAlertShown(source: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Default notification alert shown",
             parameters: [
                 "source": source
@@ -585,8 +585,8 @@ extension AnalyticsEvent {
     static func requestNotificationsAuthorizationDefaultAlertInteracted(
         source: String,
         result: String
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Default notification alert interacted",
             parameters: [
                 "source": source,
@@ -595,8 +595,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func requestNotificationsAuthorizationCustomAlertShown(source: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func requestNotificationsAuthorizationCustomAlertShown(source: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Custom notification alert shown",
             parameters: [
                 "source": source
@@ -607,8 +607,8 @@ extension AnalyticsEvent {
     static func requestNotificationsAuthorizationCustomAlertInteracted(
         source: String,
         result: String
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Custom notification alert interacted",
             parameters: [
                 "source": source,
@@ -617,8 +617,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func requestNotificationsAuthorizationPreferencesAlertShown(source: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func requestNotificationsAuthorizationPreferencesAlertShown(source: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Preferences notification alert shown",
             parameters: [
                 "source": source
@@ -629,8 +629,8 @@ extension AnalyticsEvent {
     static func requestNotificationsAuthorizationPreferencesAlertInteracted(
         source: String,
         result: String
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Preferences notification alert interacted",
             parameters: [
                 "source": source,
@@ -639,8 +639,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func notificationsPushPermissionPreferenceChanged(isRegistered: Bool) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func notificationsPushPermissionPreferenceChanged(isRegistered: Bool) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Preferences push permission changed",
             parameters: [
                 "result": isRegistered ? "yes" : "no"
@@ -648,29 +648,29 @@ extension AnalyticsEvent {
         )
     }
 
-    static func streakNotificationShown(type: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func streakNotificationShown(type: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Streak notification shown",
             parameters: ["type": type]
         )
     }
 
-    static func streakNotificationClicked(type: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func streakNotificationClicked(type: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Streak notification clicked",
             parameters: ["type": type]
         )
     }
 
-    static func retentionNotificationShown(day: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func retentionNotificationShown(day: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Retention notification shown",
             parameters: ["day": day]
         )
     }
 
-    static func retentionNotificationClicked(day: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func retentionNotificationClicked(day: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Retention notification clicked",
             parameters: ["day": day]
         )
@@ -679,8 +679,8 @@ extension AnalyticsEvent {
     static func personalDeadlinesAppNotificationShown(
         courseID: Int,
         hoursBeforeDeadline: Int
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Personal deadlines app notification shown",
             parameters: [
                 "course": courseID,
@@ -692,8 +692,8 @@ extension AnalyticsEvent {
     static func personalDeadlinesAppNotificationClicked(
         courseID: Int,
         hoursBeforeDeadline: Int
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Personal deadlines app notification clicked",
             parameters: [
                 "course": courseID,
@@ -704,14 +704,14 @@ extension AnalyticsEvent {
 
     // MARK: - Home -
 
-    static let homeScreenOpened = AmplitudeAnalyticsEvent(name: "Home screen opened")
+    static let homeScreenOpened = AnalyticsEvent(name: "Home screen opened")
 
     // MARK: - Catalog -
 
-    static let catalogScreenOpened = AmplitudeAnalyticsEvent(name: "Catalog screen opened")
+    static let catalogScreenOpened = AnalyticsEvent(name: "Catalog screen opened")
 
-    static func catalogCategoryOpened(categoryID: Int, categoryNameEn: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func catalogCategoryOpened(categoryID: Int, categoryNameEn: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Category opened",
             parameters: [
                 "category_id": categoryID,
@@ -722,12 +722,12 @@ extension AnalyticsEvent {
 
     // MARK: - CourseList -
 
-    static let courseListShowAllTapped = AmplitudeAnalyticsEvent(name: "Course list show all clicked")
+    static let courseListShowAllTapped = AnalyticsEvent(name: "Course list show all clicked")
 
     // MARK: - Profile -
 
-    static func profileScreenOpened(state: ProfileScreenOpenState) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func profileScreenOpened(state: ProfileScreenOpenState) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Profile screen opened",
             parameters: [
                 "state": state.rawValue
@@ -743,17 +743,17 @@ extension AnalyticsEvent {
 
     // MARK: - Profile Edit -
 
-    static let profileEditScreenOpened = AmplitudeAnalyticsEvent(name: "Profile edit screen opened")
+    static let profileEditScreenOpened = AnalyticsEvent(name: "Profile edit screen opened")
 
-    static let profileEditSaved = AmplitudeAnalyticsEvent(name: "Profile edit saved")
+    static let profileEditSaved = AnalyticsEvent(name: "Profile edit saved")
 
     // MARK: - Certificates -
 
     static func certificatesScreenOpened(
         userID: Int,
         certificateUserState: CertificateUserState
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Certificates screen opened",
             parameters: [
                 "user": userID,
@@ -767,8 +767,8 @@ extension AnalyticsEvent {
         courseID: Int,
         userID: Int,
         certificateUserState: CertificateUserState
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Certificate screen opened",
             parameters: [
                 "certificate": certificateID,
@@ -784,8 +784,8 @@ extension AnalyticsEvent {
         courseID: Int,
         userID: Int,
         certificateUserState: CertificateUserState
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Certificate share clicked",
             parameters: [
                 "certificate": certificateID,
@@ -801,8 +801,8 @@ extension AnalyticsEvent {
         case other
     }
 
-    static func certificateChangeNameClicked(certificateID: Int, courseID: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func certificateChangeNameClicked(certificateID: Int, courseID: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Certificate change name clicked",
             parameters: [
                 "certificate": certificateID,
@@ -816,8 +816,8 @@ extension AnalyticsEvent {
         courseID: Int,
         userID: Int,
         certificateUserState: CertificateUserState
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Certificate pdf clicked",
             parameters: [
                 "certificate": certificateID,
@@ -830,8 +830,8 @@ extension AnalyticsEvent {
 
     // MARK: - Achievements -
 
-    static func achievementsScreenOpened(isPersonal: Bool) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func achievementsScreenOpened(isPersonal: Bool) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Achievements screen opened",
             parameters: [
                 "is_personal": isPersonal
@@ -839,11 +839,11 @@ extension AnalyticsEvent {
         )
     }
 
-    static func achievementPopupOpened(source: String, kind: String, level: Int? = nil) -> AmplitudeAnalyticsEvent {
+    static func achievementPopupOpened(source: String, kind: String, level: Int? = nil) -> AnalyticsEvent {
         achievementsPopupEvent(name: "Achievement popup opened", source: source, kind: kind, level: level)
     }
 
-    static func achievementPopupShared(source: String, kind: String, level: Int? = nil) -> AmplitudeAnalyticsEvent {
+    static func achievementPopupShared(source: String, kind: String, level: Int? = nil) -> AnalyticsEvent {
         achievementsPopupEvent(name: "Achievement share pressed", source: source, kind: kind, level: level)
     }
 
@@ -852,8 +852,8 @@ extension AnalyticsEvent {
         source: String,
         kind: String,
         level: Int? = nil
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: name,
             parameters: [
                 "source": source,
@@ -865,9 +865,9 @@ extension AnalyticsEvent {
 
     // MARK: - Settings -
 
-    static let settingsScreenOpened = AmplitudeAnalyticsEvent(name: "Settings screen opened")
+    static let settingsScreenOpened = AnalyticsEvent(name: "Settings screen opened")
 
-    static func settingsStepFontSizeSelected(_ fontSize: StepFontSize) -> AmplitudeAnalyticsEvent {
+    static func settingsStepFontSizeSelected(_ fontSize: StepFontSize) -> AnalyticsEvent {
         let fontSizeStringValue: String = {
             switch fontSize {
             case .small:
@@ -879,18 +879,18 @@ extension AnalyticsEvent {
             }
         }()
 
-        return AmplitudeAnalyticsEvent(name: "Font size selected", parameters: ["size": fontSizeStringValue])
+        return AnalyticsEvent(name: "Font size selected", parameters: ["size": fontSizeStringValue])
     }
 
-    static let deleteAccountClicked = AmplitudeAnalyticsEvent(name: "Delete account clicked")
+    static let deleteAccountClicked = AnalyticsEvent(name: "Delete account clicked")
 
     // MARK: - Content Language -
 
     static func contentLanguageChanged(
         _ contentLanguage: ContentLanguage,
         source: ContentLanguageChangeSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Content language changed",
             parameters: [
                 "language": contentLanguage.languageString,
@@ -906,7 +906,7 @@ extension AnalyticsEvent {
 
     // MARK: - CoursePreview -
 
-    static func coursePreviewScreenOpened(course: Course, viewSource: CourseViewSource) -> AmplitudeAnalyticsEvent {
+    static func coursePreviewScreenOpened(course: Course, viewSource: CourseViewSource) -> AnalyticsEvent {
         var params: [String: Any] = [
             "course": course.id,
             "title": course.title,
@@ -920,7 +920,7 @@ extension AnalyticsEvent {
             }
         }
 
-        return AmplitudeAnalyticsEvent(name: "Course preview screen opened", parameters: params)
+        return AnalyticsEvent(name: "Course preview screen opened", parameters: params)
     }
 
     enum CourseViewSource {
@@ -1034,8 +1034,8 @@ extension AnalyticsEvent {
 
     // MARK: - Sections -
 
-    static func sectionsScreenOpened(courseID: Int, courseTitle: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func sectionsScreenOpened(courseID: Int, courseTitle: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Sections screen opened",
             parameters: [
                 "course": courseID,
@@ -1046,8 +1046,8 @@ extension AnalyticsEvent {
 
     // MARK: - CourseReviews -
 
-    static func courseReviewsScreenOpened(courseID: Int, courseTitle: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseReviewsScreenOpened(courseID: Int, courseTitle: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course reviews screen opened",
             parameters: [
                 "course": courseID,
@@ -1060,8 +1060,8 @@ extension AnalyticsEvent {
         courseID: Int,
         courseTitle: String,
         source: CourseReviewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Create course review pressed",
             parameters: [
                 "course": courseID,
@@ -1075,8 +1075,8 @@ extension AnalyticsEvent {
         courseID: Int,
         courseTitle: String,
         source: CourseReviewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Edit course review pressed",
             parameters: [
                 "course": courseID,
@@ -1086,8 +1086,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func courseReviewCreated(courseID: Int, rating: Int, source: CourseReviewSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseReviewCreated(courseID: Int, rating: Int, source: CourseReviewSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course review created",
             parameters: [
                 "course": courseID,
@@ -1102,8 +1102,8 @@ extension AnalyticsEvent {
         fromRating: Int,
         toRating: Int,
         source: CourseReviewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course review updated",
             parameters: [
                 "course": courseID,
@@ -1114,8 +1114,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func courseReviewDeleted(courseID: Int, rating: Int, source: CourseReviewSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func courseReviewDeleted(courseID: Int, rating: Int, source: CourseReviewSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course review deleted",
             parameters: [
                 "course": courseID,
@@ -1133,8 +1133,8 @@ extension AnalyticsEvent {
     static func userCourseReviewsScreenOpened(
         userID: Int,
         userAccountState: UserCourseReviewsUserAccountState
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "User course reviews screen opened",
             parameters: [
                 "id": userID,
@@ -1151,8 +1151,8 @@ extension AnalyticsEvent {
 
     // MARK: - Discussions -
 
-    static func discussionsScreenOpened(source: DiscussionsSource) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func discussionsScreenOpened(source: DiscussionsSource) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Discussions screen opened",
             parameters: [
                 "source": source.rawValue
@@ -1168,7 +1168,7 @@ extension AnalyticsEvent {
 
     // MARK: - Stories -
 
-    static func storyOpened(id: Int, source: StoryOpenSource) -> AmplitudeAnalyticsEvent {
+    static func storyOpened(id: Int, source: StoryOpenSource) -> AnalyticsEvent {
         var parameters: [String: Any] = [
             "id": id,
             "source": source.name
@@ -1178,11 +1178,11 @@ extension AnalyticsEvent {
             parameters["deeplink_url"] = path
         }
 
-        return AmplitudeAnalyticsEvent(name: "Story opened", parameters: parameters)
+        return AnalyticsEvent(name: "Story opened", parameters: parameters)
     }
 
-    static func storyPartOpened(id: Int, position: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func storyPartOpened(id: Int, position: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Story part opened",
             parameters: [
                 "id": id,
@@ -1191,8 +1191,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func storyButtonPressed(id: Int, position: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func storyButtonPressed(id: Int, position: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Story button pressed",
             parameters: [
                 "id": id,
@@ -1201,8 +1201,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func storyClosed(id: Int, type: StoryCloseType) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func storyClosed(id: Int, type: StoryCloseType) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Story closed",
             parameters: [
                 "id": id,
@@ -1217,8 +1217,8 @@ extension AnalyticsEvent {
         case automatic
     }
 
-    static func storyReactionPressed(id: Int, position: Int, reaction: StoryReaction) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func storyReactionPressed(id: Int, position: Int, reaction: StoryReaction) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Story reaction pressed",
             parameters: [
                 "id": id,
@@ -1228,8 +1228,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func storyFeedbackPressed(id: Int, position: Int, feedback: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func storyFeedbackPressed(id: Int, position: Int, feedback: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Story feedback pressed",
             parameters: [
                 "id": id,
@@ -1241,18 +1241,18 @@ extension AnalyticsEvent {
 
     // MARK: - PersonalDeadlines -
 
-    static let personalDeadlinesScheduleButtonTapped = AmplitudeAnalyticsEvent(
+    static let personalDeadlinesScheduleButtonTapped = AnalyticsEvent(
         name: "Personal deadline schedule button pressed"
     )
 
     // MARK: - Video -
 
-    static let videoPlayerDidPlayInBackground = AmplitudeAnalyticsEvent(name: "Video played in background")
+    static let videoPlayerDidPlayInBackground = AnalyticsEvent(name: "Video played in background")
 
-    static let videoPlayerDidStartPictureInPicture = AmplitudeAnalyticsEvent(name: "Video played in picture-in-picture")
+    static let videoPlayerDidStartPictureInPicture = AnalyticsEvent(name: "Video played in picture-in-picture")
 
-    static func videoPlayerDidChangeSpeed(source: String, target: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func videoPlayerDidChangeSpeed(source: String, target: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Video rate changed",
             parameters: [
                 "source": source,
@@ -1261,8 +1261,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func videoPlayerQualityChanged(source: String, target: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func videoPlayerQualityChanged(source: String, target: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Video quality changed",
             parameters: [
                 "source": source,
@@ -1271,8 +1271,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func videoPlayerControlClicked(_ sender: VideoPlayerControlType) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func videoPlayerControlClicked(_ sender: VideoPlayerControlType) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Video player control clicked",
             parameters: [
                 "action": sender.rawValue
@@ -1295,8 +1295,8 @@ extension AnalyticsEvent {
 
     // MARK: - AdaptiveRating -
 
-    static func adaptiveRatingOpened(courseID: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func adaptiveRatingOpened(courseID: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Adaptive rating opened",
             parameters: ["course": courseID]
         )
@@ -1304,8 +1304,8 @@ extension AnalyticsEvent {
 
     // MARK: - Run Code -
 
-    static func runCodeLaunched(stepID: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func runCodeLaunched(stepID: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Run code launched",
             parameters: ["step_id": stepID]
         )
@@ -1313,7 +1313,7 @@ extension AnalyticsEvent {
 
     // MARK: - Continue User Activity -
 
-    static func spotlightUserActivityContinued(deepLinkRoute: DeepLinkRoute) -> AmplitudeAnalyticsEvent {
+    static func spotlightUserActivityContinued(deepLinkRoute: DeepLinkRoute) -> AnalyticsEvent {
         let type: String = {
             switch deepLinkRoute {
             case .course:
@@ -1323,7 +1323,7 @@ extension AnalyticsEvent {
             }
         }()
 
-        return AmplitudeAnalyticsEvent(
+        return AnalyticsEvent(
             name: "Spotlight item tapped",
             parameters: ["type": type]
         )
@@ -1331,8 +1331,8 @@ extension AnalyticsEvent {
 
     // MARK: Home Screen Quick Actions
 
-    static func applicationShortcutItemTriggered(type: String) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func applicationShortcutItemTriggered(type: String) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Home screen quick action triggered",
             parameters: ["type": type]
         )
@@ -1340,8 +1340,8 @@ extension AnalyticsEvent {
 
     // MARK: Siri Shortcuts
 
-    static func siriShortcutContinued(type: SiriShortcutUserActivityType) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func siriShortcutContinued(type: SiriShortcutUserActivityType) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Siri shortcut triggered",
             parameters: ["type": type.rawValue]
         )
@@ -1353,10 +1353,10 @@ extension AnalyticsEvent {
 
     // MARK: - Home Screen Widget -
 
-    static let homeScreenWidgetClicked = AmplitudeAnalyticsEvent(name: "Home screen widget clicked")
+    static let homeScreenWidgetClicked = AnalyticsEvent(name: "Home screen widget clicked")
 
-    static func homeScreenWidgetAdded(size: Int) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func homeScreenWidgetAdded(size: Int) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Home screen widget added",
             parameters: ["size": size]
         )
@@ -1364,10 +1364,10 @@ extension AnalyticsEvent {
 
     // MARK: - UserCourses -
 
-    static let myCoursesScreenOpened = AmplitudeAnalyticsEvent(name: "My courses screen opened")
+    static let myCoursesScreenOpened = AnalyticsEvent(name: "My courses screen opened")
 
-    static func myCoursesScreenTabOpened(tab: UserCourses.Tab) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func myCoursesScreenTabOpened(tab: UserCourses.Tab) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "My courses screen tab opened",
             parameters: [
                 "tab": tab.rawValue
@@ -1382,8 +1382,8 @@ extension AnalyticsEvent {
         title: String,
         isPaid: Bool,
         viewSource: CourseViewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course wishlist added",
             parameters: [
                 "course": id,
@@ -1399,8 +1399,8 @@ extension AnalyticsEvent {
         title: String,
         isPaid: Bool,
         viewSource: CourseViewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Course wishlist removed",
             parameters: [
                 "course": id,
@@ -1411,12 +1411,12 @@ extension AnalyticsEvent {
         )
     }
 
-    static let wishlistScreenOpened = AmplitudeAnalyticsEvent(name: "Wishlist screen opened")
+    static let wishlistScreenOpened = AnalyticsEvent(name: "Wishlist screen opened")
 
     // MARK: - Finished Steps -
 
-    static func finishedStepsScreenOpened(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsScreenOpened(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps screen opened",
             parameters: [
                 "course": course.id,
@@ -1426,8 +1426,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func finishedStepsSharePressed(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsSharePressed(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps share pressed",
             parameters: [
                 "course": course.id,
@@ -1437,8 +1437,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func finishedStepsViewCertificatePressed(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsViewCertificatePressed(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps view certificate pressed",
             parameters: [
                 "course": course.id,
@@ -1448,8 +1448,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func finishedStepsBackToAssignmentsPressed(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsBackToAssignmentsPressed(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps back to assignments pressed",
             parameters: [
                 "course": course.id,
@@ -1459,8 +1459,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func finishedStepsFindNewCoursePressed(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsFindNewCoursePressed(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps find new course pressed",
             parameters: [
                 "course": course.id,
@@ -1470,8 +1470,8 @@ extension AnalyticsEvent {
         )
     }
 
-    static func finishedStepsLeaveReviewPressed(course: Course) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    static func finishedStepsLeaveReviewPressed(course: Course) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "Finished steps leave review pressed",
             parameters: [
                 "course": course.id,
@@ -1487,8 +1487,8 @@ extension AnalyticsEvent {
         _ action: CourseInfo.UserCourseAction,
         course: Course,
         viewSource: CourseViewSource
-    ) -> AmplitudeAnalyticsEvent {
-        AmplitudeAnalyticsEvent(
+    ) -> AnalyticsEvent {
+        AnalyticsEvent(
             name: "User course action",
             parameters: [
                 "action": action.analyticName,

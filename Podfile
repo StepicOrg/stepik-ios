@@ -44,7 +44,6 @@ def all_pods
   pod "Firebase/RemoteConfig", "10.29.0"
 
   pod "AppMetricaCore", "5.8.2"
-  pod "Amplitude", "8.22.0"
   pod "BranchSDK", "3.6.5"
 
   pod "BEMCheckBox", "1.4.1"
