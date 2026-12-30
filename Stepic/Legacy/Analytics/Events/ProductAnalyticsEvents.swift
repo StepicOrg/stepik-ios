@@ -232,7 +232,7 @@ extension AnalyticsEvent {
         errorType: String,
         errorDescription: String?
     ) -> AnalyticsEvent {
-        var parameters: [String : Any] = [
+        var parameters: [String: Any] = [
             "course": id,
             "type": errorType
         ]
@@ -266,7 +266,7 @@ extension AnalyticsEvent {
         errorType: String,
         errorDescription: String?
     ) -> AnalyticsEvent {
-        var parameters: [String : Any] = [
+        var parameters: [String: Any] = [
             "course": id,
             "type": errorType
         ]

@@ -1,11 +1,3 @@
-//
-//  CourseSubscriber.swift
-//  Stepic
-//
-//  Created by Ostrenkiy on 07.11.2017.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 import PromiseKit
 
@@ -48,55 +40,60 @@ final class CourseSubscriber: CourseSubscriberProtocol {
         source: CourseSubscriptionSource
     ) -> Promise<Course> {
         Promise<Course> { seal in
-            _ = ApiDataDownloader.enrollments.joinCourse(course, delete: unsubscribe, success: { [weak self] in
-                guard let progressID = course.progressID else {
-                    seal.reject(CourseSubscriptionError.badResponseFormat)
-                    return
-                }
-
-                if unsubscribe {
-                    self?.analytics.send(.courseUnsubscribed(id: course.id, title: course.title))
-                } else {
-                    self?.analytics.send(
-                        .courseJoined(
-                            source: source,
-                            id: course.id,
-                            title: course.title,
-                            isWishlisted: course.isInWishlist
-                        )
-                    )
-                }
-
-                let success: (Course) -> Void = { course in
-                    course.enrolled = !unsubscribe
-                    CoreDataHelper.shared.save()
-
-                    self?.dataBackUpdateService.triggerEnrollmentUpdate(retrievedCourse: course)
-
-                    seal.fulfill(course)
-                }
-
-                ApiDataDownloader.progresses.retrieve(
-                    ids: [progressID],
-                    existing: course.progress != nil ? [course.progress!] : [],
-                    refreshMode: .update,
-                    success: { progresses in
-                        if !unsubscribe {
-                            guard let progress = progresses.first else {
-                                seal.reject(CourseSubscriptionError.badResponseFormat)
-                                return
-                            }
-                            course.progress = progress
-                        }
-                        success(course)
-                    },
-                    error: { _ in
-                        success(course)
+            _ = ApiDataDownloader.enrollments.joinCourse(
+                course,
+                delete: unsubscribe,
+                success: { [weak self] in
+                    guard let progressID = course.progressID else {
+                        seal.reject(CourseSubscriptionError.badResponseFormat)
+                        return
                     }
-                )
-            }, error: { status in
-                seal.reject(CourseSubscriptionError.error(status: status))
-            })
+
+                    if unsubscribe {
+                        self?.analytics.send(.courseUnsubscribed(id: course.id, title: course.title))
+                    } else {
+                        self?.analytics.send(
+                            .courseJoined(
+                                source: source,
+                                id: course.id,
+                                title: course.title,
+                                isWishlisted: course.isInWishlist
+                            )
+                        )
+                    }
+
+                    let success: (Course) -> Void = { course in
+                        course.enrolled = !unsubscribe
+                        CoreDataHelper.shared.save()
+
+                        self?.dataBackUpdateService.triggerEnrollmentUpdate(retrievedCourse: course)
+
+                        seal.fulfill(course)
+                    }
+
+                    ApiDataDownloader.progresses.retrieve(
+                        ids: [progressID],
+                        existing: course.progress.map { [$0] } ?? [],
+                        refreshMode: .update,
+                        success: { progresses in
+                            if !unsubscribe {
+                                guard let progress = progresses.first else {
+                                    seal.reject(CourseSubscriptionError.badResponseFormat)
+                                    return
+                                }
+                                course.progress = progress
+                            }
+                            success(course)
+                        },
+                        error: { _ in
+                            success(course)
+                        }
+                    )
+                },
+                error: { status in
+                    seal.reject(CourseSubscriptionError.error(status: status))
+                }
+            )
         }
     }
 }

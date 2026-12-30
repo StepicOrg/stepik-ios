@@ -1,22 +1,15 @@
-//
-//  Tokens.swift
-//  Stepic
-//
-//  Created by Ostrenkiy on 04.05.17.
-//  Copyright © 2017 Alex Karpov. All rights reserved.
-//
-
 import Foundation
 
 final class Tokens {
     var appMetricaToken: String = ""
     var firebaseId: UInt = 0
 
-    static let shared = Tokens()
-
-    private convenience init() {
-        self.init(plist: "Tokens")!
-    }
+    static let shared: Tokens = {
+        guard let tokens = Tokens(plist: "Tokens") else {
+            fatalError("Tokens.plist is missing or has no required keys")
+        }
+        return tokens
+    }()
 
     private init(appMetricaToken: String, firebaseId: UInt) {
         self.appMetricaToken = appMetricaToken
