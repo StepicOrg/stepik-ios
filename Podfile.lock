@@ -3,9 +3,6 @@ PODS:
   - Agrume (5.8.0):
     - SwiftyGif
   - Alamofire (5.10.1)
-  - Amplitude (8.22.0):
-    - AnalyticsConnector (~> 1.0.0)
-  - AnalyticsConnector (1.0.3)
   - AppAuth (1.7.5):
     - AppAuth/Core (= 1.7.5)
     - AppAuth/ExternalUserAgent (= 1.7.5)
@@ -268,7 +265,6 @@ DEPENDENCIES:
   - ActionSheetPicker-3.0 (= 2.7.4)
   - Agrume (= 5.8.0)
   - Alamofire (= 5.10.1)
-  - Amplitude (= 8.22.0)
   - AppMetricaCore (= 5.8.2)
   - Atributika (= 4.10.1)
   - BEMCheckBox (= 1.4.1)
@@ -314,8 +310,6 @@ SPEC REPOS:
     - ActionSheetPicker-3.0
     - Agrume
     - Alamofire
-    - Amplitude
-    - AnalyticsConnector
     - AppAuth
     - AppMetricaCore
     - AppMetricaCoreUtils
@@ -427,8 +421,6 @@ SPEC CHECKSUMS:
   ActionSheetPicker-3.0: a380d57270b6b2d321c4add024ba5c466a7f5cfd
   Agrume: 0b1a42b5bfbc3aa9f0801f2857d8df1138cf2951
   Alamofire: 840d2a1ad82355b536ec6ba5f97e5bfa54600ca3
-  Amplitude: d5c696f6fc1632a0e6672af2f01aa184e0b93194
-  AnalyticsConnector: a53214d38ae22734c6266106c0492b37832633a9
   AppAuth: 501c04eda8a8d11f179dbe8637b7a91bb7e5d2fa
   AppMetricaCore: bf95c826ec74260b8c81cca9fc21efb8aea52a70
   AppMetricaCoreUtils: e272b7ae0d4da73e178cc9d7cf391ce67c713d61
@@ -501,6 +493,6 @@ SPEC CHECKSUMS:
   URITemplate: 5f5a79f3e384884102c4e6b3325d159c20a8035a
   VK-ios-sdk: 5bcf00a2014a7323f98db9328b603d4f96635caa
 
-PODFILE CHECKSUM: 66f94074004c01ad06ad8f8000b87d013dc3232a
+PODFILE CHECKSUM: f0d4c435d484057e60bdbedde2481792aad868fc
 
 COCOAPODS: 1.16.1

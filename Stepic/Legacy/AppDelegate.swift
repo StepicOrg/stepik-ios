@@ -52,13 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         FLEXManager.setup()
 
         AnalyticsHelper.sharedHelper.setupAnalytics()
-        if let bundleIdentifier = Bundle.main.bundleIdentifier {
-            AnalyticsUserProperties.shared.setApplicationID(id: bundleIdentifier)
-        }
         AnalyticsUserProperties.shared.updateUserID()
-        AnalyticsUserProperties.shared.updateIsDarkModeEnabled()
-        AnalyticsUserProperties.shared.updateAccessibilityFontScale()
-        AnalyticsUserProperties.shared.updateAccessibilityIsVoiceOverRunning()
 
         NotificationsBadgesManager.shared.setup()
 
@@ -105,25 +99,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
 
         if !DefaultsContainer.launch.didLaunch {
             DefaultsContainer.launch.initStartVersion()
-            AnalyticsUserProperties.shared.setPushPermissionStatus(.notDetermined)
             self.analytics.send(.applicationDidLaunchFirstTime)
         }
         ActiveSplitTestsContainer.setActiveTestsGroups()
 
         self.notificationsRegistrationService.renewDeviceToken()
         LocalNotificationsMigrator().migrateIfNeeded()
-        self.notificationsService.handleLaunchOptions(launchOptions)
         self.userNotificationsCenterHandler.attachNotificationDelegate()
         self.notificationPermissionStatusSettingsObserver.observe()
 
         self.notificationsBadgeCountRefresher.refresh()
-
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(self.didChangeOrientation),
-            name: UIDevice.orientationDidChangeNotification,
-            object: nil
-        )
 
         self.branchService.setup(launchOptions: launchOptions)
 
@@ -140,8 +125,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         self.notificationsService.reportApplicationLaunch(notificationUserInfo: notificationUserInfo)
         // The theme is applied to the scene's windows, which do not exist in `didFinishLaunchingWithOptions`.
         ApplicationThemeService().registerDefaultTheme()
-        // The interface orientation comes from the scene, so it is unknown in `didFinishLaunchingWithOptions`.
-        self.didChangeOrientation()
     }
 
     func handleSceneWillEnterForeground() {
@@ -176,7 +159,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         if #available(iOS 14.0, *) {
             self.widgetService.startIndexingContent(force: self.applicationDidBecomeActiveAfterLaunch)
 
-            let widgetAddedEvent = AmplitudeAnalyticsEvent.homeScreenWidgetAdded(
+            let widgetAddedEvent = AnalyticsEvent.homeScreenWidgetAdded(
                 size: self.widgetService.getLastWidgetSize()
             )
             if self.widgetService.getIsWidgetAdded() && !self.analyticsStorageManager.didSend(widgetAddedEvent) {
@@ -273,17 +256,5 @@ class AppDelegate: UIResponder, UIApplicationDelegate, SceneLifecycleHandling {
         }
 
         UIApplication.shared.applicationIconBadgeNumber = value
-    }
-
-    @objc
-    private func didChangeOrientation() {
-        let interfaceOrientation = DeviceInfo.current.orientation.interface
-
-        // The first device orientation notification may arrive before the scene connects.
-        guard interfaceOrientation != .unknown else {
-            return
-        }
-
-        AnalyticsUserProperties.shared.setScreenOrientation(isPortrait: interfaceOrientation.isPortrait)
     }
 }

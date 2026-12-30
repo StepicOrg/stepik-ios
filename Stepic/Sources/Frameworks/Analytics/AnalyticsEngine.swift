@@ -1,4 +1,3 @@
-import Amplitude
 import AppMetricaCore
 import FirebaseAnalytics
 import Foundation
@@ -10,24 +9,6 @@ protocol AnalyticsEngine: AnyObject {
 extension AnalyticsEngine {
     func sendAnalyticsEvent(named name: String) {
         self.sendAnalyticsEvent(named: name, parameters: nil, forceSend: false)
-    }
-}
-
-// MARK: - AmplitudeAnalyticsEngine: AnalyticsEngine -
-
-final class AmplitudeAnalyticsEngine: AnalyticsEngine {
-    private let instance: Amplitude
-
-    init(instance: Amplitude = Amplitude.instance()) {
-        self.instance = instance
-    }
-
-    func sendAnalyticsEvent(named name: String, parameters: [String: Any]?, forceSend: Bool) {
-        self.instance.logEvent(name, withEventProperties: parameters)
-
-        if LaunchArguments.analyticsDebugEnabled {
-            print("Logging Amplitude event: \(name), parameters: \(String(describing: parameters)))")
-        }
     }
 }
 

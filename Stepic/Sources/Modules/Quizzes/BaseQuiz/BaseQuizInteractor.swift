@@ -196,7 +196,6 @@ final class BaseQuizInteractor: BaseQuizInteractorProtocol {
                     codeLanguageName: codeLanguageName
                 )
             )
-            AnalyticsUserProperties.shared.incrementSubmissionsCount()
 
             self.submissionsCount += 1
             self.currentSubmission = submission

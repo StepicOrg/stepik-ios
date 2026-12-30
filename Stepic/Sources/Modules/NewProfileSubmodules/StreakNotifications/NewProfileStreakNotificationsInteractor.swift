@@ -20,7 +20,6 @@ final class NewProfileStreakNotificationsInteractor: NewProfileStreakNotificatio
     private let notificationsService: NotificationsService
     private let notificationsRegistrationService: NotificationsRegistrationServiceProtocol
     private let tooltipStorageManager: TooltipStorageManagerProtocol
-    private let analyticsUserProperties: AnalyticsUserProperties
     private let analytics: Analytics
 
     private var currentUserID: User.IdType?
@@ -35,7 +34,6 @@ final class NewProfileStreakNotificationsInteractor: NewProfileStreakNotificatio
             analytics: .init(source: .streakControl)
         ),
         tooltipStorageManager: TooltipStorageManagerProtocol,
-        analyticsUserProperties: AnalyticsUserProperties = AnalyticsUserProperties.shared,
         analytics: Analytics = StepikAnalytics.shared
     ) {
         self.presenter = presenter
@@ -45,7 +43,6 @@ final class NewProfileStreakNotificationsInteractor: NewProfileStreakNotificatio
         self.notificationsService = notificationsService
         self.notificationsRegistrationService = notificationsRegistrationService
         self.tooltipStorageManager = tooltipStorageManager
-        self.analyticsUserProperties = analyticsUserProperties
         self.analytics = analytics
 
         NotificationCenter.default.addObserver(
@@ -120,8 +117,6 @@ final class NewProfileStreakNotificationsInteractor: NewProfileStreakNotificatio
     }
 
     private func setStreakNotificationsEnabled(_ enabled: Bool) {
-        self.analyticsUserProperties.setStreaksNotificationsEnabled(enabled)
-
         if enabled {
             self.streakNotificationsStorageManager.isStreakNotificationsEnabled = true
             self.notificationsRegistrationService.registerForRemoteNotifications()

@@ -362,7 +362,6 @@ final class QuizPresenter {
                         return
                     }
 
-                    AnalyticsUserProperties.shared.incrementSubmissionsCount()
                     strongSelf.submissionsCount = (strongSelf.submissionsCount ?? 0) + 1
 
                     let isAdaptive: Bool? = {

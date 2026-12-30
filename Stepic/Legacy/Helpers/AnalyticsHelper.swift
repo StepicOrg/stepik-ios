@@ -6,7 +6,6 @@
 //  Copyright © 2015 Alex Karpov. All rights reserved.
 //
 
-import Amplitude
 import Firebase
 import FirebaseCore
 import UIKit
@@ -25,7 +24,5 @@ final class AnalyticsHelper {
             print("AnalyticsHelper :: failed to initialize AppMetrica")
             #endif
         }
-
-        Amplitude.instance().initializeApiKey(Tokens.shared.amplitudeToken)
     }
 }

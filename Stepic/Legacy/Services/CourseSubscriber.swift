@@ -56,7 +56,6 @@ final class CourseSubscriber: CourseSubscriberProtocol {
 
                 if unsubscribe {
                     self?.analytics.send(.courseUnsubscribed(id: course.id, title: course.title))
-                    AnalyticsUserProperties.shared.decrementCoursesCount()
                 } else {
                     self?.analytics.send(
                         .courseJoined(
@@ -66,7 +65,6 @@ final class CourseSubscriber: CourseSubscriberProtocol {
                             isWishlisted: course.isInWishlist
                         )
                     )
-                    AnalyticsUserProperties.shared.incrementCoursesCount()
                 }
 
                 let success: (Course) -> Void = { course in
